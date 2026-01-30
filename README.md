@@ -1,5 +1,5 @@
-# Advanced-Project
-Hello, Welcome to my Advanced Project repository. 
+# Spectrum-News
+Hello, Welcome to Spectrum News - my Advanced Project repository. 
 I’m exploring the following directions for this project and plan to iterate on them over time:
 
 TASK 1: Paywalled Article Understanding
