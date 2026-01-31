@@ -11,4 +11,4 @@ Develop a framework to evaluate and rate news sources based on fact-checking out
 # TASK 3: Political Bias Analysis
 Analyze and rate news sources based on political bias, ideally at the level of specific issues rather than broad left/right labels.
 
-# TASK 4: (Optional) Rebuilding “NewsNerd”
+## TASK 4: (Optional) Rebuilding “NewsNerd”
