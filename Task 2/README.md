@@ -33,6 +33,7 @@ This folder was required because the scraping output had a lot of unknowns. The 
 This folder had 2 folders in it:
 1) Coding: The updated scraping code
 2) Final Dataset
+3) Analysis: Contains code showing a few statistics of the final dataset.
 
 The latter had sub folders itself. 
 1) Success: The sources from the original scraping dataset which had no issues.
