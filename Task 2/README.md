@@ -40,3 +40,6 @@ The latter had sub folders itself.
 2) Failed: The sources from the original scraping dataset which had  no outlet names and no Factuality/Bias ratings.
 3) Failed but Successful: The sources which were in the Failed file. Outlet names were scraped along with Factuality/Bias ratings if they were present. 
 4) Dataset runs: This contained the Final Datasets after merging the successful entries and "Failed but Successful" entries. Each outlet also had ids.
+
+### 6) Corrected Scraping
+For further scraping with updated code.
