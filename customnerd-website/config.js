@@ -1,7 +1,26 @@
-// Configuration
-const BACKEND_URL = 'http://localhost:8000';
+const resolveApiBaseUrl = () => {
+    const isLocalHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+    const localDefaultApi = "http://127.0.0.1:8000";
+    const candidates = [
+        window.NEWSNERD_API_URL,
+        window.localStorage.getItem("NEWSNERD_API_URL"),
+        window.env?.RUNTIME?.API_URL,
+        window.env?.FRONTEND_FLOW?.API_URL,
+        window.env?.API_URL,
+    ];
 
-const baseURL = 'http://127.0.0.1:8000';  // Adjust the base URL as needed
+    for (const candidate of candidates) {
+        const value = String(candidate || "").trim();
+        if (value) {
+            return value.replace(/\/+$/, "");
+        }
+    }
+
+    return isLocalHost ? localDefaultApi : "";
+};
+
+const baseURL = resolveApiBaseUrl();
+const BACKEND_URL = baseURL;
 
 let initialConfig;  // Variable to store the initial frontend configuration
 let initialBackendConfig;  // Variable to store the initial backend configuration
@@ -880,7 +899,7 @@ async function updateConfig() {
                 FONT_FAMILY: document.getElementById('font_family').value,
                 SUBMIT_BUTTON_BG: document.getElementById('submit_button_bg').value,
             },
-            API_URL: "http://127.0.0.1:8000",
+            API_URL: baseURL,
         },
         USER_FLOW: userFlow
     };

@@ -12,7 +12,7 @@ window.env = {
             "FONT_FAMILY": "'Nunito', sans-serif",
             "SUBMIT_BUTTON_BG": "#007bff"
         },
-        "API_URL": "http://127.0.0.1:8000"
+        "API_URL": ""
     },
     "USER_FLOW": {
         "searchStrategies": [
@@ -39,10 +39,139 @@ window.env = {
                 "type": "checkbox",
                 "visible": true,
                 "defaultChecked": true
+            },
+            {
+                "id": "source-language",
+                "label": "Source Language",
+                "tooltip": "Select source language for article retrieval (factuality decides exact sources)",
+                "type": "select",
+                "visible": true,
+                "defaultChecked": true,
+                "defaultValue": "english",
+                "options": [
+                    {
+                        "value": "english",
+                        "label": "English"
+                    },
+                    {
+                        "value": "spanish",
+                        "label": "Spanish"
+                    },
+                    {
+                        "value": "french",
+                        "label": "French"
+                    },
+                    {
+                        "value": "german",
+                        "label": "German"
+                    },
+                    {
+                        "value": "dutch",
+                        "label": "Dutch"
+                    },
+                    {
+                        "value": "portuguese",
+                        "label": "Portuguese"
+                    },
+                    {
+                        "value": "ukrainian",
+                        "label": "Ukrainian"
+                    },
+                    {
+                        "value": "russian",
+                        "label": "Russian"
+                    }
+                ]
+            },
+            {
+                "id": "factuality",
+                "label": "Source Factuality",
+                "tooltip": "Choose factuality tier for source selection",
+                "type": "select",
+                "visible": true,
+                "defaultChecked": true,
+                "defaultValue": "high_or_very_high",
+                "options": [
+                    {
+                        "value": "high_or_very_high",
+                        "label": "Default (High + Very High)"
+                    },
+                    {
+                        "value": "very_high",
+                        "label": "Very High"
+                    },
+                    {
+                        "value": "high",
+                        "label": "High"
+                    },
+                    {
+                        "value": "low",
+                        "label": "Low"
+                    },
+                    {
+                        "value": "very_low",
+                        "label": "Very Low"
+                    },
+                    {
+                        "value": "mixed",
+                        "label": "Mixed"
+                    },
+                    {
+                        "value": "unknown",
+                        "label": "Unknown"
+                    }
+                ]
+            },
+            {
+                "id": "presentation-language",
+                "label": "Presentation Language",
+                "tooltip": "Choose translation language for final presentation",
+                "type": "select",
+                "visible": true,
+                "defaultChecked": true,
+                "defaultValue": "default",
+                "options": [
+                    {
+                        "value": "default",
+                        "label": "Default (English)"
+                    },
+                    {
+                        "value": "english",
+                        "label": "English"
+                    },
+                    {
+                        "value": "spanish",
+                        "label": "Spanish"
+                    },
+                    {
+                        "value": "french",
+                        "label": "French"
+                    },
+                    {
+                        "value": "german",
+                        "label": "German"
+                    },
+                    {
+                        "value": "dutch",
+                        "label": "Dutch"
+                    },
+                    {
+                        "value": "portuguese",
+                        "label": "Portuguese"
+                    },
+                    {
+                        "value": "ukrainian",
+                        "label": "Ukrainian"
+                    },
+                    {
+                        "value": "russian",
+                        "label": "Russian"
+                    }
+                ]
             }
         ],
         "chat_history": {
-            "visible": true
+            "visible": false
         },
         "query_cleaning": {
             "visible": false

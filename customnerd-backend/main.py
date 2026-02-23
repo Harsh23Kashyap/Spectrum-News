@@ -11,6 +11,9 @@ import uuid
 import json
 from urllib.parse import unquote
 import time
+import re
+from collections import Counter
+import unicodedata
 
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -156,11 +159,47 @@ def check_missing_api_keys():
 check_missing_api_keys()
 
 update_queues = defaultdict(asyncio.Queue)
+session_status = {}
+session_final_payloads = {}
+session_last_update_ts = {}
 app = FastAPI()
+
+BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.dirname(BACKEND_DIR)
+DEFAULT_FRONTEND_ENV_PATH = os.path.join(BASE_DIR, "customnerd-website", "user_env.js")
+FALLBACK_FRONTEND_ENV_PATH = os.path.join(
+    BACKEND_DIR, "saved_states", "NewsNerd", "user_env.js"
+)
+
+
+def get_frontend_env_path():
+    configured_path = str(os.getenv("FRONTEND_ENV_PATH", "")).strip()
+    candidates = [configured_path, DEFAULT_FRONTEND_ENV_PATH, FALLBACK_FRONTEND_ENV_PATH]
+    for path in candidates:
+        if path and os.path.exists(path):
+            return path
+    return configured_path or DEFAULT_FRONTEND_ENV_PATH
+
+
+def parse_frontend_env_content(raw_content):
+    start_idx = raw_content.find("{")
+    end_idx = raw_content.rfind("}") + 1
+    if start_idx == -1 or end_idx == 0:
+        raise ValueError("Could not find valid JSON object in config file")
+    return json5.loads(raw_content[start_idx:end_idx])
+
+
+def read_frontend_env_config():
+    config_path = get_frontend_env_path()
+    with open(config_path, "r", encoding="utf-8") as file:
+        return parse_frontend_env_content(file.read())
 
 @app.on_event("startup")
 async def startup_event():
     """Log missing modules and API keys on application startup."""
+    global app_loop
+    app_loop = asyncio.get_running_loop()
+
     # Update all_warnings with missing modules
     for module_name, info in missing_modules.items():
         all_warnings[f"module_{module_name}"] = {
@@ -188,12 +227,25 @@ async def startup_event():
     else:
         logging.info("✅ All required modules and API keys are available.")
 
+cors_origins_raw = os.getenv("CORS_ALLOWED_ORIGINS", "")
+cors_origin_regex = os.getenv("CORS_ALLOW_ORIGIN_REGEX", r"https://.*\.vercel\.app")
+cors_origins = [origin.strip() for origin in cors_origins_raw.split(",") if origin.strip()]
+
+if not cors_origins:
+    cors_origins = [
+        "http://localhost:8080",
+        "http://127.0.0.1:8080",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # 🔥 Allows all origins (for local dev only)
+    allow_origins=cors_origins,
+    allow_origin_regex=(cors_origin_regex or None),
     allow_credentials=True,
-    allow_methods=["*"],  # ✅ Allows all HTTP methods
-    allow_headers=["*"],  # ✅ Allows all headers
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
@@ -202,9 +254,316 @@ executor = ThreadPoolExecutor()
 # Create a global event loop
 loop = asyncio.new_event_loop()
 asyncio.set_event_loop(loop)
+app_loop = None
 
 def run_in_executor(func, *args):
     return loop.run_in_executor(executor, func, *args)
+
+
+def dispatch_update(session_id, data):
+    """
+    Thread-safe update dispatch that works from FastAPI background threads.
+    """
+    try:
+        if app_loop and app_loop.is_running():
+            asyncio.run_coroutine_threadsafe(send_update(session_id, data), app_loop)
+            return
+
+        try:
+            running_loop = asyncio.get_running_loop()
+            running_loop.create_task(send_update(session_id, data))
+        except RuntimeError:
+            asyncio.run(send_update(session_id, data))
+    except Exception as e:
+        logging.error(f"Failed to dispatch update for session {session_id}: {e}")
+
+
+def is_final_payload(data):
+    return isinstance(data, dict) and ("end_output" in data or "final_output" in data)
+
+
+def sanitize_news_disclaimer(text):
+    """
+    Remove inherited non-news disclaimers and enforce a NewsNerd-safe disclaimer.
+    """
+    cleaned = str(text or "")
+    cleaned = re.sub(
+        r"(?is)\n*[*\s]*(?:disclaimer|descargo de responsabilidad)\s*:?\s*[*\s].*$",
+        "",
+        cleaned,
+    ).strip()
+    cleaned = re.sub(
+        r"(?is)\n*.*(?:professional medical advice|qualified healthcare provider|proveedor de atencion medica calificado).*$",
+        "",
+        cleaned,
+    ).strip()
+    return (
+        f"{cleaned}\n\n"
+        "**Disclaimer:** This response is for informational purposes. "
+        "Verify key facts with reliable news sources."
+    ).strip()
+
+
+def normalize_language_choice(value):
+    normalized = unicodedata.normalize("NFKD", str(value or "")).encode("ascii", "ignore").decode("ascii").strip().lower()
+    if normalized in {"es", "spanish", "espanol", "castellano"}:
+        return "spanish"
+    if normalized in {"fr", "french", "francais"}:
+        return "french"
+    if normalized in {"de", "german", "deutsch"}:
+        return "german"
+    if normalized in {"nl", "dutch", "nederlands"}:
+        return "dutch"
+    if normalized in {"pt", "portuguese", "portugues", "brasil"}:
+        return "portuguese"
+    if normalized in {"uk", "ua", "ukrainian", "ukrainska", "ukrainsky"}:
+        return "ukrainian"
+    if normalized in {"ru", "russian", "russkiy"}:
+        return "russian"
+    return "english"
+
+
+def resolve_presentation_language(source_language, presentation_language):
+    source = normalize_language_choice(source_language)
+    raw_presentation = unicodedata.normalize("NFKD", str(presentation_language or "")).encode("ascii", "ignore").decode("ascii").strip().lower()
+    if raw_presentation in {"", "default"}:
+        requested_presentation = "english"
+    else:
+        requested_presentation = normalize_language_choice(raw_presentation)
+    all_languages = {"english", "spanish", "french", "german", "dutch", "portuguese", "ukrainian", "russian"}
+    allowed = {
+        "english": all_languages,
+        "spanish": all_languages,
+        "french": all_languages,
+        "german": all_languages,
+        "dutch": all_languages,
+        "portuguese": all_languages,
+        "ukrainian": all_languages,
+        "russian": all_languages,
+    }
+    defaults = {
+        "english": "english",
+        "spanish": "english",
+        "french": "english",
+        "german": "english",
+        "dutch": "english",
+        "portuguese": "english",
+        "ukrainian": "english",
+        "russian": "english",
+    }
+
+    if requested_presentation in allowed[source]:
+        return source, requested_presentation
+    return source, defaults[source]
+
+
+def get_language_section_title(language):
+    if language == "spanish":
+        return "### Sintesis en Espanol"
+    if language == "french":
+        return "### Synthese en Francais"
+    if language == "german":
+        return "### Zusammenfassung auf Deutsch"
+    if language == "dutch":
+        return "### Synthese in het Nederlands"
+    if language == "portuguese":
+        return "### Sintese em Portugues"
+    if language == "ukrainian":
+        return "### Synthesis in Ukrainian"
+    if language == "russian":
+        return "### Synthesis in Russian"
+    return "### Synthesis in English"
+
+
+def get_language_fallback_text(language):
+    if language == "spanish":
+        return (
+            "No fue posible generar automaticamente la version en espanol. "
+            "Consulte la seccion en ingles."
+        )
+    if language == "french":
+        return (
+            "La version francaise n'a pas pu etre generee automatiquement. "
+            "Veuillez consulter la section en anglais."
+        )
+    if language == "german":
+        return (
+            "Die deutsche Version konnte nicht automatisch erstellt werden. "
+            "Bitte lesen Sie den englischen Abschnitt."
+        )
+    if language == "dutch":
+        return (
+            "De Nederlandse versie kon niet automatisch worden gegenereerd. "
+            "Bekijk de Engelse sectie."
+        )
+    if language == "portuguese":
+        return (
+            "Nao foi possivel gerar automaticamente a versao em portugues. "
+            "Consulte a secao em ingles."
+        )
+    if language == "ukrainian":
+        return (
+            "Could not automatically generate the Ukrainian version. "
+            "Please review the English section."
+        )
+    if language == "russian":
+        return (
+            "Could not automatically generate the Russian version. "
+            "Please review the English section."
+        )
+    return "Automatic translation could not be generated. Please review the English section."
+
+
+def translate_from_english_for_output(english_text, target_language):
+    if target_language == "english":
+        return english_text
+
+    target_code_map = {
+        "spanish": "es",
+        "french": "fr",
+        "german": "de",
+        "dutch": "nl",
+        "portuguese": "pt",
+        "ukrainian": "uk",
+        "russian": "ru",
+    }
+    target_code = target_code_map.get(target_language, "en")
+    translated_text = ""
+    translate_func = globals().get("translate_text_google")
+    if translate_func and callable(translate_func):
+        try:
+            translated_text = translate_func(
+                english_text, target_language=target_code, source_language="en"
+            )
+        except Exception as translate_error:
+            print(f"Error translating final response to {target_code}: {translate_error}")
+
+    if not translated_text:
+        translated_text = get_language_fallback_text(target_language)
+    return translated_text
+
+
+def build_multilingual_output(english_text, source_language, presentation_language="default"):
+    """
+    Return source-language synthesis first, then selected presentation-language synthesis.
+    """
+    english_text = str(english_text or "").strip()
+    source, presentation = resolve_presentation_language(source_language, presentation_language)
+    source_text = translate_from_english_for_output(english_text, source)
+    if presentation == source:
+        return (
+            f"{get_language_section_title(source)}\n"
+            f"{source_text}"
+        )
+    presentation_text = translate_from_english_for_output(english_text, presentation)
+
+    return (
+        f"{get_language_section_title(source)}\n"
+        f"{source_text}\n\n"
+        f"{get_language_section_title(presentation)}\n"
+        f"{presentation_text}"
+    )
+
+
+def format_evidence_coverage_block(source_language, factuality, collected_count, relevant_count, used_count, source_names):
+    source_label = str(source_language or "english").strip().lower()
+    factuality_label = str(factuality or "high_or_very_high").strip().lower()
+    sources_display = ", ".join(sorted({str(s) for s in source_names if s})) if source_names else "none"
+    return (
+        "Evidence Coverage:\n"
+        f"- source language: {source_label}\n"
+        f"- factuality filter: {factuality_label}\n"
+        f"- collected articles: {int(collected_count or 0)}\n"
+        f"- relevant articles: {int(relevant_count or 0)}\n"
+        f"- articles used in synthesis: {int(used_count or 0)}\n"
+        f"- sources used: {sources_display}"
+    )
+
+
+def append_coverage_before_disclaimer(text, coverage_block):
+    if not coverage_block:
+        return text
+    marker = "\n\n**Disclaimer:**"
+    if marker in text:
+        return text.replace(marker, f"\n\n{coverage_block}{marker}", 1)
+    return f"{text}\n\n{coverage_block}"
+
+
+def strip_inline_references_block(text):
+    """
+    Remove inline reference sections from LLM answer text because references are
+    rendered separately from `citations_obj` in the frontend.
+    """
+    value = str(text or "").strip()
+    if not value:
+        return value
+    patterns = [
+        r"(?is)\n{0,2}(?:\*\*)?references(?:\*\*)?\s*:\s*.*$",
+        r"(?is)\n{0,2}reference\s*:\s*.*$",
+    ]
+    cleaned = value
+    for pattern in patterns:
+        cleaned = re.sub(pattern, "", cleaned).strip()
+    return cleaned
+
+
+def extract_top_headline_words(articles, max_words=5):
+    """
+    Compute most frequent non-stopword words from article headlines/titles.
+    """
+    stopwords = {
+        "the", "and", "for", "with", "that", "this", "from", "into", "about", "after", "before",
+        "between", "against", "under", "over", "through", "while", "where", "when", "what", "which",
+        "your", "their", "they", "them", "his", "her", "its", "our", "you", "are", "was", "were",
+        "been", "have", "has", "had", "will", "would", "could", "should", "can", "may", "might",
+        "than", "then", "there", "here", "also", "just", "more", "most", "much", "many", "some",
+        "news", "latest", "update", "updates", "says", "said",
+        "los", "las", "del", "por", "para", "con", "sin", "sobre", "como", "cuando", "donde",
+        "que", "una", "uno", "unos", "unas", "ese", "esa", "estos", "estas", "esta", "este",
+        "hay", "fue", "son", "sus", "mas", "muy", "pero", "tras", "ante",
+        "les", "des", "une", "dans", "avec", "sans", "pour", "sur", "par", "mais", "plus",
+        "sont", "etre", "cette", "cet", "ces", "ainsi", "apres", "avant", "entre",
+        "leurs", "leur", "nous", "vous", "ils", "elles", "france", "francais",
+        "der", "die", "das", "und", "mit", "von", "den", "dem", "des", "ein", "eine",
+        "einer", "eines", "einem", "im", "in", "am", "auf", "zu", "zur", "zum", "nach",
+        "uber", "durch", "fur", "ist", "sind", "war", "waren", "auch", "mehr", "heute",
+        "het", "een", "van", "voor", "met", "dat", "die", "deze", "dit", "zijn", "was",
+        "waren", "ook", "maar", "naar", "bij", "uit", "nog",
+        "elpais", "elmundo", "vanguardia", "clarin", "infobae", "nacion", "espanol", "eldiario",
+        "reforma", "sdpnoticias", "universal", "latercera", "biobiochile", "cnnchile", "diariomx",
+        "figaro", "parisien", "lemonde", "liberation", "france24", "franceinfo", "lalibre",
+        "radiocanada", "lequipe",
+        "abcnews", "apnews", "reuters", "rutlandherald", "ctvnews", "washingtonpost", "thespec",
+        "independent", "wbal", "straitstimes", "thestar", "express", "mirror", "indiatoday",
+        "timesofindia", "sportsnet", "kulr", "economictimes", "brisbanetimes", "enca",
+        "globo", "folha", "cnnbrasil", "kyivpost", "babel", "liga", "rbc", "tsn", "meduza", "mediazona",
+        "портал", "новини", "новость", "новости", "сегодня", "украина", "россия",
+        "україна", "сьогодні",
+        "tagesschau", "zeit", "spiegel", "welt", "handelsblatt", "focus", "bild", "sport",
+        "nos", "nrc", "telegraaf", "infowars", "zerohedge", "compact",
+    }
+
+    def normalize_word(word):
+        text = unicodedata.normalize("NFKD", str(word or "")).casefold()
+        text = "".join(ch for ch in text if ch.isalpha() and not unicodedata.combining(ch))
+        return text
+
+    counter = Counter()
+    for article in articles or []:
+        # Prefer source-language headline when available.
+        title = str((article or {}).get("title_original") or (article or {}).get("title") or "")
+        if not title:
+            continue
+        words = re.findall(r"[^\W\d_]+", title, flags=re.UNICODE)
+        for word in words:
+            normalized = normalize_word(word)
+            if not normalized or len(normalized) < 3:
+                continue
+            if normalized in stopwords:
+                continue
+            counter[normalized] += 1
+
+    return [word for word, _count in counter.most_common(max_words)]
 
 def refine_prompts(query_list):
     """
@@ -371,21 +730,93 @@ async def check_valid(question:str):
 async def sse(session_id: str = Query(default=None)):
     if not session_id:
         raise HTTPException(status_code=400, detail="session_id is required")
-    return EventSourceResponse(event_generator(session_id))
+    return EventSourceResponse(event_generator(session_id), ping=10)
+
+@app.get("/session_result")
+async def session_result(session_id: str = Query(default=None)):
+    if not session_id:
+        raise HTTPException(status_code=400, detail="session_id is required")
+
+    if session_id in session_final_payloads:
+        return {
+            "status": session_status.get(session_id, "completed"),
+            "result": session_final_payloads[session_id],
+            "last_update_ts": session_last_update_ts.get(session_id),
+        }
+
+    status = session_status.get(session_id)
+    if status in {"running", "failed"}:
+        return {
+            "status": status,
+            "result": session_final_payloads.get(session_id),
+            "last_update_ts": session_last_update_ts.get(session_id),
+        }
+
+    return {
+        "status": "expired",
+        "result": {
+            "end_output": "Session expired after a server restart. Please submit your query again.",
+            "citations_obj": [],
+        },
+        "last_update_ts": session_last_update_ts.get(session_id),
+    }
 
 async def event_generator(session_id: str):
+    # If result is already finalized, replay it immediately and close.
+    cached_final = session_final_payloads.get(session_id)
+    if cached_final is not None:
+        yield {"event": "message", "data": json.dumps({"update": cached_final})}
+        return
+
+    # If no session is known, return a terminal payload instead of hanging.
+    if session_id not in session_status and session_id not in update_queues:
+        stale_payload = {
+            "end_output": "Session expired or disconnected. Please submit your query again.",
+            "citations_obj": [],
+        }
+        yield {"event": "message", "data": json.dumps({"update": stale_payload})}
+        return
+
+    old_queue = update_queues.get(session_id)
     queue = asyncio.Queue()
+    if old_queue is not None:
+        while not old_queue.empty():
+            try:
+                queue.put_nowait(old_queue.get_nowait())
+            except asyncio.QueueEmpty:
+                break
     update_queues[session_id] = queue
     try:
         while True:
-            data = await queue.get()
-            if isinstance(data, dict) and "final_output" in data:
-                yield {"event": "message", "data": json.dumps(data)}
+            try:
+                data = await asyncio.wait_for(queue.get(), timeout=30)
+            except asyncio.TimeoutError:
+                status = session_status.get(session_id)
+                if status == "running":
+                    yield {"event": "message", "data": json.dumps({"update": "Still processing..."})}
+                    continue
+
+                cached_final = session_final_payloads.get(session_id)
+                if cached_final is not None:
+                    yield {"event": "message", "data": json.dumps({"update": cached_final})}
+                    break
+
+                stale_payload = {
+                    "end_output": "Session interrupted before completion. Please submit your query again.",
+                    "citations_obj": [],
+                }
+                yield {"event": "message", "data": json.dumps({"update": stale_payload})}
+                break
+
+            session_last_update_ts[session_id] = time.time()
+            if is_final_payload(data):
+                yield {"event": "message", "data": json.dumps({"update": data})}
                 break
             else:
                 yield {"event": "message", "data": json.dumps({"update": data})}
     finally:
-        del update_queues[session_id]
+        if update_queues.get(session_id) is queue:
+            del update_queues[session_id]
 
 # Define the request model
 class DetailedCombinedQueryRequest(BaseModel):
@@ -394,6 +825,9 @@ class DetailedCombinedQueryRequest(BaseModel):
     search_pmid: bool
     pmids: Optional[str] = []
     search_pdf: bool
+    source_language: Optional[str] = "english"
+    factuality: Optional[str] = "high_or_very_high"
+    presentation_language: Optional[str] = "default"
 
 class ArticleInput(BaseModel):
     article_content: str
@@ -406,6 +840,9 @@ async def process_detailed_combined_query(
     search_pmid: bool = Form(...),
     pmids: Optional[str] = Form(None),  # Optional, sent as a string (which we'll parse)
     search_pdf: bool = Form(...),
+    source_language: Optional[str] = Form("english"),
+    factuality: Optional[str] = Form("high_or_very_high"),
+    presentation_language: Optional[str] = Form("default"),
     files: List[UploadFile] = File(None)  # Handle files
 ):
     input_text = user_query
@@ -413,12 +850,18 @@ async def process_detailed_combined_query(
     search_id = search_pmid
     id_list = pmids
     search_doc = search_pdf
+    source_lang = str(source_language or "english").strip().lower()
+    factuality_value = str(factuality or "high_or_very_high").strip().lower()
+    presentation_language_value = str(presentation_language or "default").strip().lower()
     input_files = files
 
     unique_id = str(uuid.uuid4())
     print(f"Session ID: {unique_id}")
     # Manually create the queue for this session ID
-    update_queues[unique_id] = asyncio.Queue()
+    update_queues.setdefault(unique_id, asyncio.Queue())
+    session_status[unique_id] = "running"
+    session_last_update_ts[unique_id] = time.time()
+    session_final_payloads.pop(unique_id, None)
 
     # Parse the ID list string back into a list if provided
     parsed_ids = json.loads(id_list) if id_list else []
@@ -438,85 +881,123 @@ async def process_detailed_combined_query(
 
     # Add the processing task to background tasks
     background_tasks.add_task(
-        process_detailed_combined_logic,
+        safe_process_detailed_combined_logic,
         input_text,
         search_db,
         search_id,
         parsed_ids,
         search_doc,
+        source_lang,
+        factuality_value,
+        presentation_language_value,
         file_metadata_list,
         unique_id
     )
 
     return JSONResponse({"session_id": unique_id})
 
-def process_detailed_combined_logic(input_text, search_db, search_id, id_list, search_doc, file_metadata_list: List[dict], unique_id):
-    loop.run_until_complete(send_update(unique_id, "Creating a procedure..."))
+def safe_process_detailed_combined_logic(input_text, search_db, search_id, id_list, search_doc, source_language, factuality, presentation_language, file_metadata_list: List[dict], unique_id):
+    """
+    Safety wrapper so client always receives a final SSE payload even on internal errors.
+    """
+    try:
+        return process_detailed_combined_logic(input_text, search_db, search_id, id_list, search_doc, source_language, factuality, presentation_language, file_metadata_list, unique_id)
+    except Exception as e:
+        logging.exception(f"Unhandled error in process_detailed_combined_logic for session {unique_id}: {e}")
+        dispatch_update(unique_id, f"ERROR: Internal pipeline failure: {str(e)}")
+        fallback_result = {
+            "end_output": "We ran into an internal error while generating the answer. Please try again.",
+            "citations_obj": ["Not Found"],
+            "headline_top_words": [],
+        }
+        session_status[unique_id] = "failed"
+        session_final_payloads[unique_id] = fallback_result
+        session_last_update_ts[unique_id] = time.time()
+        dispatch_update(unique_id, fallback_result)
+        return fallback_result
+
+def process_detailed_combined_logic(input_text, search_db, search_id, id_list, search_doc, source_language, factuality, presentation_language, file_metadata_list: List[dict], unique_id):
+    dispatch_update(unique_id, "Creating a procedure...")
     id_set = set()
     start_time = time.time()  # Start runtime tracking
     # Step 1: Collect Database Articles
     start_api = time.time()
     db_articles = []
     id_articles = []
+    no_source_match_error = None
     if search_db:
         print("Searching Article Database...")
-        loop.run_until_complete(send_update(unique_id, "Generating Search Queries..."))
+        dispatch_update(unique_id, "Generating Search Queries...")
         _, _, query_list = query_generation(input_text)
         print("Generated Article Database queries:", query_list)
         # Refine queries using the refine_prompts function (only if enabled)
         # Check if query cleaning is enabled in the frontend configuration
         try:
-            with open('../customnerd-website/user_env.js', 'r', encoding='utf-8') as file:
-                frontend_content = file.read()
-            
-            # Extract the window.env object content
-            start_idx = frontend_content.find('{')
-            end_idx = frontend_content.rfind('}') + 1
-            
-            if start_idx != -1 and end_idx != 0:
-                config_str = frontend_content[start_idx:end_idx]
-                import json5
-                frontend_config = json5.loads(config_str)
-                
-                # Check if query cleaning is enabled
-                query_cleaning_enabled = frontend_config.get('USER_FLOW', {}).get('query_cleaning', {}).get('visible', False)
-                print("Query cleaning enabled:", query_cleaning_enabled)
-                if query_cleaning_enabled:
-                    # Check if clean_query.py file exists
-                    clean_query_path = os.path.join(os.path.dirname(__file__), 'clean_query.py')
-                    if os.path.exists(clean_query_path):
-                        try:
-                            import clean_query
-                            query_list = clean_query.clean_query(query_list)
-                            print("Refined queries:", query_list)
-                        except Exception as import_error:
-                            print(f"Error importing or using clean_query module: {import_error}, using original queries")
-                    else:
-                        print("clean_query.py file not found, using original queries")
+            frontend_config = read_frontend_env_config()
+            query_cleaning_enabled = frontend_config.get('USER_FLOW', {}).get('query_cleaning', {}).get('visible', False)
+            print("Query cleaning enabled:", query_cleaning_enabled)
+            if query_cleaning_enabled:
+                clean_query_path = os.path.join(os.path.dirname(__file__), 'clean_query.py')
+                if os.path.exists(clean_query_path):
+                    try:
+                        import clean_query
+                        query_list = clean_query.clean_query(query_list)
+                        print("Refined queries:", query_list)
+                    except Exception as import_error:
+                        print(f"Error importing or using clean_query module: {import_error}, using original queries")
                 else:
-                    print("Query refinement is disabled, using original queries")
+                    print("clean_query.py file not found, using original queries")
             else:
-                print("Could not parse frontend config, using original queries")
+                print("Query refinement is disabled, using original queries")
         except Exception as e:
             print(f"Error reading frontend config: {e}, using original queries")
         
-        loop.run_until_complete(send_update(unique_id, "5 search queries generated. Collecting articles from Article Database..."))
+        query_candidates = []
+        if input_text:
+            query_candidates.append(str(input_text).strip())
+        if isinstance(query_list, list):
+            query_candidates.extend([str(q).strip() for q in query_list if str(q).strip()])
+
+        deduped_queries = []
+        seen_queries = set()
+        for query in query_candidates:
+            qnorm = query.lower()
+            if qnorm in seen_queries:
+                continue
+            seen_queries.add(qnorm)
+            deduped_queries.append(query)
+
+        query_count = len(deduped_queries)
+        dispatch_update(
+            unique_id,
+            f"{query_count} search queries generated. Collecting up to 30 articles from Article Database..."
+        )
         try:
             collect_articles_func = globals().get('collect_articles')
             if collect_articles_func and callable(collect_articles_func):
-                db_articles = collect_articles_func(query_list)
+                db_articles = collect_articles_func(
+                    deduped_queries,
+                    article_counter=30,
+                    source_language=source_language,
+                    factuality=factuality,
+                )
             else:
                 raise NameError("collect_articles function is not available")
         except (NameError, AttributeError) as e:
             error_msg = f"Error: collect_articles function is not available. Missing module: {missing_modules.get('user_search_apis', {}).get('module_name', 'unknown')}"
             logging.error(error_msg)
-            loop.run_until_complete(send_update(unique_id, f"ERROR: {error_msg}. Please check /check_missing_modules for details."))
+            dispatch_update(unique_id, f"ERROR: {error_msg}. Please check /check_missing_modules for details.")
             db_articles = []
         except Exception as e:
-            error_msg = f"Error collecting articles: {str(e)}"
-            logging.error(error_msg)
-            loop.run_until_complete(send_update(unique_id, f"ERROR: {error_msg}"))
-            db_articles = []
+            if e.__class__.__name__ == "NoSourceMatchError":
+                no_source_match_error = str(e)
+                dispatch_update(unique_id, no_source_match_error)
+                db_articles = []
+            else:
+                error_msg = f"Error collecting articles: {str(e)}"
+                logging.error(error_msg)
+                dispatch_update(unique_id, f"ERROR: {error_msg}")
+                db_articles = []
         
         if search_id and id_list and db_articles:
             try:
@@ -525,13 +1006,13 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
                 # If structure is different, skip filtering
                 pass
         print(f"Collected {len(db_articles)} articles from Database.")
-        loop.run_until_complete(send_update(unique_id, f"Collected {len(db_articles)} articles..."))
+        dispatch_update(unique_id, f"Collected {len(db_articles)} articles...")
 
     end_api = time.time()
 
     # Step 2: Fetch Additional Articles via IDs
     if search_id and id_list:
-        loop.run_until_complete(send_update(unique_id, "Fetching articles by user passed IDs..."))
+        dispatch_update(unique_id, "Fetching articles by user passed IDs...")
         try:
             fetch_articles_func = globals().get('fetch_articles_by_ids')
             if fetch_articles_func and callable(fetch_articles_func):
@@ -541,50 +1022,43 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
         except (NameError, AttributeError) as e:
             error_msg = f"Error: fetch_articles_by_ids function is not available. Missing module: {missing_modules.get('user_list_search', {}).get('module_name', 'unknown')}"
             logging.error(error_msg)
-            loop.run_until_complete(send_update(unique_id, f"ERROR: {error_msg}. Please check /check_missing_modules for details."))
+            dispatch_update(unique_id, f"ERROR: {error_msg}. Please check /check_missing_modules for details.")
             id_articles = []
         except Exception as e:
             error_msg = f"Error fetching articles by IDs: {str(e)}"
             logging.error(error_msg)
-            loop.run_until_complete(send_update(unique_id, f"ERROR: {error_msg}"))
+            dispatch_update(unique_id, f"ERROR: {error_msg}")
             id_articles = []
         else:
             id_set.update(id_list)
-            loop.run_until_complete(send_update(unique_id, f"Fetched {len(id_articles)} articles by user passed IDs..."))
+            dispatch_update(unique_id, f"Fetched {len(id_articles)} articles by user passed IDs...")
 
 
 
     #Step 2.5: Process Database Articles
     if db_articles:
-        # Create async wrapper for concurrent function with progress updates
-        async def process_db_articles_with_progress():
-            # Start the processing task
-            processing_task = asyncio.get_event_loop().run_in_executor(
-                None, concurrent_organize_database_articles, db_articles, input_text
-            )
-            
-            # Progress messages to send during processing
-            progress_messages = [
-                "Looking at each article in detail to assess relevance...",
-                "Analyzing article content and extracting key insights...",
-                "Categorizing articles and seeing the details..."
-            ]
-            
-            # Send progress updates while processing
-            for i, message in enumerate(progress_messages):
-                if not processing_task.done():
-                    await send_update(unique_id, message)
-                    # Wait 20 seconds between messages
-                    await asyncio.sleep(20)
-                else:
-                    break
-            
-            # Wait for the processing to complete
-            result = await processing_task
-            await send_update(unique_id, "Looking into the articles in depth...")
-            return result
-        
-        db_articles = loop.run_until_complete(process_db_articles_with_progress())
+        # Process in a worker thread and emit periodic progress updates.
+        processing_task = executor.submit(concurrent_organize_database_articles, db_articles, input_text)
+
+        progress_messages = [
+            "Looking at each article in detail to assess relevance...",
+            "Analyzing article content and extracting key insights...",
+            "Categorizing articles and seeing the details..."
+        ]
+
+        for message in progress_messages:
+            if processing_task.done():
+                break
+            dispatch_update(unique_id, message)
+            time.sleep(20)
+
+        try:
+            db_articles = processing_task.result(timeout=420)
+        except Exception as e:
+            logging.error(f"Error processing database articles: {e}")
+            dispatch_update(unique_id, "Error while processing articles in depth. Continuing with available results...")
+            db_articles = []
+        dispatch_update(unique_id, "Looking into the articles in depth...")
         print("Database Articles Processed:", db_articles)
 
 
@@ -598,18 +1072,70 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
     db_articles = process_articles_by_url(db_articles)
     
 
+    normalized_source_language = str(source_language or "").strip().lower()
+
     # Step 4: Relevance Classification
     start_relevance_time = time.time()
     print("Classifying relevance of articles...")
-    relevant_items, irrelevant_items = concurrent_relevance_classification(db_articles, input_text)
+    relevance_query = input_text
+    if normalized_source_language in {
+        "spanish", "es", "espanol",
+        "french", "fr", "francais",
+        "german", "de", "deutsch",
+        "dutch", "nl", "nederlands",
+        "portuguese", "pt", "portugues",
+        "ukrainian", "uk", "ua",
+        "russian", "ru", "russkiy",
+    }:
+        translate_func = globals().get("translate_text_google")
+        if translate_func and callable(translate_func):
+            try:
+                translated_query = translate_func(
+                    input_text, target_language="en", source_language="auto"
+                )
+                if translated_query:
+                    relevance_query = translated_query
+            except Exception as translate_error:
+                print(f"Error translating non-English query for relevance classification: {translate_error}")
+    try:
+        relevant_items, irrelevant_items = concurrent_relevance_classification(db_articles, relevance_query)
+    except Exception as e:
+        logging.error(f"Error classifying relevance: {e}")
+        dispatch_update(unique_id, "Error during relevance classification. Using unfiltered articles...")
+        relevant_items = db_articles if isinstance(db_articles, list) else []
+        irrelevant_items = []
     end_relevance_time = time.time()
     print(f"Classified {len(relevant_items)} relevant, {len(irrelevant_items)} irrelevant articles.")
     relevant_items.extend(id_articles)
 
     if len(relevant_items)>0:
-        loop.run_until_complete(send_update(unique_id, f"Classified {len(relevant_items)} relevant articles."))
+        dispatch_update(unique_id, f"Classified {len(relevant_items)} relevant articles.")
     else:
-        loop.run_until_complete(send_update(unique_id, f"Classified relevant articles. "))
+        dispatch_update(unique_id, f"Classified relevant articles. ")
+
+    if not relevant_items and db_articles:
+        fallback_count = min(len(db_articles), 5)
+        dispatch_update(
+            unique_id,
+            "No strong relevance match found. Using top retrieved source articles for synthesis..."
+        )
+        ranked_candidates = []
+        try:
+            article_texts = [json.dumps(article, ensure_ascii=False) for article in db_articles]
+            vectorizer = TfidfVectorizer()
+            matrix = vectorizer.fit_transform(article_texts + [relevance_query])
+            similarity_scores = cosine_similarity(matrix[:-1], matrix[-1]).flatten()
+            ranked_indices = similarity_scores.argsort()[::-1]
+            ranked_candidates = [
+                db_articles[idx]
+                for idx in ranked_indices
+                if similarity_scores[idx] > 0
+            ]
+        except Exception as ranking_error:
+            print(f"Fallback ranking error for Spanish articles: {ranking_error}")
+        if not ranked_candidates:
+            ranked_candidates = db_articles
+        relevant_items = ranked_candidates[:fallback_count]
 
 
     if search_doc and doc_articles:
@@ -617,42 +1143,70 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
 
     # Step 6: Generate Final Response
     all_relevant_items = relevant_items
+    if not all_relevant_items:
+        english_no_articles_message = (
+            "No relevant articles were available for the selected source language and factuality filters. "
+            "Please try another factuality option or broaden your query."
+        )
+        if no_source_match_error:
+            english_no_articles_message = no_source_match_error
+
+        result_object = {
+            "end_output": build_multilingual_output(english_no_articles_message, source_language, presentation_language),
+            "citations_obj": [],
+            "headline_top_words": [],
+        }
+        dispatch_update(unique_id, result_object)
+        session_status[unique_id] = "completed"
+        session_final_payloads[unique_id] = result_object
+        session_last_update_ts[unique_id] = time.time()
+        return result_object
+
     # Write all relevant items to a file for debugging/inspection
     print(f"Synthesizing final response for {len(all_relevant_items)} articles...")
-    loop.run_until_complete(send_update(unique_id, f"Synthesizing final response..."))
+    dispatch_update(unique_id, f"Synthesizing final response...")
     all_relevant_items = trim_relevant_articles_by_token_limit(all_relevant_items, input_text)
-    final_result = generate_final_response(all_relevant_items, input_text)
-    loop.run_until_complete(send_update(unique_id, "Generated final response..."))
-    print("Passing all relevant items to collect_referenced_articles...")
-    citation_generation = print_referenced_articles(final_result, all_relevant_items)
-    print("Citation Generation:", citation_generation)
+    headline_top_words = extract_top_headline_words(all_relevant_items, max_words=5)
+    try:
+        english_final_result = generate_final_response(all_relevant_items, input_text)
+        english_final_result = sanitize_news_disclaimer(english_final_result)
+        display_english_result = strip_inline_references_block(english_final_result)
+        final_result = build_multilingual_output(display_english_result, source_language, presentation_language)
+
+        dispatch_update(unique_id, "Generated final response...")
+        print("Passing all relevant items to collect_referenced_articles...")
+        citation_generation = print_referenced_articles(english_final_result, all_relevant_items)
+        print("Citation Generation:", citation_generation)
+    except Exception as e:
+        logging.error(f"Error generating final synthesis/citations: {e}")
+        final_result = "We ran into an issue while generating the full answer. Please retry your query."
+        citation_generation = ["Not Found"]
     # Step 9: Validate Citations Output
     try:
         result_object = {
             "end_output": final_result,
-            "citations_obj": replace_invalid_values(citation_generation)
+            "citations_obj": replace_invalid_values(citation_generation),
+            "headline_top_words": headline_top_words,
         }
     except Exception as e:
         print(f"Error in result_object creation: {str(e)}")
         result_object = {
             "end_output": final_result,
             "citations_obj": ["Not Found"],
+            "headline_top_words": headline_top_words,
         }
 
-    loop.run_until_complete(send_update(unique_id, result_object))
+    dispatch_update(unique_id, result_object)
+    session_status[unique_id] = "completed"
+    session_final_payloads[unique_id] = result_object
+    session_last_update_ts[unique_id] = time.time()
 
     # Append result to historical_answer.json if chat history is enabled in frontend config
     try:
         chat_history_enabled = False
         try:
-            with open('../customnerd-website/user_env.js', 'r', encoding='utf-8') as file:
-                frontend_content = file.read()
-            start_idx = frontend_content.find('{')
-            end_idx = frontend_content.rfind('}') + 1
-            if start_idx != -1 and end_idx != 0:
-                config_str = frontend_content[start_idx:end_idx]
-                frontend_config = json5.loads(config_str)
-                chat_history_enabled = frontend_config.get('USER_FLOW', {}).get('chat_history', {}).get('visible', False)
+            frontend_config = read_frontend_env_config()
+            chat_history_enabled = frontend_config.get('USER_FLOW', {}).get('chat_history', {}).get('visible', False)
         except Exception as e:
             print(f"Error reading frontend config for chat_history: {e}")
 
@@ -696,7 +1250,7 @@ def process_pdf_articles_parallel(files_info, session_id, max_threads=5):
         List[dict]: List of all formatted articles extracted from PDFs.
     """
     # Update the session to indicate the start of parallel processing
-    loop.run_until_complete(send_update(session_id, "Processing PDF articles..."))
+    dispatch_update(session_id, "Processing PDF articles...")
 
     pdf_articles = []
 
@@ -724,27 +1278,14 @@ def process_pdf_articles_parallel(files_info, session_id, max_threads=5):
                 print(f"Error processing file {filename}: {str(e)}")
 
     # Update the session to indicate completion of parallel processing
-    loop.run_until_complete(send_update(session_id, f"Processed {len(pdf_articles)+1} PDF article(s)..."))
+    dispatch_update(session_id, f"Processed {len(pdf_articles)+1} PDF article(s)...")
     print("PDF Articles:", pdf_articles)
     return pdf_articles
 
 @app.get("/fetch_frontend_config")
 async def fetch_frontend_config():
     try:
-        # Read the user_env.js file
-        with open('../customnerd-website/user_env.js', 'r', encoding='utf-8') as file:
-            content = file.read()
-
-        # Extract the window.env object content
-        start_idx = content.find('{')
-        end_idx = content.rfind('}') + 1
-
-        if start_idx == -1 or end_idx == 0:
-            raise ValueError("Could not find valid JSON object in config file")
-
-        config_str = content[start_idx:end_idx]
-
-        config = json5.loads(config_str)
+        config = read_frontend_env_config()
         return config
 
     except Exception as e:
@@ -759,14 +1300,20 @@ async def update_frontend_config(
     try:
         # Parse the config JSON string
         config_dict = json.loads(config)
+        frontend_env_path = get_frontend_env_path()
+        frontend_dir = os.path.dirname(frontend_env_path)
+        frontend_assets_dir = os.path.join(frontend_dir, "assets")
         
         # Handle logo file if provided
         if logo_file:
             # Create assets directory if it doesn't exist
-            os.makedirs('../customnerd-website/assets', exist_ok=True)
+            os.makedirs(frontend_assets_dir, exist_ok=True)
             
             # Save the uploaded file
-            file_location = f"../customnerd-website/assets/customnerd_logo{os.path.splitext(logo_file.filename)[1]}"
+            file_location = os.path.join(
+                frontend_assets_dir,
+                f"customnerd_logo{os.path.splitext(logo_file.filename)[1]}",
+            )
             with open(file_location, "wb+") as file_object:
                 file_object.write(await logo_file.read())
             
@@ -775,7 +1322,7 @@ async def update_frontend_config(
         elif 'FRONTEND_FLOW' in config_dict and 'SITE_LOGO' not in config_dict['FRONTEND_FLOW']:
             # If no logo is provided and no existing logo path, set default
             # Check if customnerd_logo.png exists, otherwise use fallback
-            if os.path.exists("../customnerd-website/assets/customnerd_logo.png"):
+            if os.path.exists(os.path.join(frontend_assets_dir, "customnerd_logo.png")):
                 config_dict['FRONTEND_FLOW']['SITE_LOGO'] = "assets/customnerd_logo.png"
             else:
                 config_dict['FRONTEND_FLOW']['SITE_LOGO'] = "assets/custom_nerd_default_logo.png"
@@ -785,7 +1332,7 @@ async def update_frontend_config(
         new_content = f"window.env = {config_str};"
 
         # Write the updated content back to the file
-        with open('../customnerd-website/user_env.js', 'w', encoding='utf-8') as file:
+        with open(frontend_env_path, 'w', encoding='utf-8') as file:
             file.write(new_content)
 
         print(f"Configuration updated successfully: {config_dict}")
@@ -1185,9 +1732,16 @@ async def fetch_hard_backup_config():
         raise HTTPException(status_code=500, detail=f"Could not restore from hard backup: {str(e)}")
             
 async def send_update(session_id, data):
+    if is_final_payload(data):
+        session_status[session_id] = "completed"
+        session_final_payloads[session_id] = data
+        session_last_update_ts[session_id] = time.time()
+
     if session_id in update_queues:
         print("Sending update ",data," to session_id:", session_id)
         await update_queues[session_id].put(data)
+    else:
+        logging.warning(f"Dropping update for session {session_id}: no active SSE queue")
 
 def calculate_similarity(sentences, source_sentence):
     # Combine source sentence with the list of sentences

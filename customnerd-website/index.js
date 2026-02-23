@@ -1,9 +1,51 @@
-const baseURL = window.env.FRONTEND_FLOW.API_URL;  // Adjust the base URL as needed
+const resolveApiBaseUrl = () => {
+    const isLocalHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+    const localDefaultApi = "http://127.0.0.1:8000";
+    const candidates = [
+        window.NEWSNERD_API_URL,
+        window.localStorage.getItem("NEWSNERD_API_URL"),
+        window.env?.RUNTIME?.API_URL,
+        window.env?.FRONTEND_FLOW?.API_URL,
+        window.env?.API_URL,
+    ];
+
+    for (const candidate of candidates) {
+        const value = String(candidate || "").trim();
+        if (value) {
+            return value.replace(/\/+$/, "");
+        }
+    }
+
+    return isLocalHost ? localDefaultApi : "";
+};
+
+const baseURL = resolveApiBaseUrl();
 const disclaimer = `
 DietNerd is an exploratory tool designed to enrich your conversations with a registered dietitian or registered dietitian nutritionist, who can then review your profile before providing recommendations.
 Please be aware that the insights provided by DietNerd may not fully take into consideration all potential medication interactions or pre-existing conditions.
 To find a local expert near you, use this website: https://www.eatright.org/find-a-nutrition-expert
 `
+
+const ANSWER_STORAGE_KEYS = [
+    'generatedAnswer',
+    'rawOutput',
+    'referencesContent',
+    'referenceObject',
+    'citations',
+    'allArticles',
+    'headlineTopWords',
+    'answerQuestion'
+];
+
+let activeGenerationToken = 0;
+
+function clearAnswerStorage() {
+    ANSWER_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
+}
+
+function setAnswerQuestionContext(question) {
+    localStorage.setItem('answerQuestion', String(question || '').trim());
+}
 
 /**
  * Asynchronously checks if a given user query is valid.
@@ -179,133 +221,227 @@ const formatRawReferences = (rawText) => {
  * @return {string} The formatted references as a string.
  */
 const formatReferences = () => {
-    // Get the stored references content
-    const referencesContent = localStorage.getItem('referencesContent');
-    if (!referencesContent) {
-        return 'No references available.';
-    }
+    const referencesContent = localStorage.getItem('referencesContent') || '';
+    const referenceData = localStorage.getItem('referenceObject') || localStorage.getItem('citations') || localStorage.getItem('allArticles');
 
-    // Check if referencesContent is our fallback message
-    if (referencesContent === "No references to be shown.") {
-        return 'No references to be shown.';
-    }
-
-    // Safely parse JSON with null checks
-    const citationsData = localStorage.getItem('citations');
-    const referenceData = localStorage.getItem('referenceObject');
-    
-    if (!citationsData || !referenceData) {
-        // Check if we have any content in referencesContent that we can display
-        if (referencesContent.trim()) {
-            // Remove reference headers and see if there's any meaningful content
-            const contentWithoutHeaders = referencesContent
-                .replace(/^(References?:?|### References?:?|#### References?:?|\*\*References?\*\*:?)\s*/i, '')
-                .trim();
-            
-            if (contentWithoutHeaders) {
-                return `<b>References:</b><br><br>${formatRawReferences(contentWithoutHeaders)}`;
-            }
-        }
-        return 'No references available.';
-    }
-
-    let citations, citationObj;
+    let citationObj = [];
     try {
-        citations = JSON.parse(citationsData);
-        citationObj = JSON.parse(referenceData);
+        citationObj = referenceData ? JSON.parse(referenceData) : [];
     } catch (e) {
-        console.error('Error parsing citation data:', e);
-        // Fallback: try to display raw referencesContent if it exists and has meaningful content
-        if (referencesContent && referencesContent.trim()) {
-            const contentWithoutHeaders = referencesContent
-                .replace(/^(References?:?|### References?:?|#### References?:?|\*\*References?\*\*:?)\s*/i, '')
-                .trim();
-            
-            if (contentWithoutHeaders) {
-                return `<b>References:</b><br><br>${formatRawReferences(contentWithoutHeaders)}`;
-            }
-        }
-        return 'Error loading references.';
+        console.error('Error parsing reference data:', e);
+        citationObj = [];
     }
 
-    const references = extractReferences(referencesContent);
-    if (references.length === 0) {
-        // Check if referencesContent has any meaningful content to display
-        if (referencesContent && referencesContent.trim()) {
-            const contentWithoutHeaders = referencesContent
-                .replace(/^(References?:?|### References?:?|#### References?:?|\*\*References?\*\*:?)\s*/i, '')
-                .trim();
-            
-            if (contentWithoutHeaders && contentWithoutHeaders.length > 5) {
-                return `<b>References:</b><br><br>${formatRawReferences(contentWithoutHeaders)}`;
-            }
-        }
-        return 'No references available.';
-    }
+    // Primary path: render references directly from citations_obj.
+    if (Array.isArray(citationObj) && citationObj.length > 0) {
+        const extractedRefs = extractReferences(referencesContent || '');
+        const parsedOrder = extractedRefs
+            .map((ref) => normalizeReference(ref))
+            .filter((idx) => Number.isInteger(idx) && idx >= 1 && idx <= citationObj.length);
 
-    // Ensure citationObj is an array
-    if (!Array.isArray(citationObj)) {
-        console.error('Citation object is not an array:', citationObj);
-        // Try to display raw references content if available
-        if (referencesContent && referencesContent.trim()) {
-            const contentWithoutHeaders = referencesContent
-                .replace(/^(References?:?|### References?:?|#### References?:?|\*\*References?\*\*:?)\s*/i, '')
-                .trim();
-            
-            if (contentWithoutHeaders) {
-                return `<b>References:</b><br><br>${formatRawReferences(contentWithoutHeaders)}`;
-            }
-        }
-        return 'Error loading references.';
-    }
+        const uniqueOrder = [...new Set(parsedOrder)];
+        const referenceOrder = uniqueOrder.length
+            ? uniqueOrder
+            : Array.from({ length: citationObj.length }, (_, i) => i + 1);
 
-    const seenReferences = new Set();
-    const referenceList = references
-        .map((ref) => {
-            // Normalize the reference number
-            const normalizedRef = normalizeReference(ref);
-
-            // Skip if we've already seen this normalized reference
-            if (seenReferences.has(normalizedRef)) {
-                return null;
-            }
-            seenReferences.add(normalizedRef);
-
-            // Since citations_obj is an array, find the citation by index
-            const refIndex = normalizedRef - 1; // Convert to 0-based index
-            if (refIndex < 0 || refIndex >= citationObj.length) {
-                return null;
-            }
-
+        const referenceList = referenceOrder.map((refNum) => {
+            const refIndex = refNum - 1;
             const citation = citationObj[refIndex];
-            if (!citation) {
-                return null;
+            if (!citation) return null;
+
+            if (typeof citation === 'string') {
+                return `<strong>[${refNum}] ${citation}</strong>`;
             }
 
-            const citationToDisplay = `<strong>${ref} ${citation.title}</br>${citation.author_name}<br>${citation.journal}</strong>`;
-
-            // Pass the array index instead of the reference number for proper mapping
+            const title = citation.title_original || citation.title || citation.url || `Reference ${refNum}`;
+            const authorOrSource = citation.author_name || citation.source || '';
+            const journalOrSource = citation.journal || citation.source || '';
+            const citationToDisplay = `<strong>[${refNum}] ${title}</br>${authorOrSource}<br>${journalOrSource}</strong>`;
             return `<a href="reference.html?ref=${refIndex}" target="_blank">${citationToDisplay}</a>`;
-        })
-        .filter(Boolean)
-        .join('<br><br>');
+        }).filter(Boolean).join('<br><br>');
 
-    if (!referenceList || referenceList.trim() === '') {
-        // Final fallback: try to display the raw referencesContent
-        if (referencesContent && referencesContent.trim()) {
-            const contentWithoutHeaders = referencesContent
-                .replace(/^(References?:?|### References?:?|#### References?:?|\*\*References?\*\*:?)\s*/i, '')
-                .trim();
-            
-            if (contentWithoutHeaders) {
-                return `<b>References:</b><br><br>${formatRawReferences(contentWithoutHeaders)}`;
-            }
+        if (referenceList && referenceList.trim()) {
+            return `<b>References:</b><br><br> ${referenceList}`;
         }
-        return 'No references available.';
     }
 
-    return `<b>References:</b><br><br> ${referenceList}`;
+    // Fallback path: render raw references text if we have it.
+    if (referencesContent && referencesContent !== "No references to be shown.") {
+        const contentWithoutHeaders = referencesContent
+            .replace(/^(References?:?|### References?:?|#### References?:?|\*\*References?\*\*:?)\s*/i, '')
+            .trim();
+        if (contentWithoutHeaders) {
+            return `<b>References:</b><br><br>${formatRawReferences(contentWithoutHeaders)}`;
+        }
+    }
+
+    return 'No references available.';
 };
+
+const HEADLINE_STOPWORDS = new Set([
+    'the', 'and', 'for', 'with', 'that', 'this', 'from', 'into', 'about', 'after', 'before',
+    'between', 'against', 'under', 'over', 'through', 'while', 'where', 'when', 'what', 'which',
+    'your', 'their', 'they', 'them', 'his', 'her', 'its', 'our', 'you', 'are', 'was', 'were',
+    'been', 'have', 'has', 'had', 'will', 'would', 'could', 'should', 'can', 'may', 'might',
+    'than', 'then', 'there', 'here', 'also', 'just', 'more', 'most', 'much', 'many', 'some',
+    'news', 'latest', 'update', 'updates', 'says', 'said',
+    'http', 'https', 'www', 'com', 'elpais', 'elmundo', 'vanguardia', 'clarin', 'infobae', 'nacion',
+    'espanol', 'eldiario', 'reforma', 'sdpnoticias', 'universal', 'latercera', 'biobiochile', 'cnnchile',
+    'diariomx', 'libertad', 'digital', 'figaro', 'parisien', 'lemonde', 'liberation', 'france24',
+    'franceinfo', 'lalibre', 'radiocanada', 'lequipe',
+    'abcnews', 'apnews', 'reuters', 'rutlandherald', 'ctvnews', 'washingtonpost', 'thespec',
+    'independent', 'wbal', 'straitstimes', 'thestar', 'express', 'mirror', 'indiatoday',
+    'timesofindia', 'sportsnet', 'kulr', 'economictimes', 'brisbanetimes', 'enca',
+    'globo', 'folha', 'cnnbrasil', 'kyivpost', 'babel', 'liga', 'rbc', 'tsn', 'meduza', 'mediazona',
+    'новини', 'новости', 'сегодня', 'украина', 'україна', 'сьогодні', 'россия',
+    'tagesschau', 'zeit', 'spiegel', 'welt', 'handelsblatt', 'focus', 'bild', 'sport', 'nos', 'nrc', 'telegraaf',
+    'infowars', 'zerohedge', 'compact',
+    'los', 'las', 'del', 'por', 'para', 'con', 'sin', 'sobre', 'como', 'cuando', 'donde',
+    'que', 'una', 'uno', 'unos', 'unas', 'ese', 'esa', 'estos', 'estas', 'esta', 'este',
+    'hay', 'fue', 'son', 'sus', 'mas', 'muy', 'pero', 'tras', 'ante',
+    'les', 'des', 'une', 'dans', 'avec', 'sans', 'pour', 'sur', 'par', 'mais', 'plus',
+    'sont', 'etre', 'cette', 'cet', 'ces', 'ainsi', 'apres', 'avant', 'entre', 'leurs', 'leur',
+    'der', 'die', 'das', 'und', 'mit', 'von', 'den', 'dem', 'des', 'ein', 'eine', 'einer', 'eines', 'einem',
+    'im', 'in', 'am', 'auf', 'zu', 'zur', 'zum', 'nach', 'uber', 'durch', 'fur', 'ist', 'sind', 'war', 'waren',
+    'auch', 'mehr', 'heute',
+    'het', 'een', 'van', 'voor', 'met', 'dat', 'deze', 'dit', 'zijn', 'was', 'ook', 'maar', 'naar', 'bij', 'uit', 'nog'
+]);
+
+function normalizeWord(rawWord) {
+    return String(rawWord || '')
+        .toLocaleLowerCase()
+        .normalize('NFD')
+        .replace(/\p{M}/gu, '')
+        .replace(/[^\p{L}]/gu, '');
+}
+
+function computeTopWordsFromTitles(titles, maxWords = 5) {
+    const counts = new Map();
+    (titles || []).forEach((title) => {
+        const text = String(title || '');
+        if (!text) return;
+        const words = text.match(/\p{L}+/gu) || [];
+        words.forEach((word) => {
+            const normalized = normalizeWord(word);
+            if (!normalized || normalized.length < 3) return;
+            if (HEADLINE_STOPWORDS.has(normalized)) return;
+            counts.set(normalized, (counts.get(normalized) || 0) + 1);
+        });
+    });
+
+    return Array.from(counts.entries())
+        .sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0]))
+        .slice(0, maxWords)
+        .map(([word]) => word);
+}
+
+function getTopHeadlineWords(maxWords = 5) {
+    const referenceData = localStorage.getItem('referenceObject') || localStorage.getItem('citations') || localStorage.getItem('allArticles');
+    const referencesContent = localStorage.getItem('referencesContent') || '';
+
+    let citationObj;
+    try {
+        citationObj = referenceData ? JSON.parse(referenceData) : [];
+    } catch (e) {
+        console.error('Error parsing referenceObject for word cloud:', e);
+        citationObj = [];
+    }
+
+    const headlineCandidates = [];
+    if (Array.isArray(citationObj)) {
+        citationObj.forEach((citation) => {
+            if (!citation) return;
+            if (typeof citation === 'string') {
+                headlineCandidates.push(citation);
+                return;
+            }
+            const sourceTitle = citation.title_original || citation.title || '';
+            if (sourceTitle) headlineCandidates.push(String(sourceTitle));
+        });
+    }
+
+    if (referencesContent) {
+        const lines = referencesContent.split(/\r?\n/);
+        lines.forEach((line) => {
+            const cleanedLine = String(line || '').trim();
+            if (!cleanedLine) return;
+            if (!/^\[\d+\]/.test(cleanedLine)) return;
+
+            const quoted = cleanedLine.match(/"([^"]+)"/);
+            if (quoted && quoted[1]) {
+                headlineCandidates.push(quoted[1]);
+                return;
+            }
+
+            const compact = cleanedLine.replace(/^\[\d+\]\s*/, '');
+            if (compact) headlineCandidates.push(compact);
+        });
+    }
+
+    if (!headlineCandidates.length) {
+        const topWordsData = localStorage.getItem('headlineTopWords');
+        if (topWordsData) {
+            try {
+                const directWords = JSON.parse(topWordsData);
+                if (Array.isArray(directWords) && directWords.length) {
+                    return directWords.slice(0, maxWords).map((word, idx) => ({
+                        word: normalizeWord(word),
+                        count: maxWords - idx
+                    })).filter((item) => item.word);
+                }
+            } catch (e) {
+                console.error('Error parsing headlineTopWords:', e);
+            }
+        }
+        return [];
+    }
+
+    const counts = new Map();
+    headlineCandidates.forEach((title) => {
+        if (!title) return;
+        const words = title.match(/[A-Za-zÀ-ÖØ-öø-ÿ]+/g) || [];
+        words.forEach((word) => {
+            const normalized = normalizeWord(word);
+            if (!normalized || normalized.length < 3) return;
+            if (HEADLINE_STOPWORDS.has(normalized)) return;
+            counts.set(normalized, (counts.get(normalized) || 0) + 1);
+        });
+    });
+
+    return Array.from(counts.entries())
+        .sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0]))
+        .slice(0, maxWords)
+        .map(([word, count]) => ({ word, count }));
+}
+
+function renderHeadlineWordCloud(referencesElement) {
+    if (!referencesElement) return;
+
+    const existingCloud = document.getElementById('headline-wordcloud-container');
+    if (existingCloud) {
+        existingCloud.remove();
+    }
+
+    const words = getTopHeadlineWords(5);
+    if (!words.length) {
+        return;
+    }
+
+    const container = document.createElement('div');
+    container.id = 'headline-wordcloud-container';
+    container.className = 'headline-wordcloud-container';
+
+    const title = document.createElement('div');
+    title.className = 'headline-wordcloud-title';
+    title.textContent = 'Most common headline words';
+    container.appendChild(title);
+
+    const line = document.createElement('div');
+    line.className = 'headline-wordcloud-line';
+    line.textContent = words.map(({ word }) => word).join(', ');
+    container.appendChild(line);
+    referencesElement.appendChild(container);
+}
   
   // Function to normalize reference numbers
   const normalizeReference = (ref) => {
@@ -409,6 +545,54 @@ const formatText = (input,disclaimer) => {
     return formattedText;
 }
 
+function buildPdfReferencesText() {
+    const referenceData = localStorage.getItem('referenceObject') || localStorage.getItem('citations') || localStorage.getItem('allArticles');
+    const referencesContent = String(localStorage.getItem('referencesContent') || '').trim();
+
+    let citationObj = [];
+    try {
+        citationObj = referenceData ? JSON.parse(referenceData) : [];
+    } catch (e) {
+        console.error('Error parsing reference data for PDF:', e);
+        citationObj = [];
+    }
+
+    if (Array.isArray(citationObj) && citationObj.length) {
+        const lines = [];
+        citationObj.forEach((citation, idx) => {
+            const refNum = idx + 1;
+            if (!citation) return;
+
+            if (typeof citation === 'string') {
+                lines.push(`[${refNum}] ${citation}`);
+                return;
+            }
+
+            const title = citation.title_original || citation.title || `Reference ${refNum}`;
+            const authorSource = citation.author_name || citation.source || '';
+            const journalDate = [citation.journal, citation.date].filter(Boolean).join(' | ');
+            const url = citation.url || '';
+
+            lines.push(`[${refNum}] ${title}`);
+            if (authorSource) lines.push(`    ${authorSource}`);
+            if (journalDate) lines.push(`    ${journalDate}`);
+            if (url) lines.push(`    ${url}`);
+            lines.push('');
+        });
+
+        const joined = lines.join('\n').trim();
+        if (joined) return joined;
+    }
+
+    if (referencesContent && referencesContent !== "No references to be shown.") {
+        return referencesContent
+            .replace(/^(References?:?|### References?:?|#### References?:?|\*\*References?\*\*:?)\s*/i, '')
+            .trim();
+    }
+
+    return '';
+}
+
 /**
  * Generates a PDF document based on the formatted text content.
  */
@@ -423,11 +607,24 @@ const generatePDF = () => {
 
         const { jsPDF } = window.jspdf;
         
-        // Get the current answer and question
-        const question = document.getElementById('question').value.trim();
-        const rawOutput = localStorage.getItem("rawOutput");
-        
+        // Get the latest answer payload + question context
+        const currentInputQuestion = document.getElementById('question').value.trim();
+        const question = (localStorage.getItem('answerQuestion') || currentInputQuestion).trim();
+        let rawOutput = '';
+        const storedAnswer = localStorage.getItem('generatedAnswer');
+        if (storedAnswer) {
+            try {
+                const parsed = JSON.parse(storedAnswer);
+                rawOutput = String(parsed?.end_output || '').trim();
+            } catch (e) {
+                console.error('Error parsing generatedAnswer for PDF:', e);
+            }
+        }
         if (!rawOutput) {
+            rawOutput = String(localStorage.getItem("rawOutput") || '').trim();
+        }
+        
+        if (!rawOutput || /^connecting\.{0,3}$/i.test(rawOutput)) {
             alert('No answer available to download. Please generate an answer first.');
             return;
         }
@@ -551,7 +748,21 @@ const generatePDF = () => {
         doc.setFont("helvetica", "normal");
         addFormattedText(rawOutput, margin);
 
-
+        const referencesText = buildPdfReferencesText();
+        if (referencesText) {
+            if (y > pageHeight - 35) {
+                doc.addPage();
+                y = 20;
+            } else {
+                y += 8;
+            }
+            doc.setFontSize(12);
+            doc.setFont("helvetica", "bold");
+            doc.text("References:", margin, y);
+            y += 10;
+            doc.setFont("helvetica", "normal");
+            addFormattedText(referencesText, margin, 11);
+        }
 
         // Generate filename with date and time
         const timestamp = now.toISOString().replace(/[:.]/g, '-').slice(0, 19);
@@ -566,9 +777,12 @@ const generatePDF = () => {
     }
 };
 
-async function runGeneration(userQuery, uploadArticles, insertPMIDs, searchPubmed, pmids, pdfFiles) {
+async function runGeneration(userQuery, uploadArticles, insertPMIDs, searchPubmed, pmids, pdfFiles, sourceLanguage = 'english', factuality = 'high_or_very_high', presentationLanguage = 'default') {
     const answerElement = document.getElementById('output');
     answerElement.innerText = 'Connecting...\n';
+    const generationToken = ++activeGenerationToken;
+    clearAnswerStorage();
+    setAnswerQuestionContext(userQuery);
 
     const cleanedPmids = pmids.map(pmid => pmid.trim()).filter(pmid => pmid !== '');
     const formData = new FormData();
@@ -576,9 +790,38 @@ async function runGeneration(userQuery, uploadArticles, insertPMIDs, searchPubme
     formData.append('search_pubmed', searchPubmed);
     formData.append('search_pmid', insertPMIDs);
     formData.append('search_pdf', uploadArticles);
+    formData.append('source_language', sourceLanguage);
+    formData.append('factuality', factuality);
+    formData.append('presentation_language', presentationLanguage);
     formData.append('pmids', JSON.stringify(cleanedPmids));
     pdfFiles.forEach((file) => formData.append('files', file));
     return new Promise(async (resolve, reject) => {
+        const pollForFinalResult = async (sessionId, timeoutMs = 180000) => {
+            const pollStart = Date.now();
+            while (Date.now() - pollStart < timeoutMs) {
+                try {
+                    const pollResponse = await fetch(`${baseURL}/session_result?session_id=${encodeURIComponent(sessionId)}`, {
+                        method: 'GET',
+                        mode: 'cors'
+                    });
+                    if (pollResponse.ok) {
+                        const pollData = await pollResponse.json();
+                        const resultPayload = pollData?.result;
+                        if (resultPayload && typeof resultPayload === 'object' && resultPayload.end_output) {
+                            return resultPayload;
+                        }
+                        if (pollData?.status === 'failed' && resultPayload) {
+                            return resultPayload;
+                        }
+                    }
+                } catch (pollError) {
+                    console.error('Polling /session_result failed:', pollError);
+                }
+                await new Promise((r) => setTimeout(r, 2000));
+            }
+            return null;
+        };
+
         try {
             const response = await fetch(`${baseURL}/process_detailed_combined_query`, {
                 method: 'POST',
@@ -590,26 +833,104 @@ async function runGeneration(userQuery, uploadArticles, insertPMIDs, searchPubme
 
             const data = await response.json();
             const sessionId = data.session_id;
+            let finalResponseReceived = false;
+            let sseErrorCount = 0;
+            const sessionStartMs = Date.now();
+            const maxStreamWaitMs = 12 * 60 * 1000;
+            let lastStreamMessageMs = Date.now();
+            const maxSilentMs = 20 * 1000;
+            const maxRetryCount = 4;
 
             answerElement.innerText += `Got session_id: ${sessionId}\nAnalyzing the user question...\n`;
             const eventSource = new EventSource(`${baseURL}/sse?session_id=${sessionId}`);
             eventSource.onmessage = (event) => {
-                const data = JSON.parse(event.data);
-                if (data.update) {
-                    answerElement.innerText += `${data.update}\n`;
-                    if (data.update.end_output) {
-                        localStorage.setItem('generatedAnswer', JSON.stringify(data.update)); // Store answer
-                        eventSource.close();
-                        resolve();
+                let data;
+                try {
+                    data = JSON.parse(event.data);
+                } catch (parseError) {
+                    console.error('Failed to parse SSE payload:', parseError);
+                    return;
+                }
+                lastStreamMessageMs = Date.now();
+                const payload = Object.prototype.hasOwnProperty.call(data, 'update') ? data.update : data;
+
+                if (typeof payload === 'string') {
+                    answerElement.innerText += `${payload}\n`;
+                    return;
+                }
+
+                if (payload && typeof payload === 'object' && payload.end_output) {
+                    if (generationToken !== activeGenerationToken) {
+                        return;
                     }
+                    finalResponseReceived = true;
+                    localStorage.setItem('generatedAnswer', JSON.stringify(payload)); // Store answer
+                    eventSource.close();
+                    resolve();
                 }
             };
 
             eventSource.onerror = (error) => {
                 console.error('EventSource failed:', error);
-                answerElement.innerText += 'Error: EventSource failed\n';
-                eventSource.close();
-                reject(error);
+                if (finalResponseReceived) {
+                    return;
+                }
+
+                const elapsedMs = Date.now() - sessionStartMs;
+                if (elapsedMs > maxStreamWaitMs) {
+                    answerElement.innerText += 'Error: stream timed out\n';
+                    eventSource.close();
+                    reject(new Error('SSE stream timed out before final response'));
+                    return;
+                }
+
+                if (eventSource.readyState === EventSource.CONNECTING) {
+                    sseErrorCount += 1;
+                    if (sseErrorCount <= 3 || sseErrorCount % 5 === 0) {
+                        answerElement.innerText += 'Connection hiccup. Retrying stream...\n';
+                    }
+                    const silentForMs = Date.now() - lastStreamMessageMs;
+                    if (sseErrorCount >= maxRetryCount || silentForMs > maxSilentMs) {
+                        answerElement.innerText += 'Stream disconnected. Fetching final result...\n';
+                        eventSource.close();
+                        pollForFinalResult(sessionId).then((fallbackPayload) => {
+                            if (fallbackPayload && fallbackPayload.end_output) {
+                                if (generationToken !== activeGenerationToken) {
+                                    reject(new Error('Stale generation response ignored'));
+                                    return;
+                                }
+                                localStorage.setItem('generatedAnswer', JSON.stringify(fallbackPayload));
+                                finalResponseReceived = true;
+                                resolve();
+                            } else {
+                                answerElement.innerText += 'Could not recover this session. Please submit again.\n';
+                                reject(new Error('SSE stream disconnected'));
+                            }
+                        }).catch((fallbackError) => {
+                            console.error('Fallback polling failed:', fallbackError);
+                            reject(new Error('SSE stream disconnected'));
+                        });
+                    }
+                    return;
+                }
+
+                answerElement.innerText += 'Event stream closed. Fetching final result...\n';
+                pollForFinalResult(sessionId).then((fallbackPayload) => {
+                    if (fallbackPayload && fallbackPayload.end_output) {
+                        if (generationToken !== activeGenerationToken) {
+                            reject(new Error('Stale generation response ignored'));
+                            return;
+                        }
+                        localStorage.setItem('generatedAnswer', JSON.stringify(fallbackPayload));
+                        finalResponseReceived = true;
+                        resolve();
+                    } else {
+                        reject(error || new Error('SSE stream closed unexpectedly'));
+                    }
+                }).catch((fallbackError) => {
+                    console.error('Fallback polling failed:', fallbackError);
+                    reject(error || new Error('SSE stream closed unexpectedly'));
+                });
             };
 
         } catch (error) {
@@ -632,33 +953,31 @@ const getAnswer = async (question) => {
     if (storedAnswer) {
         const parsedAnswer = JSON.parse(storedAnswer);
         let output = parsedAnswer.end_output;
-        
-        // Split the output at "References:" to separate main content from references
-        const referenceMarkers = [
-            "References:", 
-            "References", 
-            "Reference:", 
-            "### References", 
-            "### References:", 
-            "#### References", 
-            "#### References:", 
-            "**References:**", 
-            "**References**:", 
-            "**References**", 
-            "Reference"
-        ];
+        const citations_obj = parsedAnswer.citations_obj;
+        const headline_top_words = parsedAnswer.headline_top_words || [];
         
         let mainContent = output;
         let referencesContent = '';
-        
-        // Find the first matching reference marker and split there
-        for (const marker of referenceMarkers) {
-            if (output.includes(marker)) {
-                const splitIndex = output.indexOf(marker);
-                mainContent = output.substring(0, splitIndex).trim();
-                referencesContent = output.substring(splitIndex).trim();
+
+        // Split only on standalone references headers near the end of the answer.
+        const referenceSectionRegex = /(?:^|\n)\s{0,3}(?:\*\*)?(?:references?|referencias?|références?)(?:\*\*)?\s*:?[\t ]*(?:\n|$)/gim;
+        let splitIndex = -1;
+        let match;
+        while ((match = referenceSectionRegex.exec(output)) !== null) {
+            const candidateIndex = match.index;
+            if (candidateIndex < Math.floor(output.length * 0.55)) {
+                continue;
+            }
+            const tail = output.slice(candidateIndex);
+            if (/\[\d+\]|\n\s*\d+\.\s|https?:\/\//i.test(tail)) {
+                splitIndex = candidateIndex;
                 break;
             }
+        }
+
+        if (splitIndex >= 0) {
+            mainContent = output.substring(0, splitIndex).trim();
+            referencesContent = output.substring(splitIndex).trim();
         }
         
         // Check if referencesContent actually contains meaningful references
@@ -682,6 +1001,12 @@ const getAnswer = async (question) => {
             }
         }
         
+        // If no explicit references section was found, synthesize [n] markers from citations.
+        if (!hasActualReferences && Array.isArray(citations_obj) && citations_obj.length > 0) {
+            referencesContent = citations_obj.map((_, index) => `[${index + 1}]`).join('\n');
+            hasActualReferences = true;
+        }
+
         // If no meaningful references found, set referencesContent to indicate no references
         if (!hasActualReferences) {
             referencesContent = "No references to be shown.";
@@ -719,17 +1044,41 @@ const getAnswer = async (question) => {
         
         // Store the raw output for PDF generation (full content)
         localStorage.setItem('rawOutput', output);
+        setAnswerQuestionContext(question || document.getElementById('question')?.value || '');
         
         // Store the references content separately
         localStorage.setItem('referencesContent', referencesContent);
-        
-        // Store the citations and reference data
-        const citations_obj = parsedAnswer.citations_obj;
         
         // Since the structure only has end_output and citations_obj, we need to handle this properly
         localStorage.setItem('referenceObject', JSON.stringify(citations_obj));
         localStorage.setItem('citations', JSON.stringify(citations_obj));
         localStorage.setItem('allArticles', JSON.stringify(citations_obj));
+        localStorage.setItem('headlineTopWords', JSON.stringify(headline_top_words));
+
+        const inferredTopWords = Array.isArray(citations_obj)
+            ? computeTopWordsFromTitles(
+                citations_obj.map((citation) => {
+                    if (!citation) return '';
+                    if (typeof citation === 'string') return citation;
+                    return citation.title_original || citation.title || '';
+                }),
+                5
+            )
+            : [];
+        const directTopWords = Array.isArray(headline_top_words) ? headline_top_words.filter(Boolean).slice(0, 5) : [];
+        const fallbackTopWords = getTopHeadlineWords(5).map((item) => item.word).filter(Boolean);
+        const resolvedTopWords = inferredTopWords.length ? inferredTopWords : (directTopWords.length ? directTopWords : fallbackTopWords);
+
+        if (resolvedTopWords.length) {
+            const wordsLine = `Most common headline words: ${resolvedTopWords.join(', ')}`;
+            const disclaimerMatch = mainContent.match(/\n\n(?:\*\*?Disclaimer|Disclaimer|Descargo de responsabilidad)/i);
+            if (disclaimerMatch) {
+                const insertAt = disclaimerMatch.index;
+                mainContent = `${mainContent.slice(0, insertAt)}\n\n${wordsLine}${mainContent.slice(insertAt)}`;
+            } else {
+                mainContent += `\n\n${wordsLine}`;
+            }
+        }
         
         return mainContent;
     }
@@ -835,6 +1184,8 @@ document.getElementById('submit').addEventListener('click', async () => {
     // Reset UI
     resultsElement.style.display = 'none';
     generatePdfButton.classList.add("hidden");
+    activeGenerationToken += 1;
+    clearAnswerStorage();
 
     if (!question) {
         answerElement.innerHTML = '<textarea readonly placeholder="Please enter a question."></textarea>';
@@ -864,7 +1215,6 @@ document.getElementById('submit').addEventListener('click', async () => {
         const suggestions = await fetchSimilarQuestions(question, 0.8, 3);
         if (suggestions.length > 0) {
             renderSimilarSuggestions(suggestions, question);
-            return; // Stop here; only proceed if user chooses generate
         }
     }
 
@@ -925,6 +1275,14 @@ async function displayStoredAnswer(questionText) {
         resultsElement.classList.remove('hidden');
         resultsElement.style.display = 'flex';
 
+        if (questionText) {
+            const questionInput = document.getElementById('question');
+            if (questionInput) {
+                questionInput.value = questionText;
+            }
+            setAnswerQuestionContext(questionText);
+        }
+
         // Leverage getAnswer to parse and prepare localStorage artifacts from stored answer
         const answer = await getAnswer(questionText || '');
 
@@ -980,7 +1338,7 @@ function renderSimilarSuggestions(items, originalQuestion) {
         return `<button type="button" data-idx="${idx}" title="Show saved answer" style="${chipStyle}">${label}</button>`;
     }).join('');
 
-    const generateBtn = `<button type="button" id="proceed-generate" style="${genStyle}">Generate answer to my question</button>`;
+    const generateBtn = `<button type="button" id="proceed-generate" style="${genStyle}">Continue to language/source options</button>`;
 
     // Ensure container is block and stacked
     card.style.cssText = 'width:80%;max-width:800px;margin:16px auto 0 auto;display:block !important;';
@@ -1033,6 +1391,7 @@ function displaySearchStrategy(question) {
 
     // Set up event listeners using the function from user_flow.js
     window.setupSearchStrategyEventListeners(question);
+    searchStrategyContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 
@@ -1078,11 +1437,14 @@ async function handleProcessQuery(question) {
         const uploadArticles = selectedStrategies['upload-articles']?.selected || false;
         const insertPMIDs = selectedStrategies['insert-pmids']?.selected || false;
         const searchPubmed = selectedStrategies['search-pubmed']?.selected || false;
+        const sourceLanguage = selectedStrategies['source-language']?.value || 'english';
+        const factuality = selectedStrategies['factuality']?.value || 'high_or_very_high';
+        const presentationLanguage = selectedStrategies['presentation-language']?.value || 'default';
         const pmids = insertPMIDs ? selectedStrategies['insert-pmids'].value.split(';').map(pmid => pmid.trim()) : [];
         const pdfFiles = uploadArticles ? selectedStrategies['upload-articles'].files || [] : [];
 
         // Run the generation process
-        await runGeneration(question, uploadArticles, insertPMIDs, searchPubmed, pmids, pdfFiles);
+        await runGeneration(question, uploadArticles, insertPMIDs, searchPubmed, pmids, pdfFiles, sourceLanguage, factuality, presentationLanguage);
 
         // Fetch the answer
         const answer = await getAnswer(question);

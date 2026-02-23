@@ -1,18 +1,18 @@
 window.env = {
     "FRONTEND_FLOW": {
-        "SITE_NAME": "Diet Nerd",
+        "SITE_NAME": "News Nerds",
         "SITE_LOGO": "assets/customnerd_logo.png",
         "LOGO_NAME": "",
-        "SITE_ICON": "🥗",
-        "SITE_TAGLINE": "We answer your diet and nutrition questions based on the strongest scientific evidence",
-        "DISCLAIMER": "Everything on this website is for educational purposes only. It is not intended to be a substitute for professional medical advice, diagnosis, or treatment. Always seek the advice of your physician or other qualified health provider with any questions you may have regarding a medical condition.",
-        "QUESTION_PLACEHOLDER": "Enter your diet-related question here....",
+        "SITE_ICON": "📰",
+        "SITE_TAGLINE": "We answer your news related questions",
+        "DISCLAIMER": "Everything on this website is for educational purposes only.<u><b> Always watch news</b></u>",
+        "QUESTION_PLACEHOLDER": "Enter your news-related question here....",
         "STYLES": {
-            "BACKGROUND_COLOR": "#EFF8FF",
-            "FONT_FAMILY": "'Roboto', sans-serif",
+            "BACKGROUND_COLOR": "#e9e2e2",
+            "FONT_FAMILY": "'Nunito', sans-serif",
             "SUBMIT_BUTTON_BG": "#007bff"
         },
-        "API_URL": "http://127.0.0.1:8000"
+        "API_URL": ""
     },
     "USER_FLOW": {
         "searchStrategies": [
@@ -21,7 +21,7 @@ window.env = {
                 "label": "Include articles from your computer",
                 "tooltip": "Only accepts PDF file formats.",
                 "type": "file-upload",
-                "visible": true,
+                "visible": false,
                 "defaultChecked": false
             },
             {
@@ -29,20 +29,149 @@ window.env = {
                 "label": "Serach using PMIDs",
                 "tooltip": "Enter PMIDs separated by semicolons",
                 "type": "text-input",
-                "visible": true,
+                "visible": false,
                 "defaultChecked": false
             },
             {
                 "id": "search-pubmed",
-                "label": "Search using Pubmed Articles",
-                "tooltip": "Automatically search PubMed for relevant articles",
+                "label": "Search using News Articles",
+                "tooltip": "Automatically search for relevant news articles",
                 "type": "checkbox",
                 "visible": true,
                 "defaultChecked": true
+            },
+            {
+                "id": "source-language",
+                "label": "Source Language",
+                "tooltip": "Select source language for article retrieval (factuality decides exact sources)",
+                "type": "select",
+                "visible": true,
+                "defaultChecked": true,
+                "defaultValue": "english",
+                "options": [
+                    {
+                        "value": "english",
+                        "label": "English"
+                    },
+                    {
+                        "value": "spanish",
+                        "label": "Spanish"
+                    },
+                    {
+                        "value": "french",
+                        "label": "French"
+                    },
+                    {
+                        "value": "german",
+                        "label": "German"
+                    },
+                    {
+                        "value": "dutch",
+                        "label": "Dutch"
+                    },
+                    {
+                        "value": "portuguese",
+                        "label": "Portuguese"
+                    },
+                    {
+                        "value": "ukrainian",
+                        "label": "Ukrainian"
+                    },
+                    {
+                        "value": "russian",
+                        "label": "Russian"
+                    }
+                ]
+            },
+            {
+                "id": "factuality",
+                "label": "Source Factuality",
+                "tooltip": "Choose factuality tier for source selection",
+                "type": "select",
+                "visible": true,
+                "defaultChecked": true,
+                "defaultValue": "high_or_very_high",
+                "options": [
+                    {
+                        "value": "high_or_very_high",
+                        "label": "Default (High + Very High)"
+                    },
+                    {
+                        "value": "very_high",
+                        "label": "Very High"
+                    },
+                    {
+                        "value": "high",
+                        "label": "High"
+                    },
+                    {
+                        "value": "low",
+                        "label": "Low"
+                    },
+                    {
+                        "value": "very_low",
+                        "label": "Very Low"
+                    },
+                    {
+                        "value": "mixed",
+                        "label": "Mixed"
+                    },
+                    {
+                        "value": "unknown",
+                        "label": "Unknown"
+                    }
+                ]
+            },
+            {
+                "id": "presentation-language",
+                "label": "Presentation Language",
+                "tooltip": "Choose translation language for final presentation",
+                "type": "select",
+                "visible": true,
+                "defaultChecked": true,
+                "defaultValue": "default",
+                "options": [
+                    {
+                        "value": "default",
+                        "label": "Default (English)"
+                    },
+                    {
+                        "value": "english",
+                        "label": "English"
+                    },
+                    {
+                        "value": "spanish",
+                        "label": "Spanish"
+                    },
+                    {
+                        "value": "french",
+                        "label": "French"
+                    },
+                    {
+                        "value": "german",
+                        "label": "German"
+                    },
+                    {
+                        "value": "dutch",
+                        "label": "Dutch"
+                    },
+                    {
+                        "value": "portuguese",
+                        "label": "Portuguese"
+                    },
+                    {
+                        "value": "ukrainian",
+                        "label": "Ukrainian"
+                    },
+                    {
+                        "value": "russian",
+                        "label": "Russian"
+                    }
+                ]
             }
         ],
         "chat_history": {
-            "visible": true
+            "visible": false
         },
         "query_cleaning": {
             "visible": false
