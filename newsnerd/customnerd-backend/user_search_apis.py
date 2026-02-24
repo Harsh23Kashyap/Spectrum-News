@@ -106,7 +106,13 @@ GENERIC_QUERY_STOPWORDS = {
     "sobre", "about", "from", "para", "with", "that", "this",
     "como", "what", "which", "cuando", "donde", "porque", "whose",
     "sur", "avec", "pour", "dans", "quoi", "quel", "quelle", "quelles", "quels",
-    "neueste", "nachrichten", "aktuell", "heute", "nieuwste", "nieuws", "vandaag"
+    "neueste", "nachrichten", "aktuell", "heute", "nieuwste", "nieuws", "vandaag",
+    # Common function words that otherwise create false matches across languages.
+    "los", "las", "del", "con", "por", "una", "uno", "unos", "unas", "sin", "entre",
+    "les", "des", "une", "dans", "avec", "pour", "sur", "aux", "ceci", "cela",
+    "der", "die", "das", "und", "ein", "eine", "den", "dem", "mit", "von", "auf", "uber",
+    "het", "een", "van", "met", "voor", "over", "naar",
+    "juegos"
 }
 HIGH_SIGNAL_GENERIC_TERMS = {
     "super", "bowl", "world", "cup", "game", "match", "partido",
@@ -124,6 +130,14 @@ LATAM_MATCH_TERMS = LATAM_INTENT_TERMS | {
     "ecuador", "bolivia", "uruguay", "paraguay", "venezuela", "cuba", "panama",
     "guatemala", "honduras", "nicaragua", "salvador", "dominicana", "dominican",
     "latino", "latina", "latinoamericanos", "latinoamericanas"
+}
+
+OLYMPIC_TERMS = {
+    "olympic", "olympics", "olympiad", "olympiads",
+    "olimpico", "olimpicos", "olimpica", "olimpicas",
+    "olimpiada", "olimpiadas",
+    "olympique", "olympiques",
+    "olympisch", "olympische", "olympischen"
 }
 
 try:
@@ -513,6 +527,9 @@ def _score_item_match(searchable_text, query_terms):
     if not query_terms:
         return 0, 0, 0
     searchable_tokens = set(re.findall(r"[^\W_]{3,}", searchable_text, flags=re.UNICODE))
+    # Topic guard: if query explicitly asks for Olympics, require Olympic token overlap.
+    if query_terms & OLYMPIC_TERMS and not (searchable_tokens & OLYMPIC_TERMS):
+        return 0, 0, 0
     base_score = sum(1 for term in query_terms if term in searchable_tokens)
     high_signal_terms = {t for t in query_terms if t not in HIGH_SIGNAL_GENERIC_TERMS}
     high_signal_score = sum(1 for term in high_signal_terms if term in searchable_tokens)
