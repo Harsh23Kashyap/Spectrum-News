@@ -306,19 +306,19 @@ def sanitize_news_disclaimer(text):
 
 def normalize_language_choice(value):
     normalized = unicodedata.normalize("NFKD", str(value or "")).encode("ascii", "ignore").decode("ascii").strip().lower()
-    if normalized in {"es", "spanish", "espanol", "castellano"}:
+    if normalized in {"es", "spanish", "espanol", "castellano"} or "spanish" in normalized or "espanol" in normalized:
         return "spanish"
-    if normalized in {"fr", "french", "francais"}:
+    if normalized in {"fr", "french", "francais"} or "french" in normalized or "francais" in normalized:
         return "french"
-    if normalized in {"de", "german", "deutsch"}:
+    if normalized in {"de", "german", "deutsch"} or "german" in normalized or "deutsch" in normalized:
         return "german"
-    if normalized in {"nl", "dutch", "nederlands"}:
+    if normalized in {"nl", "dutch", "nederlands"} or "dutch" in normalized or "nederlands" in normalized:
         return "dutch"
-    if normalized in {"pt", "portuguese", "portugues", "brasil"}:
+    if normalized in {"pt", "portuguese", "portugues", "brasil"} or "portuguese" in normalized or "portugues" in normalized:
         return "portuguese"
-    if normalized in {"uk", "ua", "ukrainian", "ukrainska", "ukrainsky"}:
+    if normalized in {"uk", "ua", "ukrainian", "ukrainska", "ukrainsky"} or "ukrainian" in normalized or "ukrainsk" in normalized:
         return "ukrainian"
-    if normalized in {"ru", "russian", "russkiy"}:
+    if normalized in {"ru", "russian", "russkiy"} or "russian" in normalized or "russkiy" in normalized:
         return "russian"
     return "english"
 
@@ -920,6 +920,8 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
     dispatch_update(unique_id, "Creating a procedure...")
     id_set = set()
     start_time = time.time()  # Start runtime tracking
+    used_broad_source_fallback = False
+    used_low_relevance_fallback = False
     # Step 1: Collect Database Articles
     start_api = time.time()
     db_articles = []
@@ -998,7 +1000,63 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
                 logging.error(error_msg)
                 dispatch_update(unique_id, f"ERROR: {error_msg}")
                 db_articles = []
-        
+
+        if not db_articles and not no_source_match_error:
+            language_for_fallback = normalize_language_choice(source_language)
+            fallback_queries_map = {
+                "english": ["latest news", "breaking news", "top stories"],
+                "spanish": ["ultimas noticias", "noticias de ultima hora", "titulares"],
+                "french": ["dernieres nouvelles", "actualites", "a la une"],
+                "german": ["aktuelle nachrichten", "schlagzeilen", "top meldungen"],
+                "dutch": ["laatste nieuws", "nieuws vandaag", "koppen"],
+                "portuguese": ["ultimas noticias", "noticias de hoje", "manchetes"],
+                "ukrainian": ["останні новини", "головні новини"],
+                "russian": ["последние новости", "главные новости"],
+            }
+            fallback_query_candidates = []
+            if input_text:
+                fallback_query_candidates.append(str(input_text).strip())
+            fallback_query_candidates.extend(fallback_queries_map.get(language_for_fallback, fallback_queries_map["english"]))
+            fallback_queries = []
+            seen_fallback = set()
+            for fallback_query in fallback_query_candidates:
+                q = str(fallback_query or "").strip()
+                if not q:
+                    continue
+                key = q.lower()
+                if key in seen_fallback:
+                    continue
+                seen_fallback.add(key)
+                fallback_queries.append(q)
+            if fallback_queries:
+                dispatch_update(
+                    unique_id,
+                    "No direct article match found for this query. Trying broader source-level retrieval..."
+                )
+                try:
+                    collect_articles_func = globals().get('collect_articles')
+                    if collect_articles_func and callable(collect_articles_func):
+                        db_articles = collect_articles_func(
+                            fallback_queries,
+                            article_counter=30,
+                            source_language=source_language,
+                            factuality=factuality,
+                        )
+                        if db_articles:
+                            used_broad_source_fallback = True
+                            dispatch_update(
+                                unique_id,
+                                f"Collected {len(db_articles)} articles from broader source retrieval..."
+                            )
+                    else:
+                        raise NameError("collect_articles function is not available")
+                except Exception as broad_fallback_error:
+                    if broad_fallback_error.__class__.__name__ == "NoSourceMatchError":
+                        no_source_match_error = str(broad_fallback_error)
+                        dispatch_update(unique_id, no_source_match_error)
+                    else:
+                        print(f"Broader source-level retrieval failed: {broad_fallback_error}")
+
         if search_id and id_list and db_articles:
             try:
                 db_articles = [item for item in db_articles if item.get('MedlineCitation', {}).get('PMID') not in id_list]
@@ -1115,6 +1173,7 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
 
     if not relevant_items and db_articles:
         fallback_count = min(len(db_articles), 5)
+        used_low_relevance_fallback = True
         dispatch_update(
             unique_id,
             "No strong relevance match found. Using top retrieved source articles for synthesis..."
@@ -1171,6 +1230,17 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
         english_final_result = generate_final_response(all_relevant_items, input_text)
         english_final_result = sanitize_news_disclaimer(english_final_result)
         display_english_result = strip_inline_references_block(english_final_result)
+        if used_low_relevance_fallback:
+            fallback_intro = (
+                "Note: We found limited highly relevant matches for this exact query in the selected source language/tier. "
+                "The summary below uses the closest available articles from those sources."
+            )
+            display_english_result = f"{fallback_intro}\n\n{display_english_result}"
+        elif used_broad_source_fallback:
+            broad_intro = (
+                "Note: We broadened retrieval across the selected source language/tier due to limited direct matches for this query."
+            )
+            display_english_result = f"{broad_intro}\n\n{display_english_result}"
         final_result = build_multilingual_output(display_english_result, source_language, presentation_language)
 
         dispatch_update(unique_id, "Generated final response...")

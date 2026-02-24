@@ -156,19 +156,19 @@ def _normalize_ascii(value):
 
 def _normalize_source_language(source_language):
     value = _normalize_ascii(source_language).strip().lower()
-    if value in {"es", "spanish", "espanol", "castellano"}:
+    if value in {"es", "spanish", "espanol", "castellano"} or "spanish" in value or "espanol" in value:
         return "spanish"
-    if value in {"fr", "french", "francais", "francese"}:
+    if value in {"fr", "french", "francais", "francese"} or "french" in value or "francais" in value:
         return "french"
-    if value in {"de", "german", "deutsch"}:
+    if value in {"de", "german", "deutsch"} or "german" in value or "deutsch" in value:
         return "german"
-    if value in {"nl", "dutch", "nederlands"}:
+    if value in {"nl", "dutch", "nederlands"} or "dutch" in value or "nederlands" in value:
         return "dutch"
-    if value in {"pt", "portuguese", "portugues", "brasil", "brazilian_portuguese"}:
+    if value in {"pt", "portuguese", "portugues", "brasil", "brazilian_portuguese"} or "portuguese" in value or "portugues" in value:
         return "portuguese"
-    if value in {"uk", "ua", "ukrainian", "ukrainska", "ukrainsky"}:
+    if value in {"uk", "ua", "ukrainian", "ukrainska", "ukrainsky"} or "ukrainian" in value or "ukrainsk" in value:
         return "ukrainian"
-    if value in {"ru", "russian", "russkiy"}:
+    if value in {"ru", "russian", "russkiy"} or "russian" in value or "russkiy" in value:
         return "russian"
     return "english"
 

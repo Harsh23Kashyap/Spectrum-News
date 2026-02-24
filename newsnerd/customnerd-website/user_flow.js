@@ -72,6 +72,19 @@ function generateSearchStrategyHTML(question) {
           <input type="text" id="${strategy.id}-input" placeholder="${strategy.tooltip}" class="strategy-text-input">
         </div>
       `;
+    } else if (strategy.type === 'select') {
+      const optionsHtml = (strategy.options || []).map(option => `
+        <option value="${option.value}" ${(strategy.defaultValue === option.value) ? 'selected' : ''}>
+          ${option.label}
+        </option>
+      `).join('');
+      html += `
+        <div id="${strategy.id}-select-container" style="display: ${strategy.defaultChecked ? 'block' : 'none'}; margin-top: 10px; max-width: 450px; margin-left: auto; margin-right: auto;">
+          <select id="${strategy.id}-select" class="strategy-text-input">
+            ${optionsHtml}
+          </select>
+        </div>
+      `;
     }
   });
 
@@ -103,6 +116,8 @@ function setupSearchStrategyEventListeners(question) {
         document.getElementById(`${strategy.id}-area`).style.display = e.target.checked ? 'block' : 'none';
       } else if (strategy.type === 'text-input') {
         document.getElementById(`${strategy.id}-input-container`).style.display = e.target.checked ? 'block' : 'none';
+      } else if (strategy.type === 'select') {
+        document.getElementById(`${strategy.id}-select-container`).style.display = e.target.checked ? 'block' : 'none';
       }
     });
 
@@ -111,6 +126,8 @@ function setupSearchStrategyEventListeners(question) {
       document.getElementById(`${strategy.id}-area`).style.display = 'block';
     } else if (strategy.type === 'text-input' && strategy.defaultChecked) {
       document.getElementById(`${strategy.id}-input-container`).style.display = 'block';
+    } else if (strategy.type === 'select' && strategy.defaultChecked) {
+      document.getElementById(`${strategy.id}-select-container`).style.display = 'block';
     }
   });
 
@@ -244,6 +261,11 @@ function getSelectedSearchStrategies() {
       const input = document.getElementById(`${strategy.id}-input`);
       if (input) {
         result[strategy.id].value = input.value;
+      }
+    } else if (strategy.type === 'select' && checkbox.checked) {
+      const select = document.getElementById(`${strategy.id}-select`);
+      if (select) {
+        result[strategy.id].value = select.value;
       }
     } else if (strategy.type === 'file-upload' && checkbox.checked) {
       const fileList = document.getElementById(`${strategy.id}-file-list`);
