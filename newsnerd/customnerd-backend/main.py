@@ -109,7 +109,7 @@ def check_missing_api_keys():
     """
     import os
     from dotenv import load_dotenv
-    load_dotenv('variables.env', override=True)
+    load_dotenv('variables.env', override=False)
     
     # Get current LLM preference
     llm_preference = os.getenv('LLM', 'OpenAI').strip('"').strip()
@@ -1397,7 +1397,7 @@ async def update_env_config(config: dict):
         # Reload environment variables
         try:
             from dotenv import load_dotenv
-            load_dotenv('variables.env', override=True)
+            load_dotenv('variables.env', override=False)
             
             # Reinitialize both OpenAI and Gemini clients
             from helper_functions import reinitialize_openai_client

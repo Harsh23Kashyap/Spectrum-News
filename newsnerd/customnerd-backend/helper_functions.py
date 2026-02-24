@@ -77,7 +77,7 @@ def get_llm_client():
     """
     # Reload environment variables to get the latest LLM setting
     from dotenv import load_dotenv
-    load_dotenv('variables.env', override=True)
+    load_dotenv('variables.env', override=False)
     
     # Get the current LLM preference from environment
     llm_preference = os.getenv('LLM', 'OpenAI').strip('"')
