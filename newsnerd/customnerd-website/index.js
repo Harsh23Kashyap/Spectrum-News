@@ -796,7 +796,7 @@ async function runGeneration(userQuery, uploadArticles, insertPMIDs, searchPubme
     formData.append('pmids', JSON.stringify(cleanedPmids));
     pdfFiles.forEach((file) => formData.append('files', file));
     return new Promise(async (resolve, reject) => {
-        const pollForFinalResult = async (sessionId, timeoutMs = 180000) => {
+        const pollForFinalResult = async (sessionId, timeoutMs = 480000) => {
             const pollStart = Date.now();
             while (Date.now() - pollStart < timeoutMs) {
                 try {
@@ -838,8 +838,8 @@ async function runGeneration(userQuery, uploadArticles, insertPMIDs, searchPubme
             const sessionStartMs = Date.now();
             const maxStreamWaitMs = 12 * 60 * 1000;
             let lastStreamMessageMs = Date.now();
-            const maxSilentMs = 20 * 1000;
-            const maxRetryCount = 4;
+            const maxSilentMs = 45 * 1000;
+            const maxRetryCount = 12;
 
             answerElement.innerText += `Got session_id: ${sessionId}\nAnalyzing the user question...\n`;
             const eventSource = new EventSource(`${baseURL}/sse?session_id=${sessionId}`);
