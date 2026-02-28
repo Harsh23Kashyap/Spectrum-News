@@ -256,9 +256,9 @@ def _normalize_translation_text(value):
     text = str(value or "").strip().lower()
     if not text:
         return ""
-    text = re.sub(r"https?://\\S+", " ", text)
-    text = re.sub(r"[^a-z0-9\\u0400-\\u04FF\\s]", " ", text)
-    text = re.sub(r"\\s+", " ", text).strip()
+    text = re.sub(r"https?://\S+", " ", text)
+    text = re.sub(r"[^a-z0-9\u0400-\u04FF\s]", " ", text)
+    text = re.sub(r"\s+", " ", text).strip()
     return text
 
 def _looks_untranslated_output(source_text, translated_text, target_language):
@@ -284,7 +284,7 @@ def _looks_untranslated_output(source_text, translated_text, target_language):
 
     # For Cyrillic targets, we expect visible Cyrillic output.
     if target_language in {"ru", "uk"}:
-        cyrillic_chars = len(re.findall(r"[\\u0400-\\u04FF]", translated_text or ""))
+        cyrillic_chars = len(re.findall(r"[\u0400-\u04FF]", translated_text or ""))
         if cyrillic_chars >= 20:
             return False
 
