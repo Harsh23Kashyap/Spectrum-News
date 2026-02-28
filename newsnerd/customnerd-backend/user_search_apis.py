@@ -3,6 +3,7 @@ import os
 import re
 import time
 import unicodedata
+from difflib import SequenceMatcher
 import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
 from urllib.parse import unquote, urlparse
@@ -251,6 +252,72 @@ def _split_text_for_translation(text, max_chunk_size=3500):
         chunks.append(current)
     return chunks
 
+def _normalize_translation_text(value):
+    text = str(value or "").strip().lower()
+    if not text:
+        return ""
+    text = re.sub(r"https?://\\S+", " ", text)
+    text = re.sub(r"[^a-z0-9\\u0400-\\u04FF\\s]", " ", text)
+    text = re.sub(r"\\s+", " ", text).strip()
+    return text
+
+def _looks_untranslated_output(source_text, translated_text, target_language):
+    if target_language in {"en", "auto"}:
+        return False
+
+    source_norm = _normalize_translation_text(source_text)
+    translated_norm = _normalize_translation_text(translated_text)
+    if not translated_norm:
+        return True
+    if not source_norm:
+        return False
+
+    # Very short segments are noisy; avoid false positives.
+    if len(source_norm) < 120:
+        return False
+
+    similarity = SequenceMatcher(
+        None,
+        source_norm[:6000],
+        translated_norm[:6000],
+    ).ratio()
+
+    # For Cyrillic targets, we expect visible Cyrillic output.
+    if target_language in {"ru", "uk"}:
+        cyrillic_chars = len(re.findall(r"[\\u0400-\\u04FF]", translated_text or ""))
+        if cyrillic_chars >= 20:
+            return False
+
+    return similarity >= 0.90
+
+def _translate_chunk_google_http(chunk, target_language, source_language="auto"):
+    """
+    Fallback Google Translate path via translate.googleapis.com.
+    """
+    if not chunk:
+        return ""
+
+    params = {
+        "client": "gtx",
+        "sl": source_language or "auto",
+        "tl": target_language,
+        "dt": "t",
+        "q": chunk,
+    }
+    response = requests.get(
+        "https://translate.googleapis.com/translate_a/single",
+        params=params,
+        timeout=20,
+    )
+    response.raise_for_status()
+    payload = response.json()
+    translated_segments = []
+    if isinstance(payload, list) and payload and isinstance(payload[0], list):
+        for item in payload[0]:
+            if isinstance(item, list) and item and isinstance(item[0], str):
+                translated_segments.append(item[0])
+    return html.unescape("".join(translated_segments).strip())
+
 
 def translate_text_google(text, target_language="en", source_language="auto"):
     """
@@ -261,17 +328,67 @@ def translate_text_google(text, target_language="en", source_language="auto"):
         return ""
     if source_language == target_language:
         return text
-    if GoogleTranslator is None:
-        return text
 
     translated_chunks = []
+    source_candidates = [source_language or "auto", "auto"]
+    source_candidates = [
+        src for idx, src in enumerate(source_candidates)
+        if src and src not in source_candidates[:idx]
+    ]
+
     for chunk in _split_text_for_translation(text):
-        try:
-            translator = GoogleTranslator(source=source_language, target=target_language)
-            translated_chunks.append(translator.translate(chunk))
-        except Exception as exc:
-            print(f"[GoogleTranslate] Failed chunk translation: {exc}")
+        translated_chunk = ""
+        fallback_chunk = ""
+
+        # First pass: deep_translator Google client.
+        if GoogleTranslator is not None:
+            for src in source_candidates:
+                try:
+                    translator = GoogleTranslator(source=src, target=target_language)
+                    candidate = translator.translate(chunk)
+                    if candidate and not fallback_chunk:
+                        fallback_chunk = candidate
+                    if candidate and not _looks_untranslated_output(chunk, candidate, target_language):
+                        translated_chunk = candidate
+                        break
+                except Exception as exc:
+                    print(
+                        f"[GoogleTranslate] deep_translator failed "
+                        f"(src={src}, tl={target_language}): {exc}"
+                    )
+            if translated_chunk:
+                translated_chunks.append(translated_chunk)
+                continue
+
+        # Second pass: direct Google endpoint fallback.
+        for src in source_candidates:
+            try:
+                candidate = _translate_chunk_google_http(
+                    chunk,
+                    target_language=target_language,
+                    source_language=src,
+                )
+                if candidate and not fallback_chunk:
+                    fallback_chunk = candidate
+                if candidate and not _looks_untranslated_output(chunk, candidate, target_language):
+                    translated_chunk = candidate
+                    break
+            except Exception as exc:
+                print(
+                    f"[GoogleTranslate] HTTP fallback failed "
+                    f"(src={src}, tl={target_language}): {exc}"
+                )
+
+        if translated_chunk:
+            translated_chunks.append(translated_chunk)
+            continue
+
+        # Last resort: keep best available translated candidate if it changed meaningfully.
+        if fallback_chunk and not _looks_untranslated_output(chunk, fallback_chunk, target_language):
+            translated_chunks.append(fallback_chunk)
+        else:
             translated_chunks.append(chunk)
+
     return "\n".join(translated_chunks).strip()
 
 
