@@ -7,10 +7,18 @@
     // Production default; update if your Render URL differs.
     const productionDefaultApi = "https://newsnerd-backend.onrender.com";
 
-    window.NEWSNERD_API_URL =
-        explicitOverride ||
-        storedOverride ||
-        (isLocalHost ? localDefaultApi : productionDefaultApi);
+    // In production, pin to the deployed backend URL to avoid stale browser overrides
+    // from previous local/dev sessions causing blank or stuck UI.
+    if (isLocalHost) {
+        window.NEWSNERD_API_URL = explicitOverride || storedOverride || localDefaultApi;
+    } else {
+        window.NEWSNERD_API_URL = productionDefaultApi;
+        try {
+            window.localStorage.removeItem("NEWSNERD_API_URL");
+        } catch (e) {
+            // ignore storage cleanup failures
+        }
+    }
 
     window.env = {
         API_URL: window.NEWSNERD_API_URL,
