@@ -1,0 +1,142 @@
+[
+  {
+    "claim": "Federal authorities arrested a woman who led protesters into a Minnesota church.",
+    "claim_type": "fact",
+    "evidence_type": "reporting",
+    "attribution": "news reporting",
+    "source_wing": "right"
+  },
+  {
+    "claim": "The arrested woman was Nekima Levy Armstrong.",
+    "claim_type": "fact",
+    "evidence_type": "official statement",
+    "attribution": "Attorney General Pam Bondi",
+    "source_wing": "right"
+  },
+  {
+    "claim": "Nekima Levy Armstrong is facing charges related to violating the FACE Act.",
+    "claim_type": "fact",
+    "evidence_type": "reporting",
+    "attribution": "news reporting",
+    "source_wing": "right"
+  },
+  {
+    "claim": "Attorney General Pam Bondi said Armstrong allegedly played a key role in organizing the action at Cities Church in St. Paul.",
+    "claim_type": "allegation",
+    "evidence_type": "official statement",
+    "attribution": "Pam Bondi",
+    "source_wing": "right"
+  },
+  {
+    "claim": "Attorney General Pam Bondi said HSI and FBI agents executed the arrest in Minnesota.",
+    "claim_type": "fact",
+    "evidence_type": "official statement",
+    "attribution": "Pam Bondi",
+    "source_wing": "right"
+  },
+  {
+    "claim": "Pam Bondi said the government does not tolerate attacks on places of worship.",
+    "claim_type": "statement",
+    "evidence_type": "official statement",
+    "attribution": "Pam Bondi",
+    "source_wing": "right"
+  },
+  {
+    "claim": "Armstrong led a group into Cities Church in St. Paul on Sunday.",
+    "claim_type": "fact",
+    "evidence_type": "reporting",
+    "attribution": "news reporting",
+    "source_wing": "right"
+  },
+  {
+    "claim": "Protesters interrupted the church service while shouting slogans including \"ICE out\" and \"Justice for Renee Good.\"",
+    "claim_type": "fact",
+    "evidence_type": "reporting",
+    "attribution": "news reporting",
+    "source_wing": "right"
+  },
+  {
+    "claim": "Armstrong believed one of the church’s pastors works for Immigration and Customs Enforcement.",
+    "claim_type": "statement",
+    "evidence_type": "reporting",
+    "attribution": "news reporting",
+    "source_wing": "right"
+  },
+  {
+    "claim": "Armstrong is a civil rights lawyer and describes herself as a scholar-activist.",
+    "claim_type": "fact",
+    "evidence_type": "reporting",
+    "attribution": "Armstrong website via reporting",
+    "source_wing": "right"
+  },
+  {
+    "claim": "Armstrong previously helped organize boycotts against Target over changes to its diversity, equity, and inclusion programs.",
+    "claim_type": "fact",
+    "evidence_type": "reporting",
+    "attribution": "Fox News reporting",
+    "source_wing": "right"
+  },
+  {
+    "claim": "Don Lemon said during a livestream that Armstrong has been involved in protest actions since the George Floyd and Daunte Wright cases.",
+    "claim_type": "statement",
+    "evidence_type": "on-record quote",
+    "attribution": "Don Lemon",
+    "source_wing": "right"
+  },
+  {
+    "claim": "Don Lemon described the demonstrators as resistance protesters.",
+    "claim_type": "statement",
+    "evidence_type": "on-record quote",
+    "attribution": "Don Lemon",
+    "source_wing": "right"
+  },
+  {
+    "claim": "Don Lemon said protesters were planning an action called Operation Pull-Up.",
+    "claim_type": "statement",
+    "evidence_type": "on-record quote",
+    "attribution": "Don Lemon",
+    "source_wing": "right"
+  },
+  {
+    "claim": "The Department of Justice is investigating whether other protesters violated the FACE Act.",
+    "claim_type": "fact",
+    "evidence_type": "reporting",
+    "attribution": "DOJ officials via reporting",
+    "source_wing": "right"
+  },
+  {
+    "claim": "The Department of Justice is also examining potential violations of the Ku Klux Klan Act.",
+    "claim_type": "fact",
+    "evidence_type": "reporting",
+    "attribution": "DOJ officials via reporting",
+    "source_wing": "right"
+  },
+  {
+    "claim": "Don Lemon said he had no affiliation with the activists who disrupted the church service.",
+    "claim_type": "statement",
+    "evidence_type": "on-record quote",
+    "attribution": "Don Lemon",
+    "source_wing": "right"
+  },
+  {
+    "claim": "Deputy Attorney General Harmeet Dhillon suggested Don Lemon’s involvement in the protest was illegal.",
+    "claim_type": "statement",
+    "evidence_type": "official statement",
+    "attribution": "Harmeet Dhillon",
+    "source_wing": "right"
+  },
+  {
+    "claim": "Harmeet Dhillon said a house of worship is not a public forum for protests.",
+    "claim_type": "statement",
+    "evidence_type": "official statement",
+    "attribution": "Harmeet Dhillon",
+    "source_wing": "right"
+  },
+  {
+    "claim": "Harmeet Dhillon said the First Amendment does not protect disrupting a prayer service.",
+    "claim_type": "statement",
+    "evidence_type": "official statement",
+    "attribution": "Harmeet Dhillon",
+    "source_wing": "right"
+  }
+]
