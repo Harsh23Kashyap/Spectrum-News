@@ -14,12 +14,23 @@ customnerd-backend/nerd_engine_venv/
 customnerd-backend/nerd_engine_venv.zip
 
 # Environment files (contain API keys - DO NOT COMMIT)
-# Exclude all .env files except variables.env files (which are empty/templates)
 *.env
-customnerd-backend/*.env
-!customnerd-backend/variables.env
-!customnerd-backend/saved_states/*/variables.env
+.env
+.env.*
+**/.env
+**/.env.*
+customnerd-backend/variables.env
+customnerd-backend/variables.dev.env
+customnerd-backend/variables.prod.env
 customnerd-backend/ATT*.env
+!customnerd-backend/variables.env.example
+customnerd-backend/variables.envx
+customnerd-backend/variables.env.save
+customnerd-backend/saved_states/*/variables.env
+
+# Local runtime files
+*.log
+*.pid
 
 # User data and backups
 customnerd-backend/historical_answer.json
