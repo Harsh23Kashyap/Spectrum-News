@@ -1,0 +1,116 @@
+{
+  "generated_at": "2026-03-19T22:39:41Z",
+  "factuality": "low",
+  "languages": {
+    "english": {
+      "summary": {
+        "source_count": 1,
+        "healthy": 1,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": [
+        {
+          "name": "Zero Hedge",
+          "factuality": "low",
+          "urls": [
+            "https://feeds.feedburner.com/zerohedge/feed"
+          ],
+          "status": "healthy",
+          "raw_items": 25,
+          "errors": [],
+          "circuit_skips": []
+        }
+      ]
+    },
+    "spanish": {
+      "summary": {
+        "source_count": 0,
+        "healthy": 0,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": []
+    },
+    "french": {
+      "summary": {
+        "source_count": 0,
+        "healthy": 0,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": []
+    },
+    "german": {
+      "summary": {
+        "source_count": 0,
+        "healthy": 0,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": []
+    },
+    "dutch": {
+      "summary": {
+        "source_count": 0,
+        "healthy": 0,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": []
+    },
+    "portuguese": {
+      "summary": {
+        "source_count": 0,
+        "healthy": 0,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": []
+    },
+    "ukrainian": {
+      "summary": {
+        "source_count": 0,
+        "healthy": 0,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": []
+    },
+    "russian": {
+      "summary": {
+        "source_count": 0,
+        "healthy": 0,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": []
+    }
+  },
+  "summary": {
+    "total_sources": 1,
+    "healthy": 1,
+    "degraded": 0,
+    "down": 0,
+    "empty": 0,
+    "non_rss": 0,
+    "healthy_ratio": 1.0,
+    "runtime_seconds": 0.66
+  }
+}

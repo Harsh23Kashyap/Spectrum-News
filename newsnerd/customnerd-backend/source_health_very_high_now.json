@@ -1,0 +1,278 @@
+{
+  "generated_at": "2026-03-19T22:39:17Z",
+  "factuality": "very_high",
+  "languages": {
+    "english": {
+      "summary": {
+        "source_count": 5,
+        "healthy": 5,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": [
+        {
+          "name": "ABC News",
+          "factuality": "very_high",
+          "urls": [
+            "https://news.google.com/rss/search?q=site:abcnews.go.com&hl=en-US&gl=US&ceid=US:en"
+          ],
+          "status": "healthy",
+          "raw_items": 100,
+          "errors": [],
+          "circuit_skips": []
+        },
+        {
+          "name": "Associated Press",
+          "factuality": "very_high",
+          "urls": [
+            "https://news.google.com/rss/search?q=site:apnews.com&hl=en-US&gl=US&ceid=US:en"
+          ],
+          "status": "healthy",
+          "raw_items": 100,
+          "errors": [],
+          "circuit_skips": []
+        },
+        {
+          "name": "Reuters",
+          "factuality": "very_high",
+          "urls": [
+            "https://news.google.com/rss/search?q=site:reuters.com&hl=en-US&gl=US&ceid=US:en"
+          ],
+          "status": "healthy",
+          "raw_items": 100,
+          "errors": [],
+          "circuit_skips": []
+        },
+        {
+          "name": "Rutland Herald",
+          "factuality": "very_high",
+          "urls": [
+            "https://news.google.com/rss/search?q=site:rutlandherald.com&hl=en-US&gl=US&ceid=US:en"
+          ],
+          "status": "healthy",
+          "raw_items": 100,
+          "errors": [],
+          "circuit_skips": []
+        },
+        {
+          "name": "CTV News",
+          "factuality": "very_high",
+          "urls": [
+            "https://news.google.com/rss/search?q=site:ctvnews.ca&hl=en-US&gl=US&ceid=US:en"
+          ],
+          "status": "healthy",
+          "raw_items": 100,
+          "errors": [],
+          "circuit_skips": []
+        }
+      ]
+    },
+    "spanish": {
+      "summary": {
+        "source_count": 1,
+        "healthy": 1,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": [
+        {
+          "name": "El Pais",
+          "factuality": "very_high",
+          "urls": [
+            "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada",
+            "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/america/portada",
+            "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/internacional/portada",
+            "https://elpais.com/rss/elpais/portada.xml"
+          ],
+          "status": "healthy",
+          "raw_items": 288,
+          "errors": [],
+          "circuit_skips": []
+        }
+      ]
+    },
+    "french": {
+      "summary": {
+        "source_count": 4,
+        "healthy": 4,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": [
+        {
+          "name": "Le Parisien",
+          "factuality": "very_high",
+          "urls": [
+            "https://feeds.leparisien.fr/leparisien/rss"
+          ],
+          "status": "healthy",
+          "raw_items": 100,
+          "errors": [],
+          "circuit_skips": []
+        },
+        {
+          "name": "Le Monde",
+          "factuality": "very_high",
+          "urls": [
+            "https://www.lemonde.fr/rss/une.xml"
+          ],
+          "status": "healthy",
+          "raw_items": 18,
+          "errors": [],
+          "circuit_skips": []
+        },
+        {
+          "name": "Liberation",
+          "factuality": "very_high",
+          "urls": [
+            "https://www.liberation.fr/arc/outboundfeeds/rss/"
+          ],
+          "status": "healthy",
+          "raw_items": 50,
+          "errors": [],
+          "circuit_skips": []
+        },
+        {
+          "name": "France24 (FR)",
+          "factuality": "very_high",
+          "urls": [
+            "https://www.france24.com/fr/rss",
+            "https://news.google.com/rss/search?q=site:france24.com/fr&hl=fr&gl=FR&ceid=FR:fr"
+          ],
+          "status": "healthy",
+          "raw_items": 100,
+          "errors": [],
+          "circuit_skips": []
+        }
+      ]
+    },
+    "german": {
+      "summary": {
+        "source_count": 3,
+        "healthy": 3,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": [
+        {
+          "name": "Tagesschau",
+          "factuality": "very_high",
+          "urls": [
+            "https://www.tagesschau.de/xml/rss2"
+          ],
+          "status": "healthy",
+          "raw_items": 40,
+          "errors": [],
+          "circuit_skips": []
+        },
+        {
+          "name": "ZEIT Online",
+          "factuality": "very_high",
+          "urls": [
+            "https://newsfeed.zeit.de/index"
+          ],
+          "status": "healthy",
+          "raw_items": 15,
+          "errors": [],
+          "circuit_skips": []
+        },
+        {
+          "name": "Sueddeutsche Zeitung",
+          "factuality": "very_high",
+          "urls": [
+            "https://rss.sueddeutsche.de/rss/Topthemen"
+          ],
+          "status": "healthy",
+          "raw_items": 15,
+          "errors": [],
+          "circuit_skips": []
+        }
+      ]
+    },
+    "dutch": {
+      "summary": {
+        "source_count": 2,
+        "healthy": 2,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": [
+        {
+          "name": "NOS",
+          "factuality": "very_high",
+          "urls": [
+            "https://feeds.nos.nl/nosnieuwsalgemeen"
+          ],
+          "status": "healthy",
+          "raw_items": 20,
+          "errors": [],
+          "circuit_skips": []
+        },
+        {
+          "name": "NRC Handelsblad",
+          "factuality": "very_high",
+          "urls": [
+            "https://www.nrc.nl/rss/"
+          ],
+          "status": "healthy",
+          "raw_items": 164,
+          "errors": [],
+          "circuit_skips": []
+        }
+      ]
+    },
+    "portuguese": {
+      "summary": {
+        "source_count": 0,
+        "healthy": 0,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": []
+    },
+    "ukrainian": {
+      "summary": {
+        "source_count": 0,
+        "healthy": 0,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": []
+    },
+    "russian": {
+      "summary": {
+        "source_count": 0,
+        "healthy": 0,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": []
+    }
+  },
+  "summary": {
+    "total_sources": 15,
+    "healthy": 15,
+    "degraded": 0,
+    "down": 0,
+    "empty": 0,
+    "non_rss": 0,
+    "healthy_ratio": 1.0,
+    "runtime_seconds": 4.83
+  }
+}

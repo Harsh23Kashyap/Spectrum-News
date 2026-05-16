@@ -1,0 +1,83 @@
+{
+  "generated_at": "2026-03-28T01:41:29Z",
+  "factuality": "unknown",
+  "languages": {
+    "romanian": {
+      "summary": {
+        "source_count": 5,
+        "healthy": 5,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": [
+        {
+          "name": "Adevarul",
+          "factuality": "unknown",
+          "urls": [
+            "https://news.google.com/rss/search?q=site:adevarul.ro&hl=ro&gl=RO&ceid=RO:ro"
+          ],
+          "status": "healthy",
+          "raw_items": 100,
+          "errors": [],
+          "circuit_skips": []
+        },
+        {
+          "name": "antena3.ro",
+          "factuality": "unknown",
+          "urls": [
+            "https://news.google.com/rss/search?q=site:antena3.ro&hl=ro&gl=RO&ceid=RO:ro"
+          ],
+          "status": "healthy",
+          "raw_items": 100,
+          "errors": [],
+          "circuit_skips": []
+        },
+        {
+          "name": "Stirile Antena 1 Observator",
+          "factuality": "unknown",
+          "urls": [
+            "https://news.google.com/rss/search?q=site:observatornews.ro&hl=ro&gl=RO&ceid=RO:ro"
+          ],
+          "status": "healthy",
+          "raw_items": 100,
+          "errors": [],
+          "circuit_skips": []
+        },
+        {
+          "name": "Stirile Pro TV",
+          "factuality": "unknown",
+          "urls": [
+            "https://news.google.com/rss/search?q=site:stirileprotv.ro&hl=ro&gl=RO&ceid=RO:ro"
+          ],
+          "status": "healthy",
+          "raw_items": 100,
+          "errors": [],
+          "circuit_skips": []
+        },
+        {
+          "name": "Mediafax",
+          "factuality": "unknown",
+          "urls": [
+            "https://news.google.com/rss/search?q=site:mediafax.ro&hl=ro&gl=RO&ceid=RO:ro"
+          ],
+          "status": "healthy",
+          "raw_items": 100,
+          "errors": [],
+          "circuit_skips": []
+        }
+      ]
+    }
+  },
+  "summary": {
+    "total_sources": 5,
+    "healthy": 5,
+    "degraded": 0,
+    "down": 0,
+    "empty": 0,
+    "non_rss": 0,
+    "healthy_ratio": 1.0,
+    "runtime_seconds": 2.83
+  }
+}

@@ -1,0 +1,191 @@
+{
+  "generated_at": "2026-03-19T22:39:44Z",
+  "factuality": "unknown",
+  "languages": {
+    "english": {
+      "summary": {
+        "source_count": 5,
+        "healthy": 5,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": [
+        {
+          "name": "Sportsnet",
+          "factuality": "unknown",
+          "urls": [
+            "https://news.google.com/rss/search?q=site:sportsnet.ca&hl=en-US&gl=US&ceid=US:en"
+          ],
+          "status": "healthy",
+          "raw_items": 100,
+          "errors": [],
+          "circuit_skips": []
+        },
+        {
+          "name": "KULR-TV",
+          "factuality": "unknown",
+          "urls": [
+            "https://news.google.com/rss/search?q=site:kulr8.com&hl=en-US&gl=US&ceid=US:en"
+          ],
+          "status": "healthy",
+          "raw_items": 100,
+          "errors": [],
+          "circuit_skips": []
+        },
+        {
+          "name": "The Economic Times",
+          "factuality": "unknown",
+          "urls": [
+            "https://economictimes.indiatimes.com/rssfeedstopstories.cms"
+          ],
+          "status": "healthy",
+          "raw_items": 51,
+          "errors": [],
+          "circuit_skips": []
+        },
+        {
+          "name": "Brisbane Times",
+          "factuality": "unknown",
+          "urls": [
+            "https://news.google.com/rss/search?q=site:brisbanetimes.com.au&hl=en-US&gl=US&ceid=US:en"
+          ],
+          "status": "healthy",
+          "raw_items": 100,
+          "errors": [],
+          "circuit_skips": []
+        },
+        {
+          "name": "eNCA",
+          "factuality": "unknown",
+          "urls": [
+            "https://news.google.com/rss/search?q=site:enca.com&hl=en-US&gl=US&ceid=US:en"
+          ],
+          "status": "healthy",
+          "raw_items": 100,
+          "errors": [],
+          "circuit_skips": []
+        }
+      ]
+    },
+    "spanish": {
+      "summary": {
+        "source_count": 0,
+        "healthy": 0,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": []
+    },
+    "french": {
+      "summary": {
+        "source_count": 1,
+        "healthy": 0,
+        "degraded": 1,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": [
+        {
+          "name": "L'Equipe",
+          "factuality": "unknown",
+          "urls": [
+            "http://dwh.lequipe.fr/api/edito/rss?path=/",
+            "https://www.lequipe.fr/rss/actu_rss.xml"
+          ],
+          "status": "degraded",
+          "raw_items": 50,
+          "errors": [
+            {
+              "source": "L'Equipe",
+              "url": "https://www.lequipe.fr/rss/actu_rss.xml",
+              "error": "404 Client Error: Not Found for url: https://www.lequipe.fr/rss/actu_rss.xml"
+            }
+          ],
+          "circuit_skips": []
+        }
+      ]
+    },
+    "german": {
+      "summary": {
+        "source_count": 1,
+        "healthy": 1,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": [
+        {
+          "name": "sport.de",
+          "factuality": "unknown",
+          "urls": [
+            "https://news.google.com/rss/search?q=site:sport.de&hl=de&gl=DE&ceid=DE:de"
+          ],
+          "status": "healthy",
+          "raw_items": 100,
+          "errors": [],
+          "circuit_skips": []
+        }
+      ]
+    },
+    "dutch": {
+      "summary": {
+        "source_count": 0,
+        "healthy": 0,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": []
+    },
+    "portuguese": {
+      "summary": {
+        "source_count": 0,
+        "healthy": 0,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": []
+    },
+    "ukrainian": {
+      "summary": {
+        "source_count": 0,
+        "healthy": 0,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": []
+    },
+    "russian": {
+      "summary": {
+        "source_count": 0,
+        "healthy": 0,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": []
+    }
+  },
+  "summary": {
+    "total_sources": 7,
+    "healthy": 6,
+    "degraded": 1,
+    "down": 0,
+    "empty": 0,
+    "non_rss": 0,
+    "healthy_ratio": 0.8571428571428571,
+    "runtime_seconds": 4.77
+  }
+}

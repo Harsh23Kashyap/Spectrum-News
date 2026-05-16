@@ -1,0 +1,10 @@
+{
+  "source_status_counts": {
+    "healthy": 326,
+    "non_rss": 2
+  },
+  "url_status_counts": {
+    "healthy": 336
+  },
+  "non_healthy_sources": []
+}

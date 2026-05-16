@@ -1,0 +1,195 @@
+{
+  "generated_at": "2026-03-19T22:39:37Z",
+  "factuality": "mixed",
+  "languages": {
+    "english": {
+      "summary": {
+        "source_count": 5,
+        "healthy": 5,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": [
+        {
+          "name": "The Star (MY)",
+          "factuality": "mixed",
+          "urls": [
+            "https://www.thestar.com.my/rss/News/Nation"
+          ],
+          "status": "healthy",
+          "raw_items": 10,
+          "errors": [],
+          "circuit_skips": []
+        },
+        {
+          "name": "Daily Express (UK)",
+          "factuality": "mixed",
+          "urls": [
+            "https://news.google.com/rss/search?q=site:express.co.uk&hl=en-US&gl=US&ceid=US:en"
+          ],
+          "status": "healthy",
+          "raw_items": 100,
+          "errors": [],
+          "circuit_skips": []
+        },
+        {
+          "name": "Daily Mirror (UK)",
+          "factuality": "mixed",
+          "urls": [
+            "https://news.google.com/rss/search?q=site:mirror.co.uk&hl=en-US&gl=US&ceid=US:en"
+          ],
+          "status": "healthy",
+          "raw_items": 100,
+          "errors": [],
+          "circuit_skips": []
+        },
+        {
+          "name": "India Today",
+          "factuality": "mixed",
+          "urls": [
+            "https://news.google.com/rss/search?q=site:indiatoday.in&hl=en-US&gl=US&ceid=US:en"
+          ],
+          "status": "healthy",
+          "raw_items": 100,
+          "errors": [],
+          "circuit_skips": []
+        },
+        {
+          "name": "Times of India",
+          "factuality": "mixed",
+          "urls": [
+            "https://timesofindia.indiatimes.com/rssfeedstopstories.cms"
+          ],
+          "status": "healthy",
+          "raw_items": 45,
+          "errors": [],
+          "circuit_skips": []
+        }
+      ]
+    },
+    "spanish": {
+      "summary": {
+        "source_count": 2,
+        "healthy": 2,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": [
+        {
+          "name": "Libertad Digital",
+          "factuality": "mixed",
+          "urls": [
+            "http://rss.libertaddigital.com/libertaddigital/portada"
+          ],
+          "status": "healthy",
+          "raw_items": 193,
+          "errors": [],
+          "circuit_skips": []
+        },
+        {
+          "name": "SDPNoticias",
+          "factuality": "mixed",
+          "urls": [
+            "https://www.sdpnoticias.com/arc/outboundfeeds/rss/?outputType=xml"
+          ],
+          "status": "healthy",
+          "raw_items": 100,
+          "errors": [],
+          "circuit_skips": []
+        }
+      ]
+    },
+    "french": {
+      "summary": {
+        "source_count": 0,
+        "healthy": 0,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": []
+    },
+    "german": {
+      "summary": {
+        "source_count": 1,
+        "healthy": 1,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": [
+        {
+          "name": "Bild",
+          "factuality": "mixed",
+          "urls": [
+            "https://www.bild.de/rssfeeds/rss3-20745882,feed=alles.bild.html"
+          ],
+          "status": "healthy",
+          "raw_items": 50,
+          "errors": [],
+          "circuit_skips": []
+        }
+      ]
+    },
+    "dutch": {
+      "summary": {
+        "source_count": 0,
+        "healthy": 0,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": []
+    },
+    "portuguese": {
+      "summary": {
+        "source_count": 0,
+        "healthy": 0,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": []
+    },
+    "ukrainian": {
+      "summary": {
+        "source_count": 0,
+        "healthy": 0,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": []
+    },
+    "russian": {
+      "summary": {
+        "source_count": 0,
+        "healthy": 0,
+        "degraded": 0,
+        "down": 0,
+        "empty": 0,
+        "non_rss": 0
+      },
+      "sources": []
+    }
+  },
+  "summary": {
+    "total_sources": 8,
+    "healthy": 8,
+    "degraded": 0,
+    "down": 0,
+    "empty": 0,
+    "non_rss": 0,
+    "healthy_ratio": 1.0,
+    "runtime_seconds": 4.04
+  }
+}

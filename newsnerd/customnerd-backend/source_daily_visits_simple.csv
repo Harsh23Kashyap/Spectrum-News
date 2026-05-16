@@ -1,0 +1,328 @@
+source,language,factuality,daily_visits,monthly_visits,month,coverage
+De Telegraaf,dutch,high,909938.14,25478268,2026-02-01,found
+NOS,dutch,high,2115098.75,59222765,2026-02-01,found
+NRC Handelsblad,dutch,high,207795.68,5818279,2026-02-01,found
+rd.nl,dutch,unknown,,,,missing
+7NEWS Australia,english,high,111568.75,3123925,2026-02-01,found
+Al Jazeera,english,high,1534875.39,42976511,2026-02-01,found
+allAfrica,english,high,,,,missing
+ashepostandtimes.com,english,high,,,,missing
+Beckley Register-Herald,english,high,,,,missing
+Beloit Daily News,english,high,,,,missing
+Boston Herald,english,high,67874.36,1900482,2026-02-01,found
+Buenos Aires Times,english,high,4430.04,124041,2026-02-01,found
+Cecil Daily,english,high,,,,missing
+City News,english,high,,,,missing
+CP24,english,high,161530.46,4522853,2026-02-01,found
+Daily Post Nigeria,english,high,59861.5,1676122,2026-02-01,found
+Daily Post-Athenian,english,high,,,,missing
+Daily Trust,english,high,30449.57,852588,2026-02-01,found
+Firstpost News,english,high,143522.5,4018630,2026-02-01,found
+flamboroughtoday.com,english,high,,,,missing
+goSkagit,english,high,,,,missing
+Herald Sun,english,high,106583.46,2984337,2026-02-01,found
+India TV News,english,high,136694.5,3827446,2026-02-01,found
+Indian Express,english,high,1178080.82,32986263,2026-02-01,found
+Jacobin,english,high,37821.86,1059012,2026-02-01,found
+KESQ,english,high,10171.07,284790,2026-02-01,found
+KEYT,english,high,6141.04,171949,2026-02-01,found
+KMIZ,english,high,,,,missing
+KPVI,english,high,,,,missing
+KRDO,english,high,,,,missing
+KTEN,english,high,,,,missing
+KVIA,english,high,,,,missing
+Manchester Evening News,english,high,339922.21,9517822,2026-02-01,found
+National Review,english,high,,,,missing
+News,english,high,1540816.57,43142864,2026-02-01,found
+News24,english,high,287965.07,8063022,2026-02-01,found
+Newsweek,english,high,1328377.0,37194556,2026-02-01,found
+perspectivemedia.com,english,high,,,,missing
+PerthNow,english,high,136307.0,3816596,2026-02-01,found
+PR Newswire,english,high,166450.29,4660608,2026-02-01,found
+Raw Story,english,high,420437.14,11772240,2026-02-01,found
+Rocky Mountain Outlook,english,high,,,,missing
+Sky News UK,english,high,1744780.89,48853865,2026-02-01,found
+Sports Illustrated,english,high,1044730.18,29252445,2026-02-01,found
+The Age,english,high,333866.93,9348274,2026-02-01,found
+The Canberra Times,english,high,24704.54,691727,2026-02-01,found
+The Citizen,english,high,104652.82,2930279,2026-02-01,found
+The Elkhart Truth,english,high,,,,missing
+The Epoch Times,english,high,284583.39,7968335,2026-02-01,found
+The Hamilton Spectator,english,high,32526.0,910728,2026-02-01,found
+The Hill,english,high,1146984.21,32115558,2026-02-01,found
+The Independent,english,high,1508732.96,42244523,2026-02-01,found
+The National,english,high,,,,missing
+The Record,english,high,,,,missing
+The South African,english,high,67712.89,1895961,2026-02-01,found
+The Straits Times,english,high,368263.68,10311383,2026-02-01,found
+The Toronto Star,english,high,213316.89,5972873,2026-02-01,found
+The Washington Post,english,high,1705277.29,47747764,2026-02-01,found
+The West Australian,english,high,,,,missing
+thepress.net,english,high,,,,missing
+USA Today,english,high,3292292.21,92184182,2026-02-01,found
+WA today,english,high,26074.86,730096,2026-02-01,found
+Wales Online,english,high,175882.14,4924700,2026-02-01,found
+WBAL-TV,english,high,81847.86,2291740,2026-02-01,found
+Zero Hedge,english,low,954151.0,26716228,2026-02-01,found
+1010 WCSI,english,mixed,,,,missing
+Breitbart,english,mixed,878368.86,24594328,2026-02-01,found
+Daily Express (UK),english,mixed,871414.89,24399617,2026-02-01,found
+Daily Mirror (UK),english,mixed,864625.18,24209505,2026-02-01,found
+DNyuz,english,mixed,7667.64,214694,2026-02-01,found
+Essentially Sports,english,mixed,122339.25,3425499,2026-02-01,found
+Fox News,english,mixed,5393992.36,151031786,2026-02-01,found
+GB News,english,mixed,,,,missing
+India Today,english,mixed,696967.57,19515092,2026-02-01,found
+IOL,english,mixed,169218.25,4738111,2026-02-01,found
+Latestly,english,mixed,51517.21,1442482,2026-02-01,found
+Live Mint,english,mixed,552811.93,15478734,2026-02-01,found
+NDTV,english,mixed,2575626.29,72117536,2026-02-01,found
+New York Post,english,mixed,2633002.89,73724081,2026-02-01,found
+One News Page,english,mixed,,,,missing
+Premium Times Nigeria,english,mixed,31605.96,884967,2026-02-01,found
+Sportskeeda,english,mixed,471764.21,13209398,2026-02-01,found
+The Independent (US),english,mixed,1508732.96,42244523,2026-02-01,found
+The Manila Times,english,mixed,22237.93,622662,2026-02-01,found
+The Siasat Daily,english,mixed,272807.79,7638618,2026-02-01,found
+The Star (MY),english,mixed,282108.64,7899042,2026-02-01,found
+Times of India,english,mixed,5226685.57,146347196,2026-02-01,found
+Ashley News Observer,english,unknown,,,,missing
+Athletics Illustrated,english,unknown,,,,missing
+Athletics Weekly,english,unknown,,,,missing
+Barbados Today,english,unknown,,,,missing
+BizToc,english,unknown,,,,missing
+Briefly,english,unknown,12288.43,344076,2026-02-01,found
+Brisbane Times,english,unknown,,,,missing
+Canadian Running Magazine,english,unknown,15080.5,422254,2026-02-01,found
+Capital FM Kenya,english,unknown,,,,missing
+Caribbean and Latin America Daily News,english,unknown,,,,missing
+CBC Barbados,english,unknown,,,,missing
+Columbia Gorge News,english,unknown,,,,missing
+Delaware Business Now,english,unknown,,,,missing
+Demerara Waves,english,unknown,,,,missing
+democraticaccent.com,english,unknown,,,,missing
+El Paso Inc.,english,unknown,,,,missing
+eNCA,english,unknown,58466.93,1637074,2026-02-01,found
+Floyd Chronicle & Times,english,unknown,,,,missing
+Flying Eze,english,unknown,,,,missing
+foxwilmington.com,english,unknown,,,,missing
+Free Malaysia Today News,english,unknown,188511.46,5278321,2026-02-01,found
+GistReel,english,unknown,,,,missing
+Guyana Chronicle,english,unknown,,,,missing
+Guyana Times,english,unknown,,,,missing
+INews Guyana,english,unknown,,,,missing
+insidepolitic.co.za,english,unknown,,,,missing
+KahawaTungu,english,unknown,,,,missing
+"Kenya Times Trending, Breaking News and Videos",english,unknown,,,,missing
+kioncentralcoast.com,english,unknown,,,,missing
+KULR-TV,english,unknown,2582.14,72300,2026-02-01,found
+Legit.ng - Nigeria news.,english,unknown,322866.36,9040258,2026-02-01,found
+madhyamamonline.com,english,unknown,65191.0,1825348,2026-02-01,found
+mediatalkafrica.com,english,unknown,,,,missing
+My Mother Lode,english,unknown,7775.71,217720,2026-02-01,found
+mykxlg.com,english,unknown,,,,missing
+National Accord Newspaper,english,unknown,,,,missing
+NationNews,english,unknown,,,,missing
+Nemos News Network,english,unknown,,,,missing
+News Room Guyana,english,unknown,,,,missing
+NEWS9 LIVE,english,unknown,13742.89,384801,2026-02-01,found
+NewsDrum,english,unknown,,,,missing
+Nigerian News. Latest Nigeria News. Your online Nigerian Newspaper.,english,unknown,,,,missing
+Pop News,english,unknown,,,,missing
+Run Blog Run,english,unknown,,,,missing
+Sahara Reporters,english,unknown,,,,missing
+snl24.com,english,unknown,37964.11,1062995,2026-02-01,found
+Sportsnet,english,unknown,370268.54,10367519,2026-02-01,found
+Stabroek News,english,unknown,,,,missing
+stocktitan.net,english,unknown,58997.0,1651916,2026-02-01,found
+Sunday World,english,unknown,6569.04,183933,2026-02-01,found
+The Bulrushes,english,unknown,,,,missing
+The Economic Times,english,unknown,5226685.57,146347196,2026-02-01,found
+The Guam Daily Post,english,unknown,,,,missing
+The Podium Media,english,unknown,,,,missing
+The Whistler Nigeria,english,unknown,,,,missing
+thengblog.com.ng,english,unknown,,,,missing
+Total Pro Sports,english,unknown,41164.64,1152610,2026-02-01,found
+Track & Field News,english,unknown,,,,missing
+ts2.tech,english,unknown,29051.25,813435,2026-02-01,found
+Tuko.co.ke - Kenya news.,english,unknown,,,,missing
+tvcnews.tv,english,unknown,,,,missing
+Upstract,english,unknown,,,,missing
+Webster County Citizen,english,unknown,,,,missing
+Yankton Press & Dakotan,english,unknown,,,,missing
+9News,english,very_high,686189.86,19213316,2026-02-01,found
+ABC Australia,english,very_high,1594815.86,44654844,2026-02-01,found
+ABC News,english,very_high,375530.18,10514845,2026-02-01,found
+Associated Press,english,very_high,3018962.75,84530957,2026-02-01,found
+BBC News,english,very_high,13822596.57,387032704,2026-02-01,found
+Benzinga,english,very_high,123946.89,3470513,2026-02-01,found
+castanet.net,english,very_high,52598.96,1472771,2026-02-01,found
+CBC News,english,very_high,1891737.82,52968659,2026-02-01,found
+Channel News Asia,english,very_high,392520.32,10990569,2026-02-01,found
+CNBC,english,very_high,2678299.0,74992372,2026-02-01,found
+CNN,english,very_high,11281441.11,315880351,2026-02-01,found
+CTV News,english,very_high,762919.0,21361732,2026-02-01,found
+Daily Local News,english,very_high,,,,missing
+Devdiscourse,english,very_high,10125.46,283513,2026-02-01,found
+ESPN,english,very_high,11438352.54,320273871,2026-02-01,found
+Evening Standard,english,very_high,248451.61,6956645,2026-02-01,found
+Global News,english,very_high,427812.32,11978745,2026-02-01,found
+Heavy,english,very_high,407062.07,11397738,2026-02-01,found
+Idaho Press,english,very_high,5595.61,156677,2026-02-01,found
+InsideNoVA.com,english,very_high,22229.71,622432,2026-02-01,found
+KIFI,english,very_high,,,,missing
+NBC News,english,very_high,3707674.32,103814881,2026-02-01,found
+Newsday,english,very_high,80953.64,2266702,2026-02-01,found
+Oskaloosa Herald,english,very_high,,,,missing
+Ottumwa Courier,english,very_high,,,,missing
+readingeagle,english,very_high,,,,missing
+Reuters,english,very_high,2797514.25,78330399,2026-02-01,found
+Runner's World,english,very_high,150651.82,4218251,2026-02-01,found
+Rutland Herald,english,very_high,,,,missing
+Sydney Morning Herald,english,very_high,781992.54,21895791,2026-02-01,found
+The Hindu,english,very_high,1185920.21,33205766,2026-02-01,found
+The Moscow Times,english,very_high,85467.57,2393092,2026-02-01,found
+Washington Top News,english,very_high,157155.11,4400343,2026-02-01,found
+Watauga Democrat,english,very_high,,,,missing
+WBOC 16,english,very_high,43717.07,1224078,2026-02-01,found
+Winnipeg Free Press,english,very_high,,,,missing
+WXOW,english,very_high,,,,missing
+InfoWars,english,very_low,189207.5,5297810,2026-02-01,found
+franceinfo.fr,french,high,105309.93,2948678,2026-02-01,found
+La Libre,french,high,120661.29,3378516,2026-02-01,found
+Le Figaro,french,high,1940625.07,54337502,2026-02-01,found
+Radio-Canada (FR),french,high,568958.0,15930824,2026-02-01,found
+L'Equipe,french,unknown,1947123.86,54519468,2026-02-01,found
+France24 (FR),french,very_high,369099.86,10334796,2026-02-01,found
+Le Monde,french,very_high,2286335.29,64017388,2026-02-01,found
+Le Parisien,french,very_high,983364.14,27534196,2026-02-01,found
+Liberation,french,very_high,517564.14,14491796,2026-02-01,found
+Deutschlandfunk,german,high,275968.04,7727105,2026-02-01,found
+Focus.de,german,high,1662464.25,46548999,2026-02-01,found
+Handelsblatt,german,high,394884.14,11056756,2026-02-01,found
+Tagesschau,german,high,2568973.29,71931252,2026-02-01,found
+www.t-online.de,german,high,2134764.79,59773414,2026-02-01,found
+wz.de,german,high,,,,missing
+Bild,german,mixed,4192169.18,117380737,2026-02-01,found
+aachener-zeitung.de,german,unknown,39301.71,1100448,2026-02-01,found
+Badische Neueste Nachrichten,german,unknown,,,,missing
+Fussballdaten,german,unknown,68669.75,1922753,2026-02-01,found
+LVZ - Leipziger Volkszeitung,german,unknown,,,,missing
+mainwelle.de,german,unknown,,,,missing
+nordbayern.de,german,unknown,,,,missing
+onetz.de,german,unknown,,,,missing
+rnd.de,german,unknown,,,,missing
+sport.de,german,unknown,397906.64,11141386,2026-02-01,found
+sportschau.de,german,unknown,872266.18,24423453,2026-02-01,found
+n-tv.de,german,very_high,2259417.46,63263689,2026-02-01,found
+Spiegel,german,very_high,2471926.96,69213955,2026-02-01,found
+Sueddeutsche Zeitung,german,very_high,536367.86,15018300,2026-02-01,found
+tz.de,german,very_high,,,,missing
+Welt,german,very_high,1841822.29,51571024,2026-02-01,found
+ZEIT Online,german,very_high,1424908.79,39897446,2026-02-01,found
+COMPACT,german,very_low,,,,missing
+Internazionale,italian,unknown,79162.0,2216536,2026-02-01,found
+Globo,portuguese,high,19583383.57,548334740,2026-02-01,found
+CNN Brasil,portuguese,unknown,1839270.57,51499576,2026-02-01,found
+Folha de S.Paulo,portuguese,unknown,10463252.68,292971075,2026-02-01,found
+Jovem Pan News,portuguese,unknown,,,,missing
+Digi 24,romanian,high,,,,missing
+Hot News,romanian,high,,,,missing
+News.ro,romanian,high,,,,missing
+REALITATEA.NET,romanian,mixed,127245.46,3562873,2026-02-01,found
+romaniatv.net,romanian,mixed,50670.64,1418778,2026-02-01,found
+Adevarul,romanian,unknown,523833.86,14667348,2026-02-01,found
+antena3.ro,romanian,unknown,,,,missing
+Mediafax,romanian,unknown,,,,missing
+Stirile Antena 1 Observator,romanian,unknown,,,,missing
+Stirile Pro TV,romanian,unknown,365415.68,10231639,2026-02-01,found
+charter97.org,russian,high,,,,missing
+Mediazona,russian,high,40315.71,1128840,2026-02-01,found
+Meduza,russian,high,392502.04,10990057,2026-02-01,found
+currenttime.tv,russian,unknown,,,,missing
+istories.media,russian,unknown,7220.96,202187,2026-02-01,found
+RTVI,russian,unknown,,,,missing
+ABC,spanish,high,1529831.11,42835271,2026-02-01,found
+BioBioChile,spanish,high,779369.93,21822358,2026-02-01,found
+Clarin,spanish,high,4145345.46,116069673,2026-02-01,found
+Diario.mx,spanish,high,,,,missing
+El Debate,spanish,high,,,,missing
+El Financiero,spanish,high,656187.5,18373250,2026-02-01,found
+eldiario.es,spanish,high,2503067.18,70085881,2026-02-01,found
+europapress.es,spanish,high,,,,missing
+La Tercera,spanish,high,,,,missing
+noticiasya.com,spanish,high,,,,missing
+Reforma,spanish,high,,,,missing
+SDPNoticias,spanish,high,105081.93,2942294,2026-02-01,found
+Libertad Digital,spanish,mixed,570977.25,15987363,2026-02-01,found
+#BorderPeriodismo,spanish,unknown,,,,missing
+ADN 40,spanish,unknown,,,,missing
+ADNSur,spanish,unknown,28655.07,802342,2026-02-01,found
+aztecapuebla.com,spanish,unknown,7069.32,197941,2026-02-01,found
+cambio21.cl,spanish,unknown,,,,missing
+CNN Chile,spanish,unknown,,,,missing
+DataClave,spanish,unknown,,,,missing
+Depor,spanish,unknown,,,,missing
+diarioestrategia.cl,spanish,unknown,,,,missing
+diariopanorama.com,spanish,unknown,148954.57,4170728,2026-02-01,found
+Doble Amarilla,spanish,unknown,,,,missing
+duplos.cl,spanish,unknown,,,,missing
+El Cronista,spanish,unknown,1139645.21,31910066,2026-02-01,found
+El Economista,spanish,unknown,,,,missing
+El Espanol,spanish,unknown,1738356.5,48673982,2026-02-01,found
+El Intransigente,spanish,unknown,,,,missing
+El Periodico,spanish,unknown,747135.46,20919793,2026-02-01,found
+El Universal,spanish,unknown,1080456.79,30252790,2026-02-01,found
+elCanciller,spanish,unknown,,,,missing
+elcorreogallego.es,spanish,unknown,,,,missing
+elcorreoweb.es,spanish,unknown,,,,missing
+elDiarioAR,spanish,unknown,,,,missing
+eldiariodechihuahua.mx,spanish,unknown,,,,missing
+elnorte.com,spanish,unknown,,,,missing
+Filo News,spanish,unknown,,,,missing
+FMDOS,spanish,unknown,,,,missing
+Independent Español,spanish,unknown,,,,missing
+infogate.cl,spanish,unknown,,,,missing
+infoLibre.es,spanish,unknown,77673.11,2174847,2026-02-01,found
+informacion.es,spanish,unknown,100876.32,2824537,2026-02-01,found
+La Hora,spanish,unknown,,,,missing
+La Nacion (CL),spanish,unknown,4210.18,117885,2026-02-01,found
+lacronicabadajoz.com,spanish,unknown,14262.11,399339,2026-02-01,found
+lagaceta.com.ar,spanish,unknown,102996.32,2883897,2026-02-01,found
+laprovincia.es,spanish,unknown,59555.21,1667546,2026-02-01,found
+nmas.com.mx,spanish,unknown,308402.39,8635267,2026-02-01,found
+Noticias Argentinas | Agencia de noticias,spanish,unknown,56638.21,1585870,2026-02-01,found
+OKDIARIO,spanish,unknown,2313488.39,64777675,2026-02-01,found
+Perfil,spanish,unknown,431492.54,12081791,2026-02-01,found
+pnt.cl,spanish,unknown,,,,missing
+politicargentina.com,spanish,unknown,,,,missing
+Proceso Digital,spanish,unknown,,,,missing
+Radio Imagina,spanish,unknown,,,,missing
+redgol.cl,spanish,unknown,121606.14,3404972,2026-02-01,found
+Revista Paparazzi,spanish,unknown,,,,missing
+rionegro.com.ar,spanish,unknown,117827.71,3299176,2026-02-01,found
+SOMOS JUJUY,spanish,unknown,16520.18,462565,2026-02-01,found
+sport.es,spanish,unknown,1653281.79,46291890,2026-02-01,found
+The Objective | Periodismo ethos,spanish,unknown,,,,missing
+TV Azteca,spanish,unknown,284867.57,7976292,2026-02-01,found
+Vanguardia,spanish,unknown,109498.82,3065967,2026-02-01,found
+VilaWeb.cat,spanish,unknown,153268.64,4291522,2026-02-01,found
+Ámbito,spanish,unknown,667674.61,18694889,2026-02-01,found
+20minutos,spanish,very_high,1689732.04,47312497,2026-02-01,found
+El Mundo,spanish,very_high,,,,missing
+El Pais,spanish,very_high,3626921.71,101553808,2026-02-01,found
+Infobae,spanish,very_high,6644059.43,186033664,2026-02-01,found
+La Nacion,spanish,very_high,1770118.07,49563306,2026-02-01,found
+La Vanguardia,spanish,very_high,,,,missing
+Anadolu Ajansi,turkish,mixed,402390.71,11266940,2026-02-01,found
+censor.net,ukrainian,high,,,,missing
+Kyiv Post,ukrainian,mixed,,,,missing
+babel.ua,ukrainian,unknown,,,,missing
+espreso.tv,ukrainian,unknown,,,,missing
+glavcom.ua,ukrainian,unknown,120590.18,3376525,2026-02-01,found
+Korrespondent.net,ukrainian,unknown,,,,missing
+liga.net,ukrainian,unknown,,,,missing
+rbc.ua,ukrainian,unknown,,,,missing
+TSN.ua,ukrainian,unknown,,,,missing
+unn.ua,ukrainian,unknown,,,,missing
+ZN.UA,ukrainian,unknown,,,,missing
