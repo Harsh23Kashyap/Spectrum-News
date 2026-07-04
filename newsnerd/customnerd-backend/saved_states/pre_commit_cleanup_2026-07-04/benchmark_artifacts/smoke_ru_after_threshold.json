@@ -1,0 +1,21 @@
+{
+  "generated_at": "2026-03-19T17:02:22Z",
+  "factuality": "high_or_very_high",
+  "article_counter": 10,
+  "runtime_seconds": 1.3,
+  "results": [
+    {
+      "language": "russian",
+      "query": "старлинк украина война",
+      "raw_items_fetched": 80,
+      "items_after_query_filter": 1,
+      "items_after_output_cap": 1,
+      "final_citations": 1,
+      "fallback_used": false,
+      "fallback_count": 0,
+      "fallback_reason": "",
+      "curated_match_count": 1,
+      "curated_match_ratio": 1.0
+    }
+  ]
+}

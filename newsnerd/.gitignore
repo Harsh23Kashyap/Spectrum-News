@@ -1,24 +1,40 @@
-# Secrets
+# Python
+__pycache__/
+*.pyc
+
+# Virtual environment
+venv/
+customnerd-backend/.venv
+customnerd-backend/.venv/
+customnerd-backend.__tmp_*/
+customnerd-website.__tmp_*/
+
+# Mac system files
+*.DS_Store
+customnerd-backend/customnerdnew.txt
+customnerd-backend/dietnerd.txt
+logs/
+customnerd-backend/nerd_engine_venv/
+customnerd-backend/nerd_engine_venv.zip
+
+# Environment files (contain API keys - DO NOT COMMIT)
 *.env
 *.env.*
-**/.env
-**/.env.*
-**/variables.env
-**/variables.env.*
-**/variables.envx
+customnerd-backend/variables.env
+customnerd-backend/variables.dev.env
+customnerd-backend/variables.prod.env
+customnerd-backend/saved_states/*/variables.env
+customnerd-backend/ATT*.env
+!customnerd-backend/variables.env.example
 
-# Keys
-*.pem
-*.key
-id_rsa
-id_dsa
+# User data and backups
+customnerd-backend/historical_answer.json
+customnerd-backend/saved_states/*/historical_answer.json
+.recovery_backups_*/
+customnerd-backend/processed_articles_cache.sqlite3
+customnerd-backend/retrieval_pipeline_debug.jsonl
+customnerd-backend/smoke_check_*.json
 
-# Local runtime
+# Local logs / pid files
 *.log
 *.pid
-__pycache__/
-.venv/
-venv/
-
-# Platform local state
-customnerd-website/.vercel/

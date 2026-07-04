@@ -1,0 +1,26 @@
+id,source,domain,provider,month,monthly_visits,daily_visits,method,status
+328,Global Times,globaltimes.cn,modeled_estimate,modeled-2026-04-04,8291491,296124.66,rank_model_semrush_calibrated,found
+329,CGTN,cgtn.com,modeled_estimate,modeled-2026-04-04,13516466,482730.93,rank_model_semrush_calibrated,found
+330,China Daily,chinadaily.com.cn,modeled_estimate,modeled-2026-04-04,22250524,794661.57,rank_model_semrush_calibrated,found
+331,Interesting Engineering,interestingengineering.com,semrush,2026-02-01,8370000,298928.57,semrush_direct,found
+332,South China Morning Post,scmp.com,semrush,2026-02-01,10150000,362500.0,semrush_direct,found
+333,Epoch Times (Chinese),epochtimes.com,semrush,2026-02-01,2970000,106071.43,semrush_direct,found
+334,Al-Monitor,al-monitor.com,semrush,2026-02-01,402910,14389.64,semrush_direct,found
+335,Ecns,ecns.cn,modeled_estimate,modeled-2026-04-04,865803,30921.54,rank_model_semrush_calibrated,found
+336,Xinhua,news.cn,semrush,2026-02-01,3660000,130714.29,semrush_direct,found
+337,Chosun Ilbo,chosun.com,semrush,2026-02-01,21990000,785357.14,semrush_direct,found
+338,Futurism,futurism.com,semrush,2026-02-01,6480000,231428.57,semrush_direct,found
+339,Generation-NT,generation-nt.com,modeled_estimate,modeled-2026-04-04,977778,34920.63,rank_model_semrush_calibrated,found
+340,IFLScience,iflscience.com,modeled_estimate,modeled-2026-04-04,5209872,186066.87,rank_model_semrush_calibrated,found
+341,Phys.org,phys.org,semrush,2026-02-01,62790000,2242500.0,semrush_direct,found
+342,Bloomberg,bloomberg.com,semrush,2026-02-01,72400000,2585714.29,semrush_direct,found
+343,Yonhap,yna.co.kr,semrush,2026-02-01,7990000,285357.14,semrush_direct,found
+344,Naver,naver.com,semrush,2026-02-01,772260000,27580714.29,semrush_direct,found
+345,The Korea Times,koreatimes.co.kr,semrush,2026-02-01,3540000,126428.57,semrush_direct,found
+346,ddaily.co.kr,ddaily.co.kr,modeled_estimate,modeled-2026-04-04,495245,17687.31,rank_model_semrush_calibrated,found
+347,Korea JoongAng Daily,joins.com,semrush,2026-02-01,3450000,123214.29,semrush_retry_domain_variant,found
+348,Financial Post,financialpost.com,modeled_estimate,modeled-2026-04-04,6013383,214763.67,rank_model_semrush_calibrated,found
+349,UOL,uol.com.br,semrush,2026-02-01,292970000,10463214.29,semrush_direct,found
+350,CartaCapital,cartacapital.com.br,semrush,2026-02-01,4940000,176428.57,semrush_direct,found
+351,awazthevoice.in,awazthevoice.in,modeled_estimate,modeled-2026-04-04,175912,6282.57,rank_model_semrush_calibrated,found
+352,The News Mill,thenewsmill.com,semrush,2026-02-01,296120,10575.71,semrush_direct,found

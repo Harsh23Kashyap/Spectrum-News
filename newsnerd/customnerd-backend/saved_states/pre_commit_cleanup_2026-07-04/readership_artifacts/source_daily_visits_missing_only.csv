@@ -1,0 +1,149 @@
+source,language,factuality,domain,provider,provider_domain,month,monthly_visits,daily_visits,coverage,rss_urls
+rd.nl,dutch,unknown,rd.nl,,,,,,missing,https://news.google.com/rss/search?q=site:rd.nl&hl=nl&gl=NL&ceid=NL:nl
+allAfrica,english,high,allafrica.com,,,,,,missing,https://news.google.com/rss/search?q=site:allafrica.com&hl=en-US&gl=US&ceid=US:en
+ashepostandtimes.com,english,high,ashepostandtimes.com,,,,,,missing,https://news.google.com/rss/search?q=site:ashepostandtimes.com&hl=en-US&gl=US&ceid=US:en
+Beckley Register-Herald,english,high,register-herald.com,,,,,,missing,https://news.google.com/rss/search?q=site:register-herald.com&hl=en-US&gl=US&ceid=US:en
+Beloit Daily News,english,high,beloitdailynews.com,,,,,,missing,https://news.google.com/rss/search?q=site:beloitdailynews.com&hl=en-US&gl=US&ceid=US:en
+Cecil Daily,english,high,cecildaily.com,,,,,,missing,https://news.google.com/rss/search?q=site:cecildaily.com&hl=en-US&gl=US&ceid=US:en
+City News,english,high,citynews.ca,,,,,,missing,https://news.google.com/rss/search?q=site:citynews.ca&hl=en-US&gl=US&ceid=US:en
+Daily Post-Athenian,english,high,dailypostathenian.com,,,,,,missing,https://news.google.com/rss/search?q=site:dailypostathenian.com&hl=en-US&gl=US&ceid=US:en
+flamboroughtoday.com,english,high,flamboroughtoday.com,,,,,,missing,https://news.google.com/rss/search?q=site:flamboroughtoday.com&hl=en-US&gl=US&ceid=US:en
+goSkagit,english,high,goskagit.com,,,,,,missing,https://news.google.com/rss/search?q=site:goskagit.com&hl=en-US&gl=US&ceid=US:en
+KMIZ,english,high,abc17news.com,,,,,,missing,https://news.google.com/rss/search?q=site:abc17news.com&hl=en-US&gl=US&ceid=US:en
+KPVI,english,high,kpvi.com,,,,,,missing,https://news.google.com/rss/search?q=site:kpvi.com&hl=en-US&gl=US&ceid=US:en
+KRDO,english,high,krdo.com,,,,,,missing,https://news.google.com/rss/search?q=site:krdo.com&hl=en-US&gl=US&ceid=US:en
+KTEN,english,high,kten.com,,,,,,missing,https://news.google.com/rss/search?q=site:kten.com&hl=en-US&gl=US&ceid=US:en
+KVIA,english,high,kvia.com,,,,,,missing,https://news.google.com/rss/search?q=site:kvia.com&hl=en-US&gl=US&ceid=US:en
+National Review,english,high,nationalreview.com,,,,,,missing,https://news.google.com/rss/search?q=site:nationalreview.com&hl=en-US&gl=US&ceid=US:en
+perspectivemedia.com,english,high,perspectivemedia.com,,,,,,missing,https://news.google.com/rss/search?q=site:perspectivemedia.com&hl=en-US&gl=US&ceid=US:en
+Rocky Mountain Outlook,english,high,rockymountainoutlook.com,,,,,,missing,https://news.google.com/rss/search?q=site:rockymountainoutlook.com&hl=en-US&gl=US&ceid=US:en | https://news.google.com/rss/search?q=site:rmoutlook.com&hl=en-US&gl=US&ceid=US:en
+The Elkhart Truth,english,high,elkharttruth.com,,,,,,missing,https://news.google.com/rss/search?q=site:elkharttruth.com&hl=en-US&gl=US&ceid=US:en
+The National,english,high,thenational.scot,,,,,,missing,https://news.google.com/rss/search?q=site:thenational.scot&hl=en-US&gl=US&ceid=US:en
+The Record,english,high,therecord.com,,,,,,missing,https://news.google.com/rss/search?q=site:therecord.com&hl=en-US&gl=US&ceid=US:en
+The West Australian,english,high,thewest.com.au,,,,,,missing,https://news.google.com/rss/search?q=site:thewest.com.au&hl=en-US&gl=US&ceid=US:en
+thepress.net,english,high,thepress.net,,,,,,missing,https://news.google.com/rss/search?q=site:thepress.net&hl=en-US&gl=US&ceid=US:en
+1010 WCSI,english,mixed,1010wcsi.com,,,,,,missing,https://news.google.com/rss/search?q=site:1010wcsi.com&hl=en-US&gl=US&ceid=US:en
+GB News,english,mixed,gbnews.com,,,,,,missing,https://news.google.com/rss/search?q=site:gbnews.com&hl=en-US&gl=US&ceid=US:en
+One News Page,english,mixed,onenewspage.com,,,,,,missing,https://news.google.com/rss/search?q=site:onenewspage.com&hl=en-US&gl=US&ceid=US:en
+Ashley News Observer,english,unknown,ashleynewsobserver.com,,,,,,missing,https://news.google.com/rss/search?q=site:ashleynewsobserver.com&hl=en-US&gl=US&ceid=US:en
+Athletics Illustrated,english,unknown,athleticsillustrated.com,,,,,,missing,https://news.google.com/rss/search?q=site:athleticsillustrated.com&hl=en-US&gl=US&ceid=US:en
+Athletics Weekly,english,unknown,athleticsweekly.com,,,,,,missing,https://news.google.com/rss/search?q=site:athleticsweekly.com&hl=en-US&gl=US&ceid=US:en
+Barbados Today,english,unknown,barbadostoday.bb,,,,,,missing,https://news.google.com/rss/search?q=site:barbadostoday.bb&hl=en-US&gl=US&ceid=US:en
+BizToc,english,unknown,biztoc.com,,,,,,missing,https://news.google.com/rss/search?q=site:biztoc.com&hl=en-US&gl=US&ceid=US:en
+Brisbane Times,english,unknown,brisbanetimes.com.au,,,,,,missing,https://news.google.com/rss/search?q=site:brisbanetimes.com.au&hl=en-US&gl=US&ceid=US:en
+Capital FM Kenya,english,unknown,capitalfm.co.ke,,,,,,missing,https://news.google.com/rss/search?q=site:capitalfm.co.ke&hl=en-US&gl=US&ceid=US:en
+Caribbean and Latin America Daily News,english,unknown,caribbeannewsglobal.com,,,,,,missing,https://news.google.com/rss/search?q=site:caribbeannewsglobal.com&hl=en-US&gl=US&ceid=US:en
+CBC Barbados,english,unknown,cbc.bb,,,,,,missing,https://news.google.com/rss/search?q=site:cbc.bb&hl=en-US&gl=US&ceid=US:en
+Columbia Gorge News,english,unknown,columbiagorgenews.com,,,,,,missing,https://news.google.com/rss/search?q=site:columbiagorgenews.com&hl=en-US&gl=US&ceid=US:en
+Delaware Business Now,english,unknown,delawarebusinessnow.com,,,,,,missing,https://news.google.com/rss/search?q=site:delawarebusinessnow.com&hl=en-US&gl=US&ceid=US:en
+Demerara Waves,english,unknown,demerarawaves.com,,,,,,missing,https://news.google.com/rss/search?q=site:demerarawaves.com&hl=en-US&gl=US&ceid=US:en
+democraticaccent.com,english,unknown,democraticaccent.com,,,,,,missing,https://news.google.com/rss/search?q=site:democraticaccent.com&hl=en-US&gl=US&ceid=US:en
+El Paso Inc.,english,unknown,elpasoinc.com,,,,,,missing,https://news.google.com/rss/search?q=site:elpasoinc.com&hl=en-US&gl=US&ceid=US:en
+Floyd Chronicle & Times,english,unknown,swvatoday.com,,,,,,missing,https://news.google.com/rss/search?q=site:swvatoday.com&hl=en-US&gl=US&ceid=US:en
+Flying Eze,english,unknown,flyingeze.com,,,,,,missing,https://news.google.com/rss/search?q=site:flyingeze.com&hl=en-NG&gl=NG&ceid=NG:en
+foxwilmington.com,english,unknown,foxwilmington.com,,,,,,missing,https://news.google.com/rss/search?q=site:foxwilmington.com&hl=en-US&gl=US&ceid=US:en
+GistReel,english,unknown,gistreel.com,,,,,,missing,https://news.google.com/rss/search?q=site:gistreel.com&hl=en-NG&gl=NG&ceid=NG:en
+Guyana Chronicle,english,unknown,guyanachronicle.com,,,,,,missing,https://news.google.com/rss/search?q=site:guyanachronicle.com&hl=en-US&gl=US&ceid=US:en
+Guyana Times,english,unknown,guyanatimesgy.com,,,,,,missing,https://news.google.com/rss/search?q=site:guyanatimesgy.com&hl=en-US&gl=US&ceid=US:en
+INews Guyana,english,unknown,inewsguyana.com,,,,,,missing,https://news.google.com/rss/search?q=site:inewsguyana.com&hl=en-US&gl=US&ceid=US:en
+insidepolitic.co.za,english,unknown,insidepolitic.co.za,,,,,,missing,https://news.google.com/rss/search?q=site:insidepolitic.co.za&hl=en-ZA&gl=ZA&ceid=ZA:en
+KahawaTungu,english,unknown,kahawatungu.com,,,,,,missing,https://news.google.com/rss/search?q=site:kahawatungu.com&hl=en-KE&gl=KE&ceid=KE:en
+"Kenya Times Trending, Breaking News and Videos",english,unknown,thekenyatimes.com,,,,,,missing,https://news.google.com/rss/search?q=site:thekenyatimes.com&hl=en-KE&gl=KE&ceid=KE:en
+kioncentralcoast.com,english,unknown,kion546.com,,,,,,missing,https://news.google.com/rss/search?q=site:kion546.com&hl=en-US&gl=US&ceid=US:en
+mediatalkafrica.com,english,unknown,mediatalkafrica.com,,,,,,missing,https://news.google.com/rss/search?q=site:mediatalkafrica.com&hl=en-NG&gl=NG&ceid=NG:en
+mykxlg.com,english,unknown,mykxlg.com,,,,,,missing,https://news.google.com/rss/search?q=site:mykxlg.com&hl=en-US&gl=US&ceid=US:en
+National Accord Newspaper,english,unknown,nationalaccordnewspaper.com,,,,,,missing,https://news.google.com/rss/search?q=site:nationalaccordnewspaper.com&hl=en-NG&gl=NG&ceid=NG:en
+NationNews,english,unknown,nationnews.com,,,,,,missing,https://news.google.com/rss/search?q=site:nationnews.com&hl=en-US&gl=US&ceid=US:en
+Nemos News Network,english,unknown,nemosnewsnetwork.com,,,,,,missing,https://news.google.com/rss/search?q=site:nemosnewsnetwork.com&hl=en-US&gl=US&ceid=US:en
+News Room Guyana,english,unknown,newsroom.gy,,,,,,missing,https://news.google.com/rss/search?q=site:newsroom.gy&hl=en-US&gl=US&ceid=US:en
+NewsDrum,english,unknown,newsdrum.in,,,,,,missing,https://news.google.com/rss/search?q=site:newsdrum.in&hl=en-IN&gl=IN&ceid=IN:en
+Nigerian News. Latest Nigeria News. Your online Nigerian Newspaper.,english,unknown,nigeriannewsdirect.com,,,,,,missing,https://news.google.com/rss/search?q=site:nigeriannewsdirect.com&hl=en-NG&gl=NG&ceid=NG:en
+Pop News,english,unknown,popnews.com,,,,,,missing,https://news.google.com/rss/search?q=site:popnews.com&hl=en-US&gl=US&ceid=US:en
+Run Blog Run,english,unknown,runblogrun.com,,,,,,missing,https://news.google.com/rss/search?q=site:runblogrun.com&hl=en-US&gl=US&ceid=US:en
+Sahara Reporters,english,unknown,saharareporters.com,,,,,,missing,https://news.google.com/rss/search?q=site:saharareporters.com&hl=en-US&gl=US&ceid=US:en
+Stabroek News,english,unknown,stabroeknews.com,,,,,,missing,https://news.google.com/rss/search?q=site:stabroeknews.com&hl=en-US&gl=US&ceid=US:en
+The Bulrushes,english,unknown,thebulrushes.com,,,,,,missing,https://news.google.com/rss/search?q=site:thebulrushes.com&hl=en-ZA&gl=ZA&ceid=ZA:en
+The Guam Daily Post,english,unknown,postguam.com,,,,,,missing,https://news.google.com/rss/search?q=site:postguam.com&hl=en-US&gl=US&ceid=US:en
+The Podium Media,english,unknown,thepodiummedia.com,,,,,,missing,https://news.google.com/rss/search?q=site:thepodiummedia.com&hl=en-NG&gl=NG&ceid=NG:en
+The Whistler Nigeria,english,unknown,thewhistler.ng,,,,,,missing,https://news.google.com/rss/search?q=site:thewhistler.ng&hl=en-NG&gl=NG&ceid=NG:en
+thengblog.com.ng,english,unknown,thengblog.com.ng,,,,,,missing,https://news.google.com/rss/search?q=site:thengblog.com.ng&hl=en-NG&gl=NG&ceid=NG:en
+Track & Field News,english,unknown,trackandfieldnews.com,,,,,,missing,https://news.google.com/rss/search?q=site:trackandfieldnews.com&hl=en-US&gl=US&ceid=US:en
+Tuko.co.ke - Kenya news.,english,unknown,tuko.co.ke,,,,,,missing,https://news.google.com/rss/search?q=site:tuko.co.ke&hl=en-KE&gl=KE&ceid=KE:en
+tvcnews.tv,english,unknown,tvcnews.tv,,,,,,missing,https://news.google.com/rss/search?q=site:tvcnews.tv&hl=en-NG&gl=NG&ceid=NG:en
+Upstract,english,unknown,upstract.com,,,,,,missing,https://news.google.com/rss/search?q=site:upstract.com&hl=en-US&gl=US&ceid=US:en
+Webster County Citizen,english,unknown,webstercountycitizen.com,,,,,,missing,https://news.google.com/rss/search?q=site:webstercountycitizen.com&hl=en-US&gl=US&ceid=US:en
+Yankton Press & Dakotan,english,unknown,yankton.net,,,,,,missing,https://news.google.com/rss/search?q=site:yankton.net&hl=en-US&gl=US&ceid=US:en
+Daily Local News,english,very_high,dailylocal.com,,,,,,missing,https://news.google.com/rss/search?q=site:dailylocal.com&hl=en-US&gl=US&ceid=US:en
+KIFI,english,very_high,localnews8.com,,,,,,missing,https://news.google.com/rss/search?q=site:localnews8.com&hl=en-US&gl=US&ceid=US:en
+Oskaloosa Herald,english,very_high,oskaloosaherald.com,,,,,,missing,https://news.google.com/rss/search?q=site:oskaloosaherald.com&hl=en-US&gl=US&ceid=US:en
+Ottumwa Courier,english,very_high,ottumwacourier.com,,,,,,missing,https://news.google.com/rss/search?q=site:ottumwacourier.com&hl=en-US&gl=US&ceid=US:en
+readingeagle,english,very_high,readingeagle.com,,,,,,missing,https://news.google.com/rss/search?q=site:readingeagle.com&hl=en-US&gl=US&ceid=US:en
+Rutland Herald,english,very_high,rutlandherald.com,,,,,,missing,https://news.google.com/rss/search?q=site:rutlandherald.com&hl=en-US&gl=US&ceid=US:en
+Watauga Democrat,english,very_high,wataugademocrat.com,,,,,,missing,https://news.google.com/rss/search?q=site:wataugademocrat.com&hl=en-US&gl=US&ceid=US:en
+Winnipeg Free Press,english,very_high,winnipegfreepress.com,,,,,,missing,https://news.google.com/rss/search?q=site:winnipegfreepress.com&hl=en-US&gl=US&ceid=US:en
+WXOW,english,very_high,wxow.com,,,,,,missing,https://news.google.com/rss/search?q=site:wxow.com&hl=en-US&gl=US&ceid=US:en
+wz.de,german,high,wz.de,,,,,,missing,https://news.google.com/rss/search?q=site:wz.de&hl=de&gl=DE&ceid=DE:de
+Badische Neueste Nachrichten,german,unknown,bnn.de,,,,,,missing,https://news.google.com/rss/search?q=site:bnn.de&hl=de&gl=DE&ceid=DE:de
+LVZ - Leipziger Volkszeitung,german,unknown,lvz.de,,,,,,missing,https://news.google.com/rss/search?q=site:lvz.de&hl=de&gl=DE&ceid=DE:de
+mainwelle.de,german,unknown,mainwelle.de,,,,,,missing,https://news.google.com/rss/search?q=site:mainwelle.de&hl=de&gl=DE&ceid=DE:de
+nordbayern.de,german,unknown,nordbayern.de,,,,,,missing,https://news.google.com/rss/search?q=site:nordbayern.de&hl=de&gl=DE&ceid=DE:de
+onetz.de,german,unknown,onetz.de,,,,,,missing,https://news.google.com/rss/search?q=site:onetz.de&hl=de&gl=DE&ceid=DE:de
+rnd.de,german,unknown,rnd.de,,,,,,missing,https://news.google.com/rss/search?q=site:rnd.de&hl=de&gl=DE&ceid=DE:de
+tz.de,german,very_high,tz.de,,,,,,missing,https://news.google.com/rss/search?q=site:tz.de&hl=de&gl=DE&ceid=DE:de
+COMPACT,german,very_low,compact-online.de,,,,,,missing,https://www.compact-online.de/feed/
+Jovem Pan News,portuguese,unknown,jovempan.com.br,,,,,,missing,https://news.google.com/rss/search?q=site:jovempan.com.br&hl=pt-BR&gl=BR&ceid=BR:pt-419
+Digi 24,romanian,high,digi24.ro,,,,,,missing,https://news.google.com/rss/search?q=site:digi24.ro&hl=ro&gl=RO&ceid=RO:ro
+Hot News,romanian,high,hotnews.ro,,,,,,missing,https://news.google.com/rss/search?q=site:hotnews.ro&hl=ro&gl=RO&ceid=RO:ro
+News.ro,romanian,high,news.ro,,,,,,missing,https://news.google.com/rss/search?q=site:news.ro&hl=ro&gl=RO&ceid=RO:ro
+antena3.ro,romanian,unknown,antena3.ro,,,,,,missing,https://news.google.com/rss/search?q=site:antena3.ro&hl=ro&gl=RO&ceid=RO:ro
+Mediafax,romanian,unknown,mediafax.ro,,,,,,missing,https://news.google.com/rss/search?q=site:mediafax.ro&hl=ro&gl=RO&ceid=RO:ro
+Stirile Antena 1 Observator,romanian,unknown,observatornews.ro,,,,,,missing,https://news.google.com/rss/search?q=site:observatornews.ro&hl=ro&gl=RO&ceid=RO:ro
+charter97.org,russian,high,charter97.org,,,,,,missing,https://news.google.com/rss/search?q=site:charter97.org&hl=ru&gl=RU&ceid=RU:ru
+currenttime.tv,russian,unknown,currenttime.tv,,,,,,missing,https://news.google.com/rss/search?q=site:currenttime.tv&hl=ru&gl=RU&ceid=RU:ru
+RTVI,russian,unknown,rtvi.com,,,,,,missing,https://news.google.com/rss/search?q=site:rtvi.com&hl=ru&gl=RU&ceid=RU:ru
+Diario.mx,spanish,high,diario.mx,,,,,,missing,https://diario.mx/rss/feed.xml
+El Debate,spanish,high,eldebate.com,,,,,,missing,https://news.google.com/rss/search?q=site:eldebate.com&hl=es-ES&gl=ES&ceid=ES:es
+europapress.es,spanish,high,europapress.es,,,,,,missing,https://news.google.com/rss/search?q=site:europapress.es&hl=es-ES&gl=ES&ceid=ES:es
+La Tercera,spanish,high,latercera.com,,,,,,missing,https://www.latercera.com/arc/outboundfeeds/rss/?outputType=xml
+noticiasya.com,spanish,high,noticiasya.com,,,,,,missing,https://news.google.com/rss/search?q=site:noticiasya.com&hl=es-419&gl=US&ceid=US:es-419
+Reforma,spanish,high,reforma.com,,,,,,missing,https://www.reforma.com/rss/portada.xml
+#BorderPeriodismo,spanish,unknown,borderperiodismo.com,,,,,,missing,https://news.google.com/rss/search?q=site:borderperiodismo.com&hl=es-419&gl=AR&ceid=AR:es-419
+ADN 40,spanish,unknown,adn40.mx,,,,,,missing,https://news.google.com/rss/search?q=site:adn40.mx&hl=es-419&gl=MX&ceid=MX:es-419
+cambio21.cl,spanish,unknown,cambio21.cl,,,,,,missing,https://news.google.com/rss/search?q=site:cambio21.cl&hl=es-419&gl=CL&ceid=CL:es-419
+CNN Chile,spanish,unknown,cnnchile.com,,,,,,missing,https://www.cnnchile.com/_files/sitemaps/sitemap_news.xml
+DataClave,spanish,unknown,dataclave.com.ar,,,,,,missing,https://news.google.com/rss/search?q=site:dataclave.com.ar&hl=es-419&gl=AR&ceid=AR:es-419
+Depor,spanish,unknown,depor.com,,,,,,missing,https://news.google.com/rss/search?q=site:depor.com&hl=es-419&gl=PE&ceid=PE:es-419
+diarioestrategia.cl,spanish,unknown,diarioestrategia.cl,,,,,,missing,https://news.google.com/rss/search?q=site:diarioestrategia.cl&hl=es-419&gl=CL&ceid=CL:es-419
+Doble Amarilla,spanish,unknown,dobleamarilla.com.ar,,,,,,missing,https://news.google.com/rss/search?q=site:dobleamarilla.com.ar&hl=es-419&gl=AR&ceid=AR:es-419
+duplos.cl,spanish,unknown,duplos.cl,,,,,,missing,https://news.google.com/rss/search?q=site:duplos.cl&hl=es-419&gl=CL&ceid=CL:es-419
+El Economista,spanish,unknown,eleconomista.com.mx,,,,,,missing,https://news.google.com/rss/search?q=site:eleconomista.com.mx&hl=es-419&gl=MX&ceid=MX:es-419
+El Intransigente,spanish,unknown,elintransigente.com,,,,,,missing,https://news.google.com/rss/search?q=site:elintransigente.com&hl=es-419&gl=AR&ceid=AR:es-419
+elCanciller,spanish,unknown,elcanciller.com,,,,,,missing,https://news.google.com/rss/search?q=site:elcanciller.com&hl=es-419&gl=AR&ceid=AR:es-419
+elcorreogallego.es,spanish,unknown,elcorreogallego.es,,,,,,missing,https://news.google.com/rss/search?q=site:elcorreogallego.es&hl=es-ES&gl=ES&ceid=ES:es
+elcorreoweb.es,spanish,unknown,elcorreoweb.es,,,,,,missing,https://news.google.com/rss/search?q=site:elcorreoweb.es&hl=es-ES&gl=ES&ceid=ES:es
+elDiarioAR,spanish,unknown,eldiarioar.com,,,,,,missing,https://news.google.com/rss/search?q=site:eldiarioar.com&hl=es-419&gl=AR&ceid=AR:es-419
+eldiariodechihuahua.mx,spanish,unknown,eldiariodechihuahua.mx,,,,,,missing,https://news.google.com/rss/search?q=site:eldiariodechihuahua.mx&hl=es-419&gl=MX&ceid=MX:es-419
+elnorte.com,spanish,unknown,elnorte.com,,,,,,missing,https://news.google.com/rss/search?q=site:elnorte.com&hl=es-419&gl=MX&ceid=MX:es-419
+Filo News,spanish,unknown,filo.news,,,,,,missing,https://news.google.com/rss/search?q=site:filo.news&hl=es-419&gl=AR&ceid=AR:es-419
+FMDOS,spanish,unknown,fmdos.cl,,,,,,missing,https://news.google.com/rss/search?q=site:fmdos.cl&hl=es-419&gl=CL&ceid=CL:es-419
+Independent Español,spanish,unknown,independentespanol.com,,,,,,missing,https://news.google.com/rss/search?q=site:independentespanol.com&hl=es-419&gl=US&ceid=US:es-419
+infogate.cl,spanish,unknown,infogate.cl,,,,,,missing,https://news.google.com/rss/search?q=site:infogate.cl&hl=es-419&gl=CL&ceid=CL:es-419
+La Hora,spanish,unknown,lahora.cl,,,,,,missing,https://news.google.com/rss/search?q=site:lahora.cl&hl=es-419&gl=CL&ceid=CL:es-419
+pnt.cl,spanish,unknown,pnt.cl,,,,,,missing,https://news.google.com/rss/search?q=site:pnt.cl&hl=es-419&gl=CL&ceid=CL:es-419
+politicargentina.com,spanish,unknown,politicargentina.com,,,,,,missing,https://news.google.com/rss/search?q=site:politicargentina.com&hl=es-419&gl=AR&ceid=AR:es-419
+Proceso Digital,spanish,unknown,procesodigital.hn,,,,,,missing,https://news.google.com/rss/search?q=site:procesodigital.hn&hl=es-419&gl=HN&ceid=HN:es-419
+Radio Imagina,spanish,unknown,radioimagina.cl,,,,,,missing,https://news.google.com/rss/search?q=site:radioimagina.cl&hl=es-419&gl=CL&ceid=CL:es-419
+Revista Paparazzi,spanish,unknown,paparazzi.com.ar,,,,,,missing,https://news.google.com/rss/search?q=site:paparazzi.com.ar&hl=es-419&gl=AR&ceid=AR:es-419
+The Objective | Periodismo ethos,spanish,unknown,theobjective.com,,,,,,missing,https://news.google.com/rss/search?q=site:theobjective.com&hl=es-ES&gl=ES&ceid=ES:es
+El Mundo,spanish,very_high,e00-elmundo.uecdn.es,,,,,,missing,https://e00-elmundo.uecdn.es/elmundo/rss/portada.xml
+La Vanguardia,spanish,very_high,lavanguardia.com,,,,,,missing,https://news.google.com/rss/search?q=site:lavanguardia.com&hl=es&gl=ES&ceid=ES:es
+censor.net,ukrainian,high,censor.net,,,,,,missing,https://news.google.com/rss/search?q=site:censor.net&hl=uk&gl=UA&ceid=UA:uk
+Kyiv Post,ukrainian,mixed,kyivpost.com,,,,,,missing,https://www.kyivpost.com/feed
+babel.ua,ukrainian,unknown,babel.ua,,,,,,missing,https://babel.ua/rss.xml
+espreso.tv,ukrainian,unknown,espreso.tv,,,,,,missing,https://news.google.com/rss/search?q=site:espreso.tv&hl=uk&gl=UA&ceid=UA:uk
+Korrespondent.net,ukrainian,unknown,korrespondent.net,,,,,,missing,https://news.google.com/rss/search?q=site:korrespondent.net&hl=uk&gl=UA&ceid=UA:uk
+liga.net,ukrainian,unknown,liga.net,,,,,,missing,https://www.liga.net/news/rss.xml
+rbc.ua,ukrainian,unknown,rbc.ua,,,,,,missing,https://www.rbc.ua/static/rss/all.ukr.rss.xml
+TSN.ua,ukrainian,unknown,tsn.ua,,,,,,missing,https://tsn.ua/rss/full.rss
+unn.ua,ukrainian,unknown,unn.ua,,,,,,missing,https://news.google.com/rss/search?q=site:unn.ua&hl=uk&gl=UA&ceid=UA:uk
+ZN.UA,ukrainian,unknown,zn.ua,,,,,,missing,https://news.google.com/rss/search?q=site:zn.ua&hl=uk&gl=UA&ceid=UA:uk

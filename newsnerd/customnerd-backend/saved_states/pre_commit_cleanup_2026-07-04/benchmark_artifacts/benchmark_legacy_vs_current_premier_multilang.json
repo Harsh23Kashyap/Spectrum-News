@@ -1,0 +1,124 @@
+{
+  "generated_at_epoch": 1778914689.8597918,
+  "source_languages": [
+    "english",
+    "french",
+    "spanish",
+    "german"
+  ],
+  "factuality": "high_or_very_high",
+  "recency_days": 7,
+  "results": [
+    {
+      "mode": "legacy",
+      "query": "premier league updates",
+      "wall_seconds": 253.986,
+      "total_runtime_seconds": 253.985,
+      "collect_articles_multilanguage": 47.47,
+      "database_retrieval_total": 49.539,
+      "prefilter_articles": 0.0,
+      "translation_total": 65.042,
+      "organize_database_articles": 146.192,
+      "organize_parse": 573.249,
+      "organize_clean": 41.525,
+      "organize_summarize": 214.681,
+      "organize_merge_dedup": 0.164,
+      "generate_final_response": 18.628,
+      "article_collect_cap_per_language": 30,
+      "organize_input_count": 43,
+      "prefilter_stats": {
+        "input_count": 43,
+        "kept_count": 43,
+        "dropped_count": 0,
+        "short_or_ambiguous_query": false,
+        "min_score_threshold": 0,
+        "query_terms": [],
+        "gate_enabled": false,
+        "skipped": true
+      },
+      "retrieved_count": 43,
+      "kept_after_prefilter_count": 43,
+      "dropped_after_prefilter_count": 0,
+      "translated_count": 72,
+      "summarized_count": 43,
+      "saved_translation_seconds_est": 371.177,
+      "saved_translation_calls_est": 1260,
+      "citation_count": 43,
+      "answer_chars": 1564
+    },
+    {
+      "mode": "adaptive",
+      "query": "premier league updates",
+      "wall_seconds": 245.604,
+      "total_runtime_seconds": 245.603,
+      "collect_articles_multilanguage": 63.282,
+      "database_retrieval_total": 64.698,
+      "prefilter_articles": 0.001,
+      "translation_total": 127.028,
+      "organize_database_articles": 121.489,
+      "organize_parse": 432.307,
+      "organize_clean": 32.574,
+      "organize_summarize": 148.62,
+      "organize_merge_dedup": 0.084,
+      "generate_final_response": 14.705,
+      "article_collect_cap_per_language": 20,
+      "organize_input_count": 38,
+      "prefilter_stats": {
+        "input_count": 38,
+        "kept_count": 38,
+        "dropped_count": 0,
+        "short_or_ambiguous_query": true,
+        "min_score_threshold": 1,
+        "query_terms": [
+          "premier",
+          "league"
+        ],
+        "gate_enabled": true
+      },
+      "retrieved_count": 38,
+      "kept_after_prefilter_count": 38,
+      "dropped_after_prefilter_count": 0,
+      "translated_count": 96,
+      "summarized_count": 38,
+      "saved_translation_seconds_est": 745.461,
+      "saved_translation_calls_est": 2300,
+      "citation_count": 38,
+      "answer_chars": 1500
+    }
+  ],
+  "summary": {
+    "legacy": {
+      "runs": 1,
+      "avg_total_runtime_seconds": 253.985,
+      "avg_wall_seconds": 253.986,
+      "avg_translation_total_seconds": 65.042,
+      "avg_organize_database_articles": 146.192,
+      "avg_generate_final_response": 18.628,
+      "avg_retrieved_count": 43,
+      "avg_kept_after_prefilter_count": 43,
+      "avg_translated_count": 72,
+      "avg_saved_translation_seconds_est": 371.177,
+      "avg_citation_count": 43,
+      "avg_answer_chars": 1564
+    },
+    "adaptive": {
+      "runs": 1,
+      "avg_total_runtime_seconds": 245.603,
+      "avg_wall_seconds": 245.604,
+      "avg_translation_total_seconds": 127.028,
+      "avg_organize_database_articles": 121.489,
+      "avg_generate_final_response": 14.705,
+      "avg_retrieved_count": 38,
+      "avg_kept_after_prefilter_count": 38,
+      "avg_translated_count": 96,
+      "avg_saved_translation_seconds_est": 745.461,
+      "avg_citation_count": 38,
+      "avg_answer_chars": 1500
+    },
+    "comparison": {
+      "runtime_speedup_percent": 3.3,
+      "legacy_avg_total_seconds": 253.985,
+      "adaptive_avg_total_seconds": 245.603
+    }
+  }
+}
