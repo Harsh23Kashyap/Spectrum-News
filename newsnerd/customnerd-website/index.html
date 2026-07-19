@@ -6,21 +6,13 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    
+
     <!-- Stylesheets -->
-    <link rel="stylesheet" type="text/css" href="index.css?v=20260608_01">
+    <link rel="stylesheet" type="text/css" href="index.css?v=20260719_51">
     <link href="https://fonts.googleapis.com/css?family=Open+Sans" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
 </head>
 <body>
-    <!-- Navigation Bar -->
-    <div class="toolbar">
-        <a href="index.html"><i class="fas fa-home"></i> Home</a>
-        <a href="config.html"><i class="fas fa-cog"></i> Configuration</a>
-        <a href="about.html"><i class="fas fa-info-circle"></i> About</a>
-        <a href="contact.html"><i class="fas fa-envelope"></i> Contact</a>
-    </div>
-
     <!-- Missing Modules Warning Banner -->
     <div id="missing-modules-warning" class="missing-modules-warning hidden">
         <div class="warning-content">
@@ -39,78 +31,889 @@
 
     <!-- Main Container -->
     <div id="container">
-        <!-- Logo -->
-        <a href="index.html"><img id="site-logo" class="logo"></a>
-        <div style="padding: 24px;"></div>
-        <!-- Tagline -->
-        <h2 id="site-tagline"></h2>
 
-        <!-- Disclaimer -->
-        <p class="disclaimer"></p>
+        <!-- Navigation Bar -->
+        <header class="nn-nav">
+            <a class="nn-brand" href="index.html">
+            </a>
+            <nav class="nn-links">
+                <a href="index.html" class="active">Home</a>
+                <a href="about.html">About</a>
+                <a href="contact.html">Contact</a>
+            </nav>
+        </header>
 
-        <!-- Question Input -->
-        <div class="input-container">
-            <label for="question" class="visually-hidden">Enter your question</label>
-            <input type="text" id="question">
-            <button id="submit">Submit</button>
+        <!--
+          Homepage chrome (hero + input + recent questions + trust line).
+          All wrapped in .nn-home so a single body class can collapse it
+          the moment the user submits a search, leaving only the answer
+          document + a compact sticky search bar at the top.
+        -->
+        <div class="nn-home" id="nn-home">
+        <!-- Hero -->
+        <section class="nn-hero" id="nn-hero">
+            <div class="nn-hero-glass">
+                <h1>NewsNerd</h1>
+                <p class="nn-lede">Search beyond the headlines.</p>
+                <div class="nn-rotator" aria-live="polite">
+                    <span class="nn-rotator-prefix">Comparing perspectives.</span>
+                    <span class="nn-rotator-track">
+                        <span class="nn-rotator-stage">
+                            <span class="nn-rotator-text" id="nn-rotator-text"></span>
+                            <span class="nn-rotator-caret" aria-hidden="true"></span>
+                        </span>
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Search Box -->
+        <section class="nn-search" id="nn-search">
+            <div class="nn-input-wrap">
+                <svg class="nn-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"/>
+                    <line x1="20" y1="20" x2="16.65" y2="16.65"/>
+                </svg>
+                <label for="question" class="visually-hidden">Enter your question</label>
+                <input type="text" id="question" autocomplete="off"
+                       placeholder="Ask anything about today's news…">
+                <button id="submit" type="button" disabled aria-label="Search">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+                         stroke-linejoin="round" aria-hidden="true">
+                        <line x1="5" y1="12" x2="19" y2="12"/>
+                        <polyline points="13 6 19 12 13 18"/>
+                    </svg>
+                    <span>Search</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Recently explored questions (rotates quietly over time, scrolls up) -->
+        <section class="nn-questions" aria-label="Recently explored questions">
+            <p class="nn-questions-eyebrow">Ask anything. Recent questions others have explored:</p>
+            <div class="nn-questions-viewport" id="nn-questions-viewport">
+                <div class="nn-questions-track" id="nn-questions-track">
+                    <ul class="nn-questions-list" id="nn-questions-list" aria-hidden="false">
+                        <li><button class="nn-questions-item" type="button" data-topic="FIFA World Cup finals"><span class="nn-questions-prefix">Q.</span><span class="nn-questions-text">FIFA World Cup finals</span></button></li>
+                        <li><button class="nn-questions-item" type="button" data-topic="Nobel Peace Prize winners"><span class="nn-questions-prefix">Q.</span><span class="nn-questions-text">Nobel Peace Prize winners</span></button></li>
+                        <li><button class="nn-questions-item" type="button" data-topic="Olympic host cities list"><span class="nn-questions-prefix">Q.</span><span class="nn-questions-text">Olympic host cities list</span></button></li>
+                        <li><button class="nn-questions-item" type="button" data-topic="UNESCO World Heritage sites"><span class="nn-questions-prefix">Q.</span><span class="nn-questions-text">UNESCO World Heritage sites</span></button></li>
+                        <li><button class="nn-questions-item" type="button" data-topic="Largest cities by population"><span class="nn-questions-prefix">Q.</span><span class="nn-questions-text">Largest cities by population</span></button></li>
+                        <li><button class="nn-questions-item" type="button" data-topic="Countries with most official languages"><span class="nn-questions-prefix">Q.</span><span class="nn-questions-text">Countries with most official languages</span></button></li>
+                        <li><button class="nn-questions-item" type="button" data-topic="Most popular museums worldwide"><span class="nn-questions-prefix">Q.</span><span class="nn-questions-text">Most popular museums worldwide</span></button></li>
+                        <li><button class="nn-questions-item" type="button" data-topic="Recent major scientific discoveries"><span class="nn-questions-prefix">Q.</span><span class="nn-questions-text">Recent major scientific discoveries</span></button></li>
+                        <li><button class="nn-questions-item" type="button" data-topic="Top universities in the world"><span class="nn-questions-prefix">Q.</span><span class="nn-questions-text">Top universities in the world</span></button></li>
+                        <li><button class="nn-questions-item" type="button" data-topic="Major environmental initiatives"><span class="nn-questions-prefix">Q.</span><span class="nn-questions-text">Major environmental initiatives</span></button></li>
+                        <li><button class="nn-questions-item" type="button" data-topic="World's most spoken languages"><span class="nn-questions-prefix">Q.</span><span class="nn-questions-text">World's most spoken languages</span></button></li>
+                        <li><button class="nn-questions-item" type="button" data-topic="Historic inventions that changed the world"><span class="nn-questions-prefix">Q.</span><span class="nn-questions-text">Historic inventions that changed the world</span></button></li>
+                        <li><button class="nn-questions-item" type="button" data-topic="First humans to walk on the Moon"><span class="nn-questions-prefix">Q.</span><span class="nn-questions-text">First humans to walk on the Moon</span></button></li>
+                        <li><button class="nn-questions-item" type="button" data-topic="Largest living animals today"><span class="nn-questions-prefix">Q.</span><span class="nn-questions-text">Largest living animals today</span></button></li>
+                        <li><button class="nn-questions-item" type="button" data-topic="Popular world festivals and celebrations"><span class="nn-questions-prefix">Q.</span><span class="nn-questions-text">Popular world festivals and celebrations</span></button></li>
+                        <li><button class="nn-questions-item" type="button" data-topic="Tallest buildings in the world"><span class="nn-questions-prefix">Q.</span><span class="nn-questions-text">Tallest buildings in the world</span></button></li>
+                        <li><button class="nn-questions-item" type="button" data-topic="World's busiest airports"><span class="nn-questions-prefix">Q.</span><span class="nn-questions-text">World's busiest airports</span></button></li>
+                        <li><button class="nn-questions-item" type="button" data-topic="Famous classical composers"><span class="nn-questions-prefix">Q.</span><span class="nn-questions-text">Famous classical composers</span></button></li>
+                        <li><button class="nn-questions-item" type="button" data-topic="Recent UNESCO additions"><span class="nn-questions-prefix">Q.</span><span class="nn-questions-text">Recent UNESCO additions</span></button></li>
+                        <li><button class="nn-questions-item" type="button" data-topic="Major art exhibitions this year"><span class="nn-questions-prefix">Q.</span><span class="nn-questions-text">Major art exhibitions this year</span></button></li>
+                        <li><button class="nn-questions-item" type="button" data-topic="Greatest novels of all time"><span class="nn-questions-prefix">Q.</span><span class="nn-questions-text">Greatest novels of all time</span></button></li>
+                        <li><button class="nn-questions-item" type="button" data-topic="Most visited national parks"><span class="nn-questions-prefix">Q.</span><span class="nn-questions-text">Most visited national parks</span></button></li>
+                        <li><button class="nn-questions-item" type="button" data-topic="Biggest technology breakthroughs last decade"><span class="nn-questions-prefix">Q.</span><span class="nn-questions-text">Biggest technology breakthroughs last decade</span></button></li>
+                        <li><button class="nn-questions-item" type="button" data-topic="Most widely read newspapers globally"><span class="nn-questions-prefix">Q.</span><span class="nn-questions-text">Most widely read newspapers globally</span></button></li>
+                        <li><button class="nn-questions-item" type="button" data-topic="World's largest libraries"><span class="nn-questions-prefix">Q.</span><span class="nn-questions-text">World's largest libraries</span></button></li>
+                        <li><button class="nn-questions-item" type="button" data-topic="Major international agreements signed recently"><span class="nn-questions-prefix">Q.</span><span class="nn-questions-text">Major international agreements signed recently</span></button></li>
+                        <li><button class="nn-questions-item" type="button" data-topic="Global population trends"><span class="nn-questions-prefix">Q.</span><span class="nn-questions-text">Global population trends</span></button></li>
+                        <li><button class="nn-questions-item" type="button" data-topic="World's longest rivers"><span class="nn-questions-prefix">Q.</span><span class="nn-questions-text">World's longest rivers</span></button></li>
+                        <li><button class="nn-questions-item" type="button" data-topic="Recent progress in renewable energy"><span class="nn-questions-prefix">Q.</span><span class="nn-questions-text">Recent progress in renewable energy</span></button></li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Quiet trust line (no fabricated counts) -->
+        <p class="nn-stats-line" aria-hidden="false">
+            Reading from the publishers you choose, in the languages you choose
+        </p>
+
         </div>
-        <!-- Recent Questions -->
+        <!-- /.nn-home -->
+
+        <!--
+          Compact sticky search bar: visible only while an answer is showing.
+          Lets users ask follow-up questions without leaving the answer page.
+        -->
+        <header class="nn-compact-bar" id="nn-compact-bar" aria-hidden="true">
+            <div class="nn-compact-bar-inner">
+                <a href="index.html" class="nn-compact-brand" aria-label="NewsNerd home" id="nn-compact-brand">
+                    <span class="nn-compact-brand-mark" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <linearGradient id="nn-cb-grad" x1="0" y1="0" x2="1" y2="1">
+                                    <stop offset="0%" stop-color="#60A5FA"/>
+                                    <stop offset="100%" stop-color="#7C3AED"/>
+                                </linearGradient>
+                            </defs>
+                            <rect x="2" y="2" width="20" height="20" rx="6" fill="url(#nn-cb-grad)"/>
+                            <path d="M7 17V7h2.4l4.2 6.3V7H16v10h-2.4L9.4 10.7V17H7z" fill="#fff"/>
+                        </svg>
+                        <span class="nn-compact-brand-pulse" aria-hidden="true"></span>
+                    </span>
+                    <span class="nn-compact-brand-text">
+                        <span class="nn-compact-brand-name">NewsNerd</span>
+                        <span class="nn-compact-brand-tag" id="nn-compact-brand-tag">live</span>
+                    </span>
+                </a>
+                <div class="nn-compact-input-wrap">
+                    <svg class="nn-compact-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="16" height="16">
+                        <circle cx="11" cy="11" r="7"/>
+                        <line x1="20" y1="20" x2="16.65" y2="16.65"/>
+                    </svg>
+                    <input type="text" id="compact-question" autocomplete="off"
+                           placeholder="Ask a follow-up…" aria-label="Ask a follow-up">
+                    <kbd class="nn-compact-kbd" aria-hidden="true">↵</kbd>
+                    <button id="compact-submit" type="button" disabled aria-label="Run follow-up search">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"
+                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="14" height="14">
+                            <line x1="5" y1="12" x2="19" y2="12"/>
+                            <polyline points="13 6 19 12 13 18"/>
+                        </svg>
+                    </button>
+                </div>
+                <nav class="nn-compact-nav" aria-label="Primary">
+                    <a href="index.html" class="nn-compact-nav-link is-active">Home</a>
+                    <a href="about.html" class="nn-compact-nav-link">About</a>
+                    <a href="contact.html" class="nn-compact-nav-link">Contact</a>
+                </nav>
+                <div class="nn-compact-progress" id="nn-compact-progress" aria-hidden="true"></div>
+            </div>
+        </header>
+
+        <!-- Advanced Filters -->
+        <section class="nn-refine hidden" id="nn-refine" aria-expanded="false" hidden>
+            <button type="button" class="nn-refine-toggle" id="nn-refine-toggle"
+                    aria-controls="nn-refine-body" aria-expanded="false">
+                <span class="nn-refine-toggle-text">Refine Search</span>
+                <span class="nn-refine-toggle-sub">Configure how NewsNerd discovers, evaluates and presents information.</span>
+                <span class="nn-caret" aria-hidden="true">⌄</span>
+            </button>
+            <div class="nn-refine-body" id="nn-refine-body"></div>
+        </section>
+
+        <!-- Searching status panel (no fabricated counts) -->
+        <section class="nn-searching hidden" id="nn-searching" aria-live="polite">
+            <div class="nn-searching-inner">
+                <span class="nn-searching-pulse" aria-hidden="true"></span>
+                <span class="nn-searching-label">Reading today's coverage</span>
+            </div>
+        </section>
+
+        <!-- Recent Questions / Similar Suggestions -->
         <div id="recent-questions" class="hidden"></div>
-        <!-- Similar Suggestions (dynamic) -->
         <div id="similar-suggestions" class="hidden"></div>
 
-        <!-- Answer Output -->
-        <div id="results" class="hidden">
-            <!-- Resize Handle -->
-            <div id="resize-handle" class="resize-handle">
-                <div class="resize-handle-bar"></div>
-                <div class="resize-handle-text">Drag to resize</div>
-            </div>
-            <div class="results-content">
-                <div id="output">
-                    <textarea readonly placeholder="Answer will load here..."></textarea>
-                </div>
-                <div id="references">
-                    <textarea id="references" readonly placeholder="References will appear here..."></textarea>
-                </div>
-            </div>
-        </div>
-        <div id="timing-metrics" class="timing-metrics hidden"></div>
+        <!-- Answer document (single-document reading experience) -->
+        <div id="results" class="nn-doc hidden">
+            <div class="nn-doc-progress" aria-hidden="true"><span class="nn-doc-progress-bar" id="nn-doc-progress-bar"></span></div>
 
-        <div id="google-news-results" class="google-news-results hidden">
-            <div class="google-news-divider"></div>
-            <div class="google-news-shell">
-                <div class="google-news-heading">Google News Synthesis</div>
-                <div class="google-results-content">
-                    <div id="google-output">
-                        <textarea readonly placeholder="Google News synthesis will appear here..."></textarea>
+            <article class="nn-doc-article">
+                <header class="nn-doc-header">
+                    <div class="nn-doc-header-meta">
+                        <h1 class="nn-doc-question" id="nn-doc-question"></h1>
+                        <div class="nn-doc-stats" id="nn-doc-stats"></div>
                     </div>
-                    <div id="google-references">
-                        <textarea readonly placeholder="Google News references will appear here..."></textarea>
+                    <div class="nn-doc-header-actions">
+                        <button type="button" class="nn-doc-refine-btn" id="nn-doc-refine-btn" aria-controls="nn-refine" aria-expanded="false" title="Open advanced filters">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M9 18h6"/></svg>
+                            <span>Refine</span>
+                        </button>
+                        <button type="button" class="nn-doc-export-btn" id="nn-doc-export-btn" aria-haspopup="menu" aria-expanded="false">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M5 21h14"/></svg>
+                            <span>Export</span>
+                            <svg class="nn-doc-caret" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                        </button>
+                        <div class="nn-doc-export-menu hidden" id="nn-doc-export-menu" role="menu">
+                            <button type="button" class="nn-doc-export-item" data-export="pdf" role="menuitem">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                <span>PDF</span>
+                            </button>
+                            <button type="button" class="nn-doc-export-item" data-export="markdown" role="menuitem">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="7 15 7 9 11 12 15 9 15 15"/></svg>
+                                <span>Markdown</span>
+                            </button>
+                            <button type="button" class="nn-doc-export-item" data-export="copy" role="menuitem">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                                <span>Copy</span>
+                            </button>
+                            <div class="nn-doc-export-divider" aria-hidden="true"></div>
+                            <label class="nn-doc-export-toggle">
+                                <span>Developer mode</span>
+                                <input type="checkbox" id="nn-doc-dev-toggle">
+                                <span class="nn-doc-export-switch" aria-hidden="true"></span>
+                            </label>
+                        </div>
+                    </div>
+                </header>
+
+                <div class="nn-doc-hero" id="nn-doc-hero"></div>
+
+                <aside class="nn-doc-toc" id="nn-doc-toc" aria-label="On this page"></aside>
+
+                <div class="nn-doc-body">
+                    <section class="nn-doc-section" id="nn-doc-summary" data-section="summary">
+                        <h2 class="nn-doc-section-title">Summary</h2>
+
+                        <div class="nn-pipeline-shell" id="nn-doc-pipeline-shell">
+                            <div class="nn-pipeline" id="nn-doc-pipeline" role="status" aria-live="polite">
+                                <ol class="nn-pipeline-steps" id="nn-doc-pipeline-steps">
+                                <li class="nn-pipeline-step is-active" data-stage="understand">
+                                    <div class="nn-pipeline-row">
+                                        <span class="nn-pipeline-glyph" aria-hidden="true"></span>
+                                        <span class="nn-pipeline-title">Stage 1 — Understanding your question</span>
+                                        <span class="nn-pipeline-tag" data-tag>Reading</span>
+                                        <div class="nn-pipeline-metrics" data-metrics></div>
+                                    </div>
+                                    <p class="nn-pipeline-detail" data-detail>
+                                        Interpreting the request<span class="nn-pipeline-dots"><span>.</span><span>.</span><span>.</span></span>
+                                    </p>
+                                </li>
+                                <li class="nn-pipeline-step" data-stage="strategy">
+                                    <div class="nn-pipeline-row">
+                                        <span class="nn-pipeline-glyph" aria-hidden="true"></span>
+                                        <span class="nn-pipeline-title">Stage 2 — Building search strategy</span>
+                                        <span class="nn-pipeline-tag" data-tag>Planning</span>
+                                        <div class="nn-pipeline-metrics" data-metrics></div>
+                                    </div>
+                                    <p class="nn-pipeline-detail" data-detail>
+                                        Preparing the search plan<span class="nn-pipeline-dots"><span>.</span><span>.</span><span>.</span></span>
+                                    </p>
+                                </li>
+                                <li class="nn-pipeline-step" data-stage="search">
+                                    <div class="nn-pipeline-row">
+                                        <span class="nn-pipeline-glyph" aria-hidden="true"></span>
+                                        <span class="nn-pipeline-title">Stage 3 — Collecting evidence</span>
+                                        <span class="nn-pipeline-tag" data-tag>Searching</span>
+                                        <div class="nn-pipeline-metrics" data-metrics></div>
+                                    </div>
+                                    <p class="nn-pipeline-detail" data-detail>
+                                        Reaching out to trusted publishers<span class="nn-pipeline-dots"><span>.</span><span>.</span><span>.</span></span>
+                                    </p>
+                                </li>
+                                <li class="nn-pipeline-step" data-stage="compare">
+                                    <div class="nn-pipeline-row">
+                                        <span class="nn-pipeline-glyph" aria-hidden="true"></span>
+                                        <span class="nn-pipeline-title">Stage 4 — Evaluating evidence</span>
+                                        <span class="nn-pipeline-tag" data-tag>Comparing</span>
+                                        <div class="nn-pipeline-metrics" data-metrics></div>
+                                    </div>
+                                    <p class="nn-pipeline-detail" data-detail>
+                                        Cross-checking reporting across sources<span class="nn-pipeline-dots"><span>.</span><span>.</span><span>.</span></span>
+                                    </p>
+                                </li>
+                                <li class="nn-pipeline-step" data-stage="evidence">
+                                    <div class="nn-pipeline-row">
+                                        <span class="nn-pipeline-glyph" aria-hidden="true"></span>
+                                        <span class="nn-pipeline-title">Stage 5 — Evidence extraction</span>
+                                        <span class="nn-pipeline-tag" data-tag>Extracting</span>
+                                        <div class="nn-pipeline-metrics" data-metrics></div>
+                                    </div>
+                                    <p class="nn-pipeline-detail" data-detail>
+                                        Extracting important facts<span class="nn-pipeline-dots"><span>.</span><span>.</span><span>.</span></span>
+                                    </p>
+                                </li>
+                                <li class="nn-pipeline-step" data-stage="write">
+                                    <div class="nn-pipeline-row">
+                                        <span class="nn-pipeline-glyph" aria-hidden="true"></span>
+                                        <span class="nn-pipeline-title">Stage 6 — Writing answer</span>
+                                        <span class="nn-pipeline-tag" data-tag>Writing</span>
+                                        <div class="nn-pipeline-metrics" data-metrics></div>
+                                    </div>
+                                    <p class="nn-pipeline-detail" data-detail>
+                                        Drafting the balanced summary<span class="nn-pipeline-dots"><span>.</span><span>.</span><span>.</span></span>
+                                    </p>
+                                </li>
+                                <li class="nn-pipeline-step" data-stage="cite">
+                                    <div class="nn-pipeline-row">
+                                        <span class="nn-pipeline-glyph" aria-hidden="true"></span>
+                                        <span class="nn-pipeline-title">Stage 7 — References</span>
+                                        <span class="nn-pipeline-tag" data-tag>Citations</span>
+                                        <div class="nn-pipeline-metrics" data-metrics></div>
+                                    </div>
+                                    <p class="nn-pipeline-detail" data-detail>
+                                        Linking supporting articles<span class="nn-pipeline-dots"><span>.</span><span>.</span><span>.</span></span>
+                                    </p>
+                                </li>
+                            </ol>
+                            </div>
+                        </div>
+
+                        <div class="nn-doc-section-body" id="nn-doc-summary-body" hidden></div>
+                    </section>
+
+                    <section class="nn-doc-section nn-doc-section--alt" id="nn-doc-findings" data-section="findings" hidden>
+                        <h2 class="nn-doc-section-title">Key Findings</h2>
+                        <div class="nn-doc-section-body" id="nn-doc-findings-body"></div>
+                    </section>
+
+                    <section class="nn-doc-section" id="nn-doc-timeline" data-section="timeline" hidden>
+                        <h2 class="nn-doc-section-title">Timeline</h2>
+                        <div class="nn-doc-section-body" id="nn-doc-timeline-body"></div>
+                    </section>
+
+                    <section class="nn-doc-section nn-doc-section--alt" id="nn-doc-evidence" data-section="evidence">
+                        <h2 class="nn-doc-section-title">Evidence</h2>
+                        <div class="nn-doc-section-body" id="nn-doc-evidence-body"></div>
+                    </section>
+
+                    <section class="nn-doc-section" id="nn-doc-google" data-section="google" hidden>
+                        <h2 class="nn-doc-section-title">Google News Coverage</h2>
+                        <div class="nn-doc-section-body" id="nn-doc-google-body"></div>
+                    </section>
+                </div>
+
+                <footer class="nn-doc-footer">
+                    <section class="nn-doc-related nn-doc-section" id="nn-doc-related" data-section="related" hidden>
+                        <h2 class="nn-doc-section-title">Related Questions</h2>
+                        <div class="nn-doc-related-list" id="nn-doc-related-list"></div>
+                    </section>
+                    <p class="nn-doc-disclaimer">Everything on this page is for educational purposes only. <strong>Always verify with primary sources.</strong></p>
+                </footer>
+            </article>
+
+            <aside class="nn-doc-sources" id="nn-doc-sources" aria-label="Sources">
+                <div class="nn-doc-sources-head">
+                    <div class="nn-doc-sources-head-row">
+                        <span class="nn-doc-sources-eyebrow">
+                            <span class="nn-doc-sources-pulse" aria-hidden="true"></span>
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+                            <span class="nn-doc-sources-eyebrow-label">Sources</span>
+                        </span>
+                        <span class="nn-doc-sources-count" id="nn-doc-sources-count"></span>
+                    </div>
+                    <p class="nn-doc-sources-sub" id="nn-doc-sources-sub" aria-hidden="true"></p>
+                    <div class="nn-doc-sources-progressbar" aria-hidden="true">
+                        <div class="nn-doc-sources-progressbar-fill" id="nn-doc-sources-progressbar-fill"></div>
                     </div>
                 </div>
-            </div>
-        </div>
+                <ol class="nn-doc-sources-list" id="nn-doc-sources-list" hidden></ol>
+                <!-- Live sources skeleton. Replaced by renderAnswerDocument() when the answer arrives. -->
+                <ol class="nn-sources-progress" id="nn-doc-sources-progress" aria-live="polite">
+                    <li class="nn-source-progress-item is-skeleton" data-source-skeleton>
+                        <span class="nn-source-progress-glyph" aria-hidden="true"></span>
+                        <span class="nn-source-progress-text">
+                            <span class="nn-source-progress-skel"></span>
+                        </span>
+                        <span class="nn-source-progress-meta">
+                            <span class="nn-source-progress-skel nn-source-progress-skel--sm"></span>
+                        </span>
+                    </li>
+                    <li class="nn-source-progress-item is-skeleton" data-source-skeleton>
+                        <span class="nn-source-progress-glyph" aria-hidden="true"></span>
+                        <span class="nn-source-progress-text">
+                            <span class="nn-source-progress-skel"></span>
+                        </span>
+                        <span class="nn-source-progress-meta">
+                            <span class="nn-source-progress-skel nn-source-progress-skel--sm"></span>
+                        </span>
+                    </li>
+                    <li class="nn-source-progress-item is-skeleton" data-source-skeleton>
+                        <span class="nn-source-progress-glyph" aria-hidden="true"></span>
+                        <span class="nn-source-progress-text">
+                            <span class="nn-source-progress-skel"></span>
+                        </span>
+                        <span class="nn-source-progress-meta">
+                            <span class="nn-source-progress-skel nn-source-progress-skel--sm"></span>
+                        </span>
+                    </li>
+                    <li class="nn-source-progress-item is-skeleton" data-source-skeleton>
+                        <span class="nn-source-progress-glyph" aria-hidden="true"></span>
+                        <span class="nn-source-progress-text">
+                            <span class="nn-source-progress-skel"></span>
+                        </span>
+                        <span class="nn-source-progress-meta">
+                            <span class="nn-source-progress-skel nn-source-progress-skel--sm"></span>
+                        </span>
+                    </li>
+                    <li class="nn-source-progress-item is-skeleton" data-source-skeleton>
+                        <span class="nn-source-progress-glyph" aria-hidden="true"></span>
+                        <span class="nn-source-progress-text">
+                            <span class="nn-source-progress-skel"></span>
+                        </span>
+                        <span class="nn-source-progress-meta">
+                            <span class="nn-source-progress-skel nn-source-progress-skel--sm"></span>
+                        </span>
+                    </li>
+                </ol>
+            </aside>
 
-        <!-- PDF Download Button -->
-        <div class="button-container">
-            <button id="generate-pdf-button" class="hidden">
-                <i class="fas fa-download"></i> Download Answer as PDF
-            </button>
+            <div id="output" hidden><textarea readonly placeholder="Answer will load here..."></textarea></div>
+            <div id="references" hidden><textarea id="references-text" readonly placeholder="References will appear here..."></textarea></div>
+            <div id="google-output" hidden><textarea readonly placeholder="Google News synthesis will appear here..."></textarea></div>
+            <div id="google-references" hidden><textarea readonly placeholder="Google News references will appear here..."></textarea></div>
+            <div id="google-news-results" hidden></div>
+            <button id="generate-pdf-button" hidden></button>
+            <div id="similarQuestions" hidden></div>
+            <div id="timing-metrics" class="timing-metrics hidden"></div>
         </div>
-
-        <!-- Similar Questions Section -->
-        <div class="similar-questions" id="similarQuestions"></div>
     </div>
+
     <!-- Load Config & Dynamic Script -->
     <script src="env.js?v=20260612_01"></script>
-    <script src="user_env.js?v=20260612_01"></script>
+    <script src="user_env.js?v=20260718_11"></script>
     <script src="user_based.js?v=20260612_01"></script>
-    <script src="user_flow.js?v=20260612_03"></script>
+    <script src="user_flow.js?v=20260719_34"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
     <!-- Main App Logic -->
-    <script src="index.js?v=20260704_01"></script>
-   
+    <script src="index.js?v=20260719_43"></script>
+<script src="pipeline.js?v=20260719_10"></script>
+
+    <!-- Shell behaviour: submit button, chip clicks, refine toggle, results pill -->
+    <script>
+    (function() {
+      const questionInput = document.getElementById('question');
+      const submitBtn = document.getElementById('submit');
+      const refineSection = document.getElementById('nn-refine');
+      const refineToggle = document.getElementById('nn-refine-toggle');
+
+      function syncSubmitState() {
+        if (!submitBtn) return;
+        const hasText = (questionInput && questionInput.value.trim().length > 0);
+        submitBtn.disabled = !hasText;
+      }
+      if (questionInput) {
+        questionInput.addEventListener('input', syncSubmitState);
+        questionInput.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter' && questionInput.value.trim().length > 0) {
+            e.preventDefault();
+            if (submitBtn) submitBtn.click();
+          }
+        });
+        // Initial state in case of autofill
+        setTimeout(syncSubmitState, 0);
+      }
+
+      // Clickable question fills the search input + stops the rotator.
+      function lockRotatorTo(text) {
+        document.dispatchEvent(new CustomEvent('nn-rotator-lock', { detail: { text: text } }));
+      }
+      function bindChipContainer(container) {
+        if (!container) return;
+        container.addEventListener('click', function(e) {
+          const btn = e.target.closest('[data-topic]');
+          if (!btn) return;
+          const topic = btn.getAttribute('data-topic') || btn.textContent.trim();
+          if (questionInput && topic) {
+            lockRotatorTo(topic);
+            questionInput.value = topic;
+            syncSubmitState();
+            questionInput.focus();
+          }
+        });
+      }
+      bindChipContainer(document.getElementById('nn-questions-list'));
+
+      // Rotate the search placeholder every ~4.5s with chill prompts.
+      // Pauses when the input has focus or non-empty, restarts on blur/empty.
+      const placeholderPool = [
+        'Ask anything about today’s news…',
+        'FIFA World Cup Final',
+        'Apple stock price',
+        'OpenAI recent news',
+        'NASA latest mission',
+        'Bitcoin price today',
+        'Premier League standings',
+        'Upcoming SpaceX launch',
+        'Weather in Tokyo',
+      ];
+      let placeholderIdx = 0;
+      let placeholderTimer = null;
+      const placeholderWrap = questionInput ? questionInput.closest('.nn-input-wrap') : null;
+      function startPlaceholderRotation() {
+        stopPlaceholderRotation();
+        if (!questionInput) return;
+        placeholderTimer = setInterval(function() {
+          if (document.activeElement === questionInput) return;
+          if ((questionInput.value || '').trim().length > 0) return;
+          placeholderIdx = (placeholderIdx + 1) % placeholderPool.length;
+          questionInput.setAttribute('placeholder', placeholderPool[placeholderIdx]);
+          // Restart the fade-up animation each cycle by toggling the class.
+          if (placeholderWrap) {
+            placeholderWrap.classList.remove('is-rotating');
+            // Force reflow so the animation re-plays even on rapid intervals.
+            void placeholderWrap.offsetWidth;
+            placeholderWrap.classList.add('is-rotating');
+            setTimeout(function() {
+              placeholderWrap.classList.remove('is-rotating');
+            }, 380);
+          }
+        }, 4500);
+      }
+      function stopPlaceholderRotation() {
+        if (placeholderTimer) { clearInterval(placeholderTimer); placeholderTimer = null; }
+        if (placeholderWrap) placeholderWrap.classList.remove('is-rotating');
+      }
+      if (questionInput) {
+        questionInput.addEventListener('focus', stopPlaceholderRotation);
+        questionInput.addEventListener('input', function() {
+          if ((questionInput.value || '').trim().length > 0) stopPlaceholderRotation();
+          else startPlaceholderRotation();
+        });
+        questionInput.addEventListener('blur', function() {
+          if ((questionInput.value || '').trim().length === 0) startPlaceholderRotation();
+        });
+        startPlaceholderRotation();
+      }
+
+      // The question list now uses a CSS-only marquee for a calm, never-ending
+      // circular scroll. See setupQuestionsCircularScroll() in index.js, which
+      // clones the list into the .nn-questions-track and lets the @keyframes
+      // animation do the work (paused on hover, reduced-motion-aware).
+
+      // Refine Search toggle — re-opens the strategy modal.
+      function setRefineExpanded(expanded) {
+        if (!refineSection) return;
+        refineSection.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        if (refineToggle) refineToggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        // Toggle a body-level class so the backdrop can live in the body
+        // stacking context — below the modal panel but above page content.
+        document.body.classList.toggle('nn-refine-open', !!expanded);
+      }
+      function showRefineSection() {
+        if (!refineSection) return;
+        refineSection.classList.remove('hidden');
+        refineSection.removeAttribute('hidden');
+      }
+      function hideRefineSection() {
+        if (!refineSection) return;
+        refineSection.classList.add('hidden');
+        refineSection.setAttribute('hidden', '');
+      }
+      function openStrategyWithCurrentQuestion() {
+        const q = (questionInput && questionInput.value || '').trim();
+        if (!q) {
+          if (questionInput) questionInput.focus();
+          return;
+        }
+        if (typeof window.displaySearchStrategy === 'function') {
+          showRefineSection();
+          window.displaySearchStrategy(q);
+          // Now expand it as the centered modal. We go through the
+          // tracked window.setRefineExpanded so the backdrop click handler
+          // knows to ignore the click that just opened the modal.
+          if (typeof window.setRefineExpanded === 'function') {
+            window.setRefineExpanded(true);
+          } else {
+            setRefineExpanded(true);
+          }
+          setTimeout(function() {
+            const container = document.getElementById('search-strategy-container');
+            if (container) container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 60);
+        }
+      }
+      if (refineToggle) {
+        refineToggle.addEventListener('click', openStrategyWithCurrentQuestion);
+      }
+
+      // Reveal the Refine Search toggle when #search-strategy-container is mounted (after Search).
+      const strategyContainer = document.getElementById('search-strategy-container');
+      function syncRefineFromStrategy() {
+        if (strategyContainer && document.body.contains(strategyContainer)) {
+          showRefineSection();
+        }
+      }
+      // MutationObserver so the toggle appears whenever the strategy modal mounts.
+      const bodyObs = new MutationObserver(function() { syncRefineFromStrategy(); });
+      bodyObs.observe(document.body, { childList: true, subtree: true });
+      syncRefineFromStrategy();
+
+      // Expose helpers for index.js to manage the strategy modal.
+      window.nnRefine = {
+        open: function() {
+          showRefineSection();
+          openStrategyWithCurrentQuestion();
+        },
+        close: function() { setRefineExpanded(false); },
+        toggle: function() {
+          if (refineSection.getAttribute('aria-expanded') === 'true') {
+            setRefineExpanded(false);
+          } else {
+            openStrategyWithCurrentQuestion();
+          }
+        },
+        section: function() { return refineSection; },
+        body: function() { return document.getElementById('nn-refine-body'); },
+      };
+
+      // Backdrop click closes the modal. The ::before backdrop is on body,
+      // so a click on it (not on the modal panel) closes the refine section.
+      // We track the most recent programmatic open so the very next click
+      // event (which often *is* the click that opened the modal) does not
+      // immediately close it.
+      let lastOpenedAt = 0;
+      const _setRefineExpandedTracked = function(expanded) {
+        if (expanded) lastOpenedAt = Date.now();
+        setRefineExpanded(expanded);
+      };
+      window.setRefineExpanded = _setRefineExpandedTracked;
+      // Backdrop click intentionally does NOT close the modal — once the
+      // user is refining they should commit via Run Search (or Escape).
+      // The dim backdrop itself blocks pointer events so the user can't
+      // accidentally click anything behind it.
+      // Escape key closes the modal.
+      document.addEventListener('keydown', function(ev) {
+        if (ev.key !== 'Escape') return;
+        if (!document.body.classList.contains('is-search-mode')) return;
+        if (!refineSection || refineSection.getAttribute('aria-expanded') !== 'true') return;
+        setRefineExpanded(false);
+      });
+
+      // Append a "Refine Search" pill below the results when they become visible.
+      const resultsEl = document.getElementById('results');
+      let pillInjected = false;
+      function injectRefinePill() {
+        if (pillInjected) return;
+        if (!resultsEl || resultsEl.classList.contains('hidden')) return;
+        pillInjected = true;
+        const wrap = document.createElement('div');
+        wrap.className = 'nn-refine-pill-wrap';
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = 'nn-refine-pill';
+        pill.innerHTML =
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>' +
+          '<span>Refine Search</span>';
+        pill.addEventListener('click', function() {
+          if (window.nnRefine) window.nnRefine.open();
+          const refineBody = document.getElementById('nn-refine-body');
+          if (refineBody) {
+            // If the body is empty (e.g. user clicked Search from the empty refine state),
+            // index.js will populate it the next time displaySearchStrategy() runs.
+            // Scroll to it so users see the filters.
+            const refineSection = document.getElementById('nn-refine');
+            if (refineSection) refineSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        });
+        wrap.appendChild(pill);
+        // Insert after the results block (and after timing / google-news if present).
+        const google = document.getElementById('google-news-results');
+        const after = google && !google.classList.contains('hidden') ? google : resultsEl;
+        after.parentNode.insertBefore(wrap, after.nextSibling);
+      }
+      if (resultsEl) {
+        const obs = new MutationObserver(injectRefinePill);
+        obs.observe(resultsEl, { attributes: true, attributeFilter: ['class', 'style'] });
+        injectRefinePill();
+      }
+
+      // Hero rotator: cycles a large pool of taglines with a per-letter stagger
+      // and a smooth crossfade. Lock onto a chip click to keep a chosen phrase.
+      (function() {
+        var stage = document.querySelector('.nn-rotator-stage');
+        var target = document.getElementById('nn-rotator-text');
+        if (!stage || !target) return;
+
+        // Large, varied pool — keeps the page feeling alive without obvious repeats.
+        var taglines = [
+          'Tracking the global news.',
+          'Reading different outlets.',
+          'Following the science.',
+          'Mapping every angle.',
+          'Verifying the facts.',
+          'Counting the votes.',
+          'Reading the room.',
+          'Cross-checking claims.',
+          'Surfacing the sources.',
+          'Sifting the noise.',
+          'Weighing the words.',
+          'Picking up the thread.',
+          'Following the story.',
+          'Comparing perspectives.',
+          'Sorting fact from take.',
+          'Noting what changed.',
+          'Putting it side by side.',
+          'Catching the trend.',
+          'Reading between lines.',
+          'Catching the details.',
+          'Gathering the receipts.',
+          'Tracing the ripple.',
+          'Holding it up to light.',
+          'Naming what is new.',
+          'Glancing at every desk.'
+        ];
+
+        var q = document.getElementById('question');
+        var locked = false;
+
+        // Build a single tagline as a stack of <span> letters so we can stagger
+        // them individually. We replace the existing rotator text with this.
+        function buildWordSpan(text) {
+          var span = document.createElement('span');
+          span.className = 'nn-rotator-word is-entering is-stagger';
+          // Use non-breaking space at start/end so leading/trailing spaces in
+          // the tagline render predictably.
+          for (var i = 0; i < text.length; i++) {
+            var ch = text.charAt(i);
+            var letter = document.createElement('span');
+            letter.textContent = (ch === ' ') ? '\u00a0' : ch;
+            letter.style.setProperty('--i', String(i));
+            span.appendChild(letter);
+          }
+          return span;
+        }
+
+        function setInitialText(text) {
+          target.classList.remove('is-out');
+          target.textContent = text;
+        }
+
+        document.addEventListener('nn-rotator-lock', function(e) {
+          if (e && e.detail && typeof e.detail.text === 'string') {
+            locked = true;
+            // Replace whole stage contents with a flat text node of the locked phrase.
+            stage.innerHTML = '';
+            var lockSpan = document.createElement('span');
+            lockSpan.className = 'nn-rotator-word';
+            lockSpan.textContent = e.detail.text;
+            stage.appendChild(lockSpan);
+            // Keep caret on the right.
+            var caret = document.createElement('span');
+            caret.className = 'nn-rotator-caret';
+            caret.setAttribute('aria-hidden', 'true');
+            stage.appendChild(caret);
+          }
+        });
+
+        if (q) {
+          q.addEventListener('input', function() { locked = true; }, { once: true });
+          q.addEventListener('focus', function() { locked = true; }, { once: true });
+        }
+
+        var idx = 0;
+        var VISIBLE_MS = 2400;
+        var FADE_MS = 380;
+        var STAGGER_MS_PER_LETTER = 22;
+
+        setInitialText(taglines[idx]);
+
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          // No animation. Just keep the first tagline.
+          return;
+        }
+
+        function scheduleNext(delay) {
+          setTimeout(swap, delay);
+        }
+
+        function swap() {
+          if (locked) return;
+
+          var currentText = target.textContent || '';
+          idx = (idx + 1) % taglines.length;
+          var nextText = taglines[idx];
+
+          // 1. Mark current letters as leaving (slide up + fade + blur).
+          var currentLetters = target.querySelectorAll('span');
+          if (currentLetters.length) {
+            for (var i = 0; i < currentLetters.length; i++) {
+              currentLetters[i].parentElement.classList.add('is-leaving');
+            }
+          }
+
+          // 2. Build the next word, append to the stage as a sibling overlay.
+          var nextSpan = buildWordSpan(nextText);
+          stage.appendChild(nextSpan);
+
+          // 3. Force a paint so the entering class takes effect, then drop it
+          //    so the transition runs.
+          requestAnimationFrame(function() {
+            requestAnimationFrame(function() {
+              nextSpan.classList.remove('is-entering');
+
+              // 4. Once the entering transition has settled, remove the leaving
+              //    word and recycle it.
+              var totalStagger = nextText.length * STAGGER_MS_PER_LETTER + FADE_MS;
+              setTimeout(function() {
+                if (locked) return;
+                if (target && target.parentNode) target.parentNode.removeChild(target);
+                target = nextSpan;
+                // Schedule the next swap after the visible window.
+                scheduleNext(VISIBLE_MS);
+              }, totalStagger);
+            });
+          });
+        }
+
+        // Kick off the first swap after the initial visible window.
+        scheduleNext(VISIBLE_MS);
+      })();
+
+      // Animated counters for the floating stats. Honours prefers-reduced-motion.
+      (function() {
+        var nums = document.querySelectorAll('.nn-stat-num');
+        if (!nums.length) return;
+        var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        function formatValue(n, suffix) {
+          // Match the data-target rounding: 12 -> 12, 650 -> 650.
+          return Math.round(n) + (suffix || '');
+        }
+        function animate(el) {
+          var target = parseInt(el.getAttribute('data-target') || '0', 10) || 0;
+          var suffix = el.getAttribute('data-suffix') || '';
+          if (reduced) {
+            el.textContent = formatValue(target, suffix);
+            return;
+          }
+          var duration = 1100;
+          var start = performance.now();
+          function frame(now) {
+            var t = Math.min(1, (now - start) / duration);
+            var eased = 1 - Math.pow(1 - t, 3); // easeOutCubic
+            el.textContent = formatValue(target * eased, suffix);
+            if (t < 1) requestAnimationFrame(frame);
+            else el.textContent = formatValue(target, suffix);
+          }
+          requestAnimationFrame(frame);
+        }
+
+        if ('IntersectionObserver' in window) {
+          var seen = new WeakSet();
+          var obs = new IntersectionObserver(function(entries) {
+            entries.forEach(function(entry) {
+              if (entry.isIntersecting && !seen.has(entry.target)) {
+                seen.add(entry.target);
+                animate(entry.target);
+                obs.unobserve(entry.target);
+              }
+            });
+          }, { threshold: 0.4 });
+          nums.forEach(function(el) { obs.observe(el); });
+        } else {
+          nums.forEach(animate);
+        }
+      })();
+
+      // One-shot CTA pulse when the search begins.
+      window.nnPulseSubmit = function() {
+        if (submitBtn) {
+          submitBtn.classList.remove('pulse-once');
+          // Force reflow so the animation restarts even if the class was just removed.
+          void submitBtn.offsetWidth;
+          submitBtn.classList.add('pulse-once');
+        }
+      };
+
+      // Show / hide the "Searching across..." stats panel while a query runs.
+      window.nnShowSearching = function(show) {
+        const el = document.getElementById('nn-searching');
+        if (!el) return;
+        if (show) el.classList.remove('hidden');
+        else el.classList.add('hidden');
+      };
+    })();
+    </script>
 </body>
 </html>
