@@ -1,3 +1,10 @@
+# Load env vars before helper_functions / openai_executions are imported —
+# those modules capture os.getenv('OPENAI_API_KEY') at import time, and
+# override=True forces the on-disk value to win over any stale shell export.
+import os
+from env_loader import load_app_env
+load_app_env(override=True)
+
 from helper_functions import *
 from fastapi import FastAPI, BackgroundTasks, HTTPException, UploadFile, Query, Form, File
 from fastapi.responses import StreamingResponse, Response
@@ -19,15 +26,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List, Dict, Any, Optional
 
-from helper_functions import * 
+from helper_functions import *
 import heapq
 import json
-import json5  
+import json5
 
 import logging
-import os
 import shutil
-from env_loader import load_app_env, get_active_env_file
+from env_loader import get_active_env_file
 
 #Sim search
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -100,16 +106,14 @@ def safe_import_module(module_name, import_statement=None, description=None):
         logging.error(f"   Application will continue, but functionality may be limited.")
         return False
 
-# Safely import user modules
 safe_import_module("user_list_search", "from user_list_search import *", "ID-specific search functionality")
 safe_import_module("user_search_apis", "from user_search_apis import *", "Normal search API functionality")
 
 def check_missing_api_keys():
-    """
-    Check for missing API keys and add them to the warnings system.
-    """
+    """Check for missing API keys and add them to the warnings system."""
     import os
-    load_app_env(override=False)
+    # override=True forces variables.env to win over stale shell exports.
+    load_app_env(override=True)
     active_env_label = os.path.basename(get_active_env_file())
     
     # Get current LLM preference
@@ -1209,7 +1213,7 @@ async def event_generator(session_id: str):
             except asyncio.TimeoutError:
                 status = session_status.get(session_id)
                 if status == "running":
-                    yield {"event": "message", "data": json.dumps({"update": "Still processing..."})}
+                    yield {"event": "message", "data": json.dumps({"update": "Synthesizing a balanced answer..."})}
                     continue
 
                 cached_final = session_final_payloads.get(session_id)
@@ -1400,6 +1404,9 @@ async def source_match_count(
 
     total_count = 0
     breakdown = {}
+    publishers_by_language = {}
+    publishers_all = []
+    seen_publisher_keys = set()
     for language in normalized_languages:
         try:
             profiles = source_profiles_func(
@@ -1412,6 +1419,22 @@ async def source_match_count(
             profiles = []
         breakdown[language] = len(profiles)
         total_count += len(profiles)
+        lang_publishers = []
+        for profile in profiles:
+            name = str((profile or {}).get("name") or "").strip()
+            if not name:
+                continue
+            factuality_tier = str((profile or {}).get("factuality") or "").strip().lower() or None
+            lang_publishers.append({"name": name, "factuality": factuality_tier})
+            dedupe_key = (language or "").strip().lower() + "|" + name.strip().lower()
+            if dedupe_key not in seen_publisher_keys:
+                seen_publisher_keys.add(dedupe_key)
+                publishers_all.append({
+                    "name": name,
+                    "language": language,
+                    "factuality": factuality_tier,
+                })
+        publishers_by_language[language] = lang_publishers
 
     return JSONResponse(
         {
@@ -1421,6 +1444,8 @@ async def source_match_count(
             "factuality": factuality_value,
             "readership_min_daily": readership_min_daily_value,
             "readership_max_daily": readership_max_daily_value,
+            "publishers_by_language": publishers_by_language,
+            "publishers": publishers_all,
         }
     )
 
@@ -1462,7 +1487,7 @@ def safe_process_detailed_combined_logic(input_text, search_db, search_id, id_li
         return fallback_result
 
 def process_detailed_combined_logic(input_text, search_db, search_id, id_list, search_doc, source_languages, factuality, presentation_language, recency_days_min, recency_days_max, readership_min_daily, readership_max_daily, file_metadata_list: List[dict], unique_id):
-    dispatch_update(unique_id, "Creating a procedure...")
+    dispatch_update(unique_id, "Generating search strategy...")
     id_set = set()
     start_time = time.perf_counter()
     normalized_source_languages = normalize_source_languages(source_languages)
@@ -1569,7 +1594,7 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
     if search_db:
         query_generation_start = time.perf_counter()
         print("Searching Article Database...")
-        dispatch_update(unique_id, "Generating Search Queries...")
+        dispatch_update(unique_id, "Searching trusted publishers...")
         _, _, query_list = query_generation(input_text)
         print("Generated Article Database queries:", query_list)
         # Refine queries using the refine_prompts function (only if enabled)
@@ -1614,7 +1639,7 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
         selected_sources_label = ", ".join(normalized_source_languages)
         dispatch_update(
             unique_id,
-            f"{query_count} adaptive search queries generated. Collecting up to {collect_per_language} articles per selected source language ({selected_sources_label}) with recency window {recency_window_label}..."
+            "Searching trusted publishers..."
         )
         try:
             collect_articles_func = globals().get('collect_articles')
@@ -1791,7 +1816,7 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
                 # If structure is different, skip filtering
                 pass
         print(f"Collected {len(db_articles)} articles from Database.")
-        dispatch_update(unique_id, f"Collected {len(db_articles)} articles...")
+        dispatch_update(unique_id, "Evaluating source credibility...")
 
     end_api = time.perf_counter()
     timing_metrics["stages_seconds"]["database_retrieval_total"] = round(max(0.0, end_api - start_api), 3)
@@ -1835,9 +1860,9 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
         )
 
         progress_messages = [
-            "Looking at each article in detail to assess relevance...",
-            "Analyzing article content and extracting key insights...",
-            "Categorizing articles and seeing the details..."
+            "Evaluating source credibility...",
+            "Comparing reporting across sources...",
+            "Extracting key evidence..."
         ]
 
         progress_index = 0
@@ -1884,7 +1909,7 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
         timing_metrics["pipeline_counts"]["summarized_count"] = int(
             (organize_diagnostics or {}).get("processed_count", len(db_articles or []))
         )
-        dispatch_update(unique_id, "Looking into the articles in depth...")
+        dispatch_update(unique_id, "Extracting key evidence...")
         print("Database Articles Processed:", db_articles)
 
 
@@ -1898,10 +1923,10 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
 
     # Step 3.5: Process Reference Articles
     reference_snippets_start = time.perf_counter()
-    dispatch_update(unique_id, "Preparing reference snippets from source links...")
+    dispatch_update(unique_id, "Comparing reporting across sources...")
     db_articles = process_articles_by_url(db_articles)
     _record_stage("prepare_reference_snippets", reference_snippets_start)
-    dispatch_update(unique_id, "Reference snippets prepared.")
+    dispatch_update(unique_id, "Synthesizing a balanced answer...")
     
 
     has_non_english_source = any(
@@ -1962,15 +1987,15 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
     relevant_items.extend(id_articles)
 
     if len(relevant_items)>0:
-        dispatch_update(unique_id, f"Classified {len(relevant_items)} relevant articles.")
+        dispatch_update(unique_id, "Synthesizing a balanced answer...")
     else:
-        dispatch_update(unique_id, f"Classified relevant articles. ")
+        dispatch_update(unique_id, "Synthesizing a balanced answer...")
 
     if not relevant_items and db_articles:
         fallback_count = len(db_articles)
         dispatch_update(
             unique_id,
-            "No strong relevance match found. Using top retrieved source articles for synthesis..."
+            "Synthesizing a balanced answer..."
         )
         ranked_candidates = []
         try:
@@ -2059,7 +2084,7 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
 
     # Write all relevant items to a file for debugging/inspection
     print(f"Synthesizing final response for {len(all_relevant_items)} articles...")
-    dispatch_update(unique_id, f"Synthesizing final response...")
+    dispatch_update(unique_id, "Preparing citations...")
     trim_start = time.perf_counter()
     all_relevant_items = trim_relevant_articles_by_token_limit(all_relevant_items, input_text)
     _record_stage("trim_relevant_articles", trim_start)
