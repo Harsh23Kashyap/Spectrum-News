@@ -1,0 +1,51 @@
+slug,url,outlet,bias_average,bias_sources,factuality_average,factuality_sources,ownership,total_fields_filled,partial,nav_seconds,parse_seconds,total_seconds,http_status,parse_notes
+the-washington-post,https://ground.news/interest/the-washington-post,The Washington Post,Lean Left,3,,0,,3,False,1.401,0.154,1.555,200,factuality_card_present_but_empty; ownership_card_present_but_empty
+cnn,https://ground.news/interest/cnn,CNN,Lean Left,3,,0,,3,False,1.581,0.056,1.637,200,factuality_card_present_but_empty; ownership_card_present_but_empty
+fox-news,https://ground.news/interest/fox-news,Fox News,,0,,0,,1,False,1.403,0.138,1.541,200,bias_block_present_but_empty; factuality_card_present_but_empty; ownership_card_present_but_empty
+bbc-news,https://ground.news/interest/bbc-news,BBC News,,0,,0,,1,False,1.636,0.162,1.798,200,bias_block_present_but_empty; factuality_card_present_but_empty; ownership_card_present_but_empty
+al-jazeera,https://ground.news/interest/al-jazeera,,,0,,0,,0,True,1.333,0.024,1.357,200,h1_missing_or_empty; bias_block_missing; factuality_card_missing; ownership_card_missing
+reuters,https://ground.news/interest/reuters,,,0,,0,,0,True,1.631,0.014,1.645,200,h1_missing_or_empty; bias_block_missing; factuality_card_missing; ownership_card_missing
+associated-press-news,https://ground.news/interest/associated-press-news,Associated Press News,Lean Left,3,,0,,3,False,1.025,0.069,1.094,200,factuality_card_present_but_empty; ownership_card_present_but_empty
+the-guardian,https://ground.news/interest/the-guardian,,,0,,0,,0,True,3.209,0.068,3.277,200,h1_missing_or_empty; bias_block_missing; factuality_card_missing; ownership_card_missing
+nbc-news,https://ground.news/interest/nbc-news,NBC News,Lean Left,3,,0,,3,False,1.44,0.197,1.637,200,factuality_card_present_but_empty; ownership_card_present_but_empty
+the-new-york-times,https://ground.news/interest/the-new-york-times,,,0,,0,,0,True,1.113,0.016,1.129,200,h1_missing_or_empty; bias_block_missing; factuality_card_missing; ownership_card_missing
+the-hindu,https://ground.news/interest/the-hindu,The Hindu,Lean Left,2,,0,,3,False,1.076,0.081,1.157,200,factuality_card_present_but_empty; ownership_card_present_but_empty
+usa-today,https://ground.news/interest/usa-today,USA Today,Lean Left,3,,0,,3,False,2.323,0.165,2.488,200,factuality_card_present_but_empty; ownership_card_present_but_empty
+the-times-of-india,https://ground.news/interest/the-times-of-india,,,0,,0,,0,True,1.033,0.018,1.051,200,h1_missing_or_empty; bias_block_missing; factuality_card_missing; ownership_card_missing
+abc-news,https://ground.news/interest/abc-news,,,0,,0,,0,True,1.44,0.012,1.452,200,h1_missing_or_empty; bias_block_missing; factuality_card_missing; ownership_card_missing
+bloomberg,https://ground.news/interest/bloomberg,Bloomberg,Lean Left,3,,0,,3,False,1.056,0.163,1.219,200,factuality_card_present_but_empty; ownership_card_present_but_empty
+fifa-world-cup,https://ground.news/interest/fifa-world-cup,,,0,,0,,0,True,1.101,0.018,1.119,200,h1_missing_or_empty; bias_block_missing; factuality_card_missing; ownership_card_missing
+world-war,https://ground.news/interest/world-war,,,0,,0,,0,True,1.516,0.012,1.528,200,h1_missing_or_empty; bias_block_missing; factuality_card_missing; ownership_card_missing
+climate-change,https://ground.news/interest/climate-change,News about Climate Change,,0,,0,,1,False,1.297,0.015,1.312,200,bias_block_missing; factuality_card_missing; ownership_card_missing
+ukraine,https://ground.news/interest/ukraine,News about Ukraine,,0,,0,,1,False,1.227,0.015,1.242,200,bias_block_missing; factuality_card_missing; ownership_card_missing
+ai,https://ground.news/interest/ai,News about Artificial Intelligence,,0,,0,,1,False,1.735,0.016,1.751,200,bias_block_missing; factuality_card_missing; ownership_card_missing
+covid,https://ground.news/interest/covid,News about Coronavirus,,0,,0,,1,False,1.184,0.076,1.26,200,bias_block_missing; factuality_card_missing; ownership_card_missing
+nato,https://ground.news/interest/nato,NATO,,0,,0,,1,False,1.127,0.145,1.272,200,bias_block_present_but_empty; factuality_card_present_but_empty; ownership_card_present_but_empty
+putin,https://ground.news/interest/putin,,,0,,0,,0,True,1.131,0.012,1.143,200,h1_missing_or_empty; bias_block_missing; factuality_card_missing; ownership_card_missing
+ai_8e72ad,https://ground.news/interest/ai_8e72ad,,,0,,0,,0,True,1.624,0.012,1.636,200,h1_missing_or_empty; bias_block_missing; factuality_card_missing; ownership_card_missing
+elon-musk,https://ground.news/interest/elon-musk,News about Elon Musk,,0,,0,,1,False,1.185,0.059,1.244,200,bias_block_missing; factuality_card_missing; ownership_card_missing
+trump,https://ground.news/interest/trump,,,0,,0,,0,True,2.555,0.028,2.583,200,h1_missing_or_empty; bias_block_missing; factuality_card_missing; ownership_card_missing
+taylor-swift,https://ground.news/interest/taylor-swift,News about Taylor Swift,,0,,0,,1,False,1.401,0.122,1.523,200,bias_block_missing; factuality_card_missing; ownership_card_missing
+bitcoin,https://ground.news/interest/bitcoin,News about Bitcoin,,0,,0,,1,False,1.199,0.017,1.216,200,bias_block_missing; factuality_card_missing; ownership_card_missing
+olympics,https://ground.news/interest/olympics,News about Olympics,,0,,0,,1,False,1.698,0.067,1.765,200,bias_block_missing; factuality_card_missing; ownership_card_missing
+moody,https://ground.news/interest/moody,,,0,,0,,0,True,1.018,0.012,1.03,200,h1_missing_or_empty; bias_block_missing; factuality_card_missing; ownership_card_missing
+tesla,https://ground.news/interest/tesla,News about Tesla,,0,,0,,1,False,1.309,0.076,1.385,200,bias_block_missing; factuality_card_missing; ownership_card_missing
+putin_8d99d5,https://ground.news/interest/putin_8d99d5,,,0,,0,,0,True,1.155,0.014,1.169,200,h1_missing_or_empty; bias_block_missing; factuality_card_missing; ownership_card_missing
+zelenskyy,https://ground.news/interest/zelenskyy,,,0,,0,,0,True,1.704,0.013,1.717,200,h1_missing_or_empty; bias_block_missing; factuality_card_missing; ownership_card_missing
+xi-jinping,https://ground.news/interest/xi-jinping,News about Xi Jinping,,0,,0,,1,False,1.211,0.059,1.27,200,bias_block_missing; factuality_card_missing; ownership_card_missing
+biden,https://ground.news/interest/biden,,,0,,0,,0,True,1.461,0.013,1.474,200,h1_missing_or_empty; bias_block_missing; factuality_card_missing; ownership_card_missing
+harry,https://ground.news/interest/harry,,,0,,0,,0,True,1.222,0.013,1.235,200,h1_missing_or_empty; bias_block_missing; factuality_card_missing; ownership_card_missing
+epstein,https://ground.news/interest/epstein,,,0,,0,,0,True,1.244,0.012,1.256,200,h1_missing_or_empty; bias_block_missing; factuality_card_missing; ownership_card_missing
+meghan,https://ground.news/interest/meghan,,,0,,0,,0,True,1.728,0.012,1.74,200,h1_missing_or_empty; bias_block_missing; factuality_card_missing; ownership_card_missing
+chatgpt,https://ground.news/interest/chatgpt,News about ChatGPT,,0,,0,,1,False,1.577,0.053,1.63,200,bias_block_missing; factuality_card_missing; ownership_card_missing
+openai,https://ground.news/interest/openai,,,0,,0,,0,True,1.766,0.014,1.78,200,h1_missing_or_empty; bias_block_missing; factuality_card_missing; ownership_card_missing
+climate,https://ground.news/interest/climate,,,0,,0,,0,True,1.806,0.013,1.819,200,h1_missing_or_empty; bias_block_missing; factuality_card_missing; ownership_card_missing
+walmart,https://ground.news/interest/walmart,News about Walmart,,0,,0,,1,False,2.26,0.058,2.318,200,bias_block_missing; factuality_card_missing; ownership_card_missing
+ai_8e72ad,https://ground.news/interest/ai_8e72ad,,,0,,0,,0,True,1.358,0.013,1.371,200,h1_missing_or_empty; bias_block_missing; factuality_card_missing; ownership_card_missing
+israel,https://ground.news/interest/israel,News about Israel,,0,,0,,1,False,1.294,0.015,1.309,200,bias_block_missing; factuality_card_missing; ownership_card_missing
+hamas,https://ground.news/interest/hamas,News about Hamas,,0,,0,,1,False,1.177,0.014,1.191,200,bias_block_missing; factuality_card_missing; ownership_card_missing
+north-korea,https://ground.news/interest/north-korea,News about North Korea,,0,,0,,1,False,1.302,0.129,1.431,200,bias_block_missing; factuality_card_missing; ownership_card_missing
+russia,https://ground.news/interest/russia,News about Russia,,0,,0,,1,False,1.391,0.014,1.405,200,bias_block_missing; factuality_card_missing; ownership_card_missing
+vaccine,https://ground.news/interest/vaccine,,,0,,0,,0,True,1.06,0.011,1.071,200,h1_missing_or_empty; bias_block_missing; factuality_card_missing; ownership_card_missing
+china,https://ground.news/interest/china,"News about China, Maine",,0,,0,,1,False,1.605,0.07,1.675,200,bias_block_missing; factuality_card_missing; ownership_card_missing
+european-union,https://ground.news/interest/european-union,News about European Union,,0,,0,,1,False,1.607,0.056,1.663,200,bias_block_missing; factuality_card_missing; ownership_card_missing
