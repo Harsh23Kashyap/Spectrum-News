@@ -6,7 +6,7 @@ window.env = {
         "SITE_ICON": "📰",
         "SITE_TAGLINE": "We answer your news related questions",
         "DISCLAIMER": "Everything on this website is for educational purposes only.<u><b> Always watch news</b></u>",
-        "QUESTION_PLACEHOLDER": "Enter your news-related question here....",
+        "QUESTION_PLACEHOLDER": "Ask anything about today's news…",
         "STYLES": {
             "BACKGROUND_COLOR": "#e9e2e2",
             "FONT_FAMILY": "'Nunito', sans-serif",
@@ -37,7 +37,7 @@ window.env = {
                 "label": "Search using News Articles",
                 "tooltip": "Automatically search for relevant news articles",
                 "type": "checkbox",
-                "visible": true,
+                "visible": false,
                 "defaultChecked": true
             },
             {
@@ -111,69 +111,52 @@ window.env = {
             },
             {
                 "id": "readership-min-daily",
-                "label": "Readership Range",
+                "label": "Audience Size",
                 "tooltip": "Keep sources with daily visits greater than or equal to this value",
-                "type": "range",
+                "type": "select",
                 "visible": true,
                 "defaultChecked": true,
-                "defaultValue": 50000,
-                "min": 0,
-                "max": 20000000,
-                "ticks": [
-                    0,
-                    50000,
-                    100000,
-                    250000,
-                    500000,
-                    1000000,
-                    2000000,
-                    5000000,
-                    10000000,
-                    20000000
+                "defaultValue": "global",
+                "options": [
+                    { "value": "local",    "label": "Local" },
+                    { "value": "regional", "label": "Regional" },
+                    { "value": "national", "label": "National" },
+                    { "value": "global",   "label": "Global" },
+                    { "value": "custom",   "label": "Custom" }
+                ],
+                "customOptions": [
+                    { "value": "0_50000",        "label": "Local (0–50K)" },
+                    { "value": "50000_250000",   "label": "Regional (50K–250K)" },
+                    { "value": "250000_1000000", "label": "National (250K–1M)" },
+                    { "value": "1000000_20000000","label": "Global (1M–20M)" }
                 ]
             },
             {
                 "id": "factuality",
-                "label": "Source Factuality",
+                "label": "Reliability",
                 "tooltip": "Choose factuality tier for source selection",
                 "type": "select",
                 "visible": true,
                 "defaultChecked": true,
-                "defaultValue": "high_or_very_high",
+                "defaultValue": "recommended",
                 "options": [
-                    {
-                        "value": "high_or_very_high",
-                        "label": "Default (High + Very High)"
-                    },
-                    {
-                        "value": "very_high",
-                        "label": "Very High"
-                    },
-                    {
-                        "value": "high",
-                        "label": "High"
-                    },
-                    {
-                        "value": "low",
-                        "label": "Low"
-                    },
-                    {
-                        "value": "very_low",
-                        "label": "Very Low"
-                    },
-                    {
-                        "value": "mixed",
-                        "label": "Mixed"
-                    },
-                    {
-                        "value": "unknown",
-                        "label": "Unknown"
-                    }
+                    { "value": "recommended", "label": "Recommended" },
+                    { "value": "strict",      "label": "Strict" },
+                    { "value": "custom",      "label": "Custom" }
+                ],
+                "customOptions": [
+                    { "value": "high_or_very_high", "label": "High + Very High" },
+                    { "value": "very_high",         "label": "Very High" },
+                    { "value": "high",              "label": "High" },
+                    { "value": "low",               "label": "Low" },
+                    { "value": "very_low",          "label": "Very Low" },
+                    { "value": "mixed",             "label": "Mixed" },
+                    { "value": "unknown",           "label": "Unknown" }
                 ]
             },
             {
                 "id": "news-recency-days",
-                "label": "Recency Window",
+                "label": "Freshness",
                 "tooltip": "Choose a recency window in days (drag both ends)",
                 "type": "range",
                 "visible": true,

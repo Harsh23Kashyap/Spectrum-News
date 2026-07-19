@@ -3,89 +3,128 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>About Us - CustomNerd</title>
-    
-    <!-- Stylesheets -->
-    <link rel="stylesheet" type="text/css" href="about.css">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+
+    <!-- Unified design tokens (same as home page). -->
+    <link rel="stylesheet" type="text/css" href="index.css?v=20260718_07">
+    <!-- Page-specific layout for the About body. -->
+    <link rel="stylesheet" type="text/css" href="about.css?v=20260718_07">
     <link href="https://fonts.googleapis.com/css?family=Open+Sans" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+    <title>About — NewsNerd</title>
 </head>
 <body>
-    <!-- Navigation Bar -->
-    <div class="toolbar">
-        <a href="index.html"><i class="fas fa-home"></i> Home</a>
-        <a href="config.html"><i class="fas fa-cog"></i> Configuration</a>
-        <a href="about.html"><i class="fas fa-info-circle"></i> About</a>
-        <a href="contact.html"><i class="fas fa-envelope"></i> Contact</a>
-    </div>
-
-    <!-- Custom Nerd Logo -->
-    <div class="logo-container">
-        <a href="index.html">
-            <img src="assets/custom_nerd_default_logo.png" alt="Custom Nerd Logo" id="site-logo" style="max-width: 250px; height: auto;">
-        </a>
-    </div>
-
-    <!-- Main Container -->
     <div id="container">
-        
-        <!-- <h3>About DietNerd</h3> -->
-        
-        <h2>About Us:</h2>
-        <p style="font-size: 16px;">CustomNerd is a versatile platform that enables you to create specialized AI-powered tools for any domain. Whether you're interested in medical research, legal analysis, financial insights, or any other field, CustomNerd provides the framework to build your own domain-specific knowledge assistant. Our mission is to democratize access to specialized knowledge by making it easy to create and customize AI tools that can understand and process domain-specific information.</p>
-        
-        <h2>How It Works:</h2>
-        <p style="font-size: 16px;">CustomNerd allows you to create your own specialized AI tool by configuring various aspects of the system. You can customize the interface, prompts, and data sources to match your specific domain needs. The system leverages multiple academic databases and research sources to provide evidence-based responses to domain-specific queries. Users can ask questions within their chosen domain and receive comprehensive, well-researched answers backed by academic literature.</p>
-        
-        <h2>Key Features:</h2>
-        <div class="features-container">
-            <ul class="features-list">
-                <li>Customizable domain-specific knowledge base</li>
-                <li>Evidence-based answers from academic sources</li>
-                <li>Multi-database integration (PubMed, IEEE, Springer, Wiley, Oxford)</li>
-                <li>Configurable interface and branding</li>
-                <li>Advanced prompt engineering capabilities</li>
-                <li>PDF generation and reference management</li>
-            </ul>
-        </div>
-        
-        <h2>Meet Our Team</h2>
-        
-        <div class="team-grid">
-            <div class="team-member">
-                <div class="team-icon">
-                    <i class="fas fa-user-graduate"></i>
-                </div>
-                <h3>Professor Dennis Shasha</h3>
-                <p>Department of Computer Science<br>
-                Courant Institute of Mathematical Sciences<br>
-                New York University</p>
+
+        <!-- Navigation Bar (matches home page) -->
+        <header class="nn-nav">
+            <a class="nn-brand" href="index.html"></a>
+            <nav class="nn-links">
+                <a href="index.html">Home</a>
+                <a href="about.html" class="active">About</a>
+                <a href="contact.html">Contact</a>
+            </nav>
+        </header>
+
+        <!-- Hero -->
+        <section class="nn-hero" id="nn-hero">
+            <span class="nn-eyebrow">About</span>
+            <h1>NewsNerd</h1>
+            <p class="nn-lede">Today's news, answered from trusted journalism.</p>
+        </section>
+
+        <!-- Body content -->
+        <section class="nn-page">
+            <div class="nn-prose">
+                <h2>About</h2>
+                <p>
+                    NewsNerd is an LLM-powered research assistant that turns a plain-language
+                    question into a sourced answer grounded in real journalism. We pull from
+                    verified news organizations, surface the underlying references, and let
+                    the reader trust the synthesis because they can see the citations.
+                </p>
+
+                <h2>How it works</h2>
+                <p>
+                    You ask a question. We refine it into targeted search queries, fetch recent
+                    articles from trusted outlets, and a language model reads those articles to
+                    write a single, well-cited answer. Every claim points back to its source —
+                    no hand-waving, no hallucinated citations.
+                </p>
+
+                <h2>What you can tune</h2>
+                <ul class="nn-list">
+                    <li>Source language and country scope.</li>
+                    <li>Factuality floor (Recommended / Strict / Custom matrix).</li>
+                    <li>Audience size and recency window.</li>
+                    <li>Presentation language for the final answer.</li>
+                </ul>
             </div>
 
-            <div class="team-member">
-                <a href="https://linkedin.com/in/harsh-kashyap" target="_blank" class="team-icon-link">
-                    <div class="team-icon">
+            <h2 class="nn-team-title">The team</h2>
+            <div class="nn-team-grid">
+
+                <article class="nn-team-card">
+                    <div class="nn-team-icon" aria-hidden="true">
+                        <i class="fas fa-user-graduate"></i>
+                    </div>
+                    <h3>Professor Dennis Shasha</h3>
+                    <p>
+                        Department of Computer Science<br>
+                        Courant Institute of Mathematical Sciences<br>
+                        New York University
+                    </p>
+                </article>
+
+                <article class="nn-team-card">
+                    <a class="nn-team-icon nn-team-icon--link"
+                       href="https://linkedin.com/in/harsh-kashyap" target="_blank" rel="noopener"
+                       aria-label="Harsh Kashyap on LinkedIn">
+                        <i class="fas fa-code" aria-hidden="true"></i>
+                    </a>
+                    <h3>
+                        <a class="nn-team-link"
+                           href="https://linkedin.com/in/harsh-kashyap" target="_blank" rel="noopener">
+                            Harsh Kashyap
+                        </a>
+                    </h3>
+                    <p>
+                        Department of Computer Science<br>
+                        Computer Science and Engineering<br>
+                        Thapar Institute of Engineering and Technology
+                    </p>
+                </article>
+
+                <article class="nn-team-card">
+                    <div class="nn-team-icon" aria-hidden="true">
                         <i class="fas fa-code"></i>
                     </div>
-                </a>
-                <h3><a href="https://linkedin.com/in/harsh-kashyap" target="_blank" class="team-link">Harsh Kashyap</a></h3>
-                <p>Department of Computer Science<br>
-                Computer Science and Engineering<br>
-                Thapar Institute of Engineering and Technology</p>
+                    <h3>Vedant Pradhan</h3>
+                    <p>
+                        Department of Computer Science<br>
+                        Computer Science<br>
+                        New York University
+                    </p>
+                </article>
+
             </div>
 
-            
-        </div>
-        
-        <div class="navigation">
-            <a href="contact.html" class="contact-link">
-                <i class="fas fa-envelope"></i> Contact Us
-            </a>
-        </div>
+            <div class="nn-cta-row">
+                <a href="contact.html" class="nn-cta-secondary">
+                    Get in touch
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                         stroke-linejoin="round" aria-hidden="true">
+                        <line x1="5" y1="12" x2="19" y2="12"/>
+                        <polyline points="13 6 19 12 13 18"/>
+                    </svg>
+                </a>
+            </div>
+        </section>
+
     </div>
-    
-    <!-- Scripts -->
-    <script src="user_env.js?v=20260417_01"></script>
-    <script src="about.js?v=20260417_01"></script>
 </body>
 </html>
