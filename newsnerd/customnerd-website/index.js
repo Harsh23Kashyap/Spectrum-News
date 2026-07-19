@@ -60,6 +60,106 @@ function setAnswerQuestionContext(question) {
     localStorage.setItem('answerQuestion', String(question || '').trim());
 }
 
+// Reset the page back to the home state without a full reload.
+// Used by the brand logo and "Home" nav link.
+function enterSearchMode() {
+    document.body.classList.add('is-search-mode');
+    const main = document.getElementById('question');
+    const compact = document.getElementById('compact-question');
+    if (main && compact) compact.value = main.value;
+    const brand = document.getElementById('nn-compact-brand');
+    if (brand) brand.classList.add('is-live');
+    try {
+        if (typeof primeLiveSourcesWithEligiblePublishers === 'function') {
+            primeLiveSourcesWithEligiblePublishers();
+        }
+    } catch (_) { /* non-fatal */ }
+}
+
+function exitSearchMode() {
+    document.body.classList.remove('is-search-mode');
+    document.body.classList.remove('is-search-mode-pipeline');
+    const brand = document.getElementById('nn-compact-brand');
+    if (brand) brand.classList.remove('is-live');
+    const compact = document.getElementById('compact-question');
+    if (compact) {
+        compact.value = '';
+        compact.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+}
+
+function resetToHomeState(options) {
+    const opts = options || {};
+    const focusInput = opts.focusInput !== false;
+
+    exitSearchMode();
+
+    const results = document.getElementById('results');
+    if (results) {
+        results.classList.add('hidden');
+        results.classList.remove('is-visible');
+        results.style.display = 'none';
+    }
+    ['output', 'references', 'google-output', 'google-references', 'google-news-results',
+     'similar-questions', 'similarQuestions', 'timing-metrics', 'generate-pdf-button']
+        .forEach((id) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.add('hidden');
+            el.style.display = 'none';
+        });
+
+    const summary = document.getElementById('nn-doc-summary-body');
+    if (summary) { summary.innerHTML = ''; summary.hidden = true; }
+    const findings = document.getElementById('nn-doc-findings-body');
+    if (findings) { findings.innerHTML = ''; }
+    const timeline = document.getElementById('nn-doc-timeline-body');
+    if (timeline) { timeline.innerHTML = ''; }
+    const evidence = document.getElementById('nn-doc-evidence-body');
+    if (evidence) { evidence.innerHTML = ''; }
+    const googleBody = document.getElementById('nn-doc-google-body');
+    if (googleBody) { googleBody.innerHTML = ''; }
+    const sourcesList = document.getElementById('nn-doc-sources-list');
+    if (sourcesList) { sourcesList.innerHTML = ''; sourcesList.hidden = true; }
+    const sourcesCount = document.getElementById('nn-doc-sources-count');
+    if (sourcesCount) { sourcesCount.textContent = ''; }
+    const stats = document.getElementById('nn-doc-stats');
+    if (stats) { stats.innerHTML = ''; }
+    const questionH1 = document.getElementById('nn-doc-question');
+    if (questionH1) { questionH1.textContent = ''; }
+
+    try {
+        if (typeof window.nnPipeline === 'object' && typeof window.nnPipeline.start === 'function') {
+            window.nnPipeline.start();
+        }
+    } catch (_) { /* non-fatal */ }
+
+    const questionInput = document.getElementById('question');
+    if (questionInput) {
+        questionInput.value = '';
+        questionInput.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    if (typeof activeGenerationToken === 'number') activeGenerationToken += 1;
+    isProcessingQuery = false;
+    clearAnswerStorage();
+
+    const exportMenu = document.getElementById('nn-doc-export-menu');
+    if (exportMenu) { exportMenu.classList.add('hidden'); }
+
+    try {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (_) {
+        window.scrollTo(0, 0);
+    }
+    if (focusInput) {
+        setTimeout(() => {
+            const input = document.getElementById('question');
+            if (input) input.focus({ preventScroll: true });
+        }, 320);
+    }
+}
+
 /**
  * Asynchronously checks if a given user query is valid.
  *
@@ -461,7 +561,6 @@ function renderHeadlineWordCloud(referencesElement) {
   
   // Function to normalize reference numbers
   const normalizeReference = (ref) => {
-    // Remove any non-digit characters and convert to a number
     return parseInt(ref.replace(/\D/g, ''), 10);
   };
 
@@ -549,24 +648,29 @@ const getAnalysisText = (fullText) => {
  * @param {string} disclaimer - The disclaimer to be appended to the formatted text.
  * @return {string} The formatted text.
  */
-const formatText = (input,disclaimer) => {
-    // Replace \n with <br>
-    let formattedText = input.replace(/\n/g, '<br>');
-    // Replace **text** with <strong>text</strong>
-    formattedText = formattedText.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-    // Replace ###
-    formattedText = formattedText.replace(/### (.*?)(<br>|$)/g, '<strong>$1</strong>$2');
-    // Replace "-" with <li> 
-    formattedText = formattedText.replace(/[-*] (.*?)(<br>|$)/g, '<li>$1</li>');
+const formatText = (input, disclaimer) => {
+    let formattedText = String(input || '');
+    // Heading: `### text` → <h3 class="nn-doc-h3">text</h3>
+    formattedText = formattedText.replace(/^###\s+(.+)$/gm, '<h3 class="nn-doc-h3">$1</h3>');
+    // Heading: `## text` → <h2 class="nn-doc-h2">text</h2>
+    formattedText = formattedText.replace(/^##\s+(.+)$/gm, '<h2 class="nn-doc-h2">$1</h2>');
+    // Bold: **text** → <strong>text</strong>
+    formattedText = formattedText.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    // Italic: *text* → <em>text</em>
+    formattedText = formattedText.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+    // Newlines → <br> (paragraph splits are handled by the doc extractor)
+    formattedText = formattedText.replace(/\n/g, '<br>');
     return formattedText;
 }
 
-function addInlineCitationHyperlinks(text, citationsObj) {
+function addInlineCitationHyperlinks(text, citationsObj, refGroup = 'main') {
     const content = String(text || '');
     if (!content) return content;
 
     const citations = Array.isArray(citationsObj) ? citationsObj : [];
     if (!citations.length) return content;
+
+    const groupPrefix = refGroup === 'google' ? 'g' : 'n';
 
     return content.replace(/\[(\d+)\]/g, (fullMatch, refNumberRaw) => {
         const refNumber = Number.parseInt(String(refNumberRaw || ''), 10);
@@ -579,13 +683,16 @@ function addInlineCitationHyperlinks(text, citationsObj) {
             return fullMatch;
         }
 
-        const url = String(citation.url || '').trim();
-        if (!url) {
-            return fullMatch;
-        }
-
-        const safeUrl = url.replace(/"/g, '&quot;');
-        return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer">${fullMatch}</a>`;
+        const source = String(citation.source || citation.journal || '').trim();
+        const title = String(citation.title_original || citation.title || '').trim();
+        const date = citation.date ? formatRelativeDate(citation.date) : '';
+        const tooltipParts = [`[${refNumber}]`];
+        if (source) tooltipParts.push(source);
+        if (title) tooltipParts.push(title);
+        if (date) tooltipParts.push(date);
+        const tooltip = tooltipParts.join(' · ').replace(/"/g, '&quot;');
+        const refId = `${groupPrefix}${refNumber}`;
+        return `<a class="nn-doc-cite" href="#nn-doc-sources" data-ref="${refNumber}" data-ref-id="${refId}" data-tooltip="${tooltip}">${fullMatch}</a>`;
     });
 }
 
@@ -696,7 +803,6 @@ const generatePDF = () => {
         const pageHeight = doc.internal.pageSize.height;
         const margin = 15;
 
-        // Function to add formatted text with word wrap
         const addFormattedText = (text, startX, fontSize = 12) => {
             let x = startX;
             const lines = text.split('\n');
@@ -883,7 +989,7 @@ async function runGeneration(
     readershipMaxDaily = 20000000
 ) {
     const answerElement = document.getElementById('output');
-    answerElement.innerText = 'Connecting...\n';
+    answerElement.innerText = '✓ Connected to NewsNerd\n';
     const generationToken = ++activeGenerationToken;
     clearAnswerStorage();
     setAnswerQuestionContext(userQuery);
@@ -969,7 +1075,7 @@ async function runGeneration(
             const maxSilentMs = 20 * 1000;
             const maxRetryCount = 4;
 
-            answerElement.innerText += `Got session_id: ${sessionId}\nAnalyzing the user question...\n`;
+            answerElement.innerText += `Analyzing your question...\n`;
             const eventSource = new EventSource(`${baseURL}/sse?session_id=${sessionId}`);
             eventSource.onmessage = (event) => {
                 let data;
@@ -983,6 +1089,25 @@ async function runGeneration(
                 const payload = Object.prototype.hasOwnProperty.call(data, 'update') ? data.update : data;
 
                 if (typeof payload === 'string') {
+                    // Drive the live pipeline checklist in the document shell.
+                    try {
+                        if (typeof window.nnPipeline === 'object') {
+                            const previousStage = window.__nnCurrentStage || 'understand';
+                            window.nnPipeline.advance(payload);
+                            const activeStage = window.__nnCurrentStage;
+                            if (activeStage && activeStage !== window.__lastLiveStage) {
+                                window.__lastLiveStage = activeStage;
+                                updatePipelineLiveView(activeStage);
+                            }
+                        }
+                    } catch (_) { /* non-fatal */ }
+
+                    // Dedupe consecutive identical status messages (the SSE heartbeat repeats them).
+                    const lines = answerElement.innerText.split('\n');
+                    const lastMeaningful = lines.reverse().find((l) => l.trim().length > 0);
+                    if (lastMeaningful && lastMeaningful === payload) {
+                        return;
+                    }
                     answerElement.innerText += `${payload}\n`;
                     return;
                 }
@@ -1240,20 +1365,13 @@ function buildArticleVisualStrip(citations, options = {}) {
         `;
     }
 
-    const emptyTitle = options.emptyState
-        ? 'No representative image'
-        : 'No extracted image found';
-    const emptyCopy = options.emptyState
-        ? 'The result set was too thin or image metadata was unavailable.'
-        : 'The top matched articles did not expose a usable extracted image.';
-    return `
-        <div class="article-visual-empty-shell">
-            <div class="article-visual-empty">
-                <div class="article-visual-empty-title">${escapeHtml(emptyTitle)}</div>
-                <div class="article-visual-empty-copy">${escapeHtml(emptyCopy)}</div>
-            </div>
-        </div>
-    `;
+    // No image available. Don't render a big "No extracted image found" box —
+    // it reads like an error. Just suppress the visual entirely. (If callers
+    // want a single line of copy instead, pass `{ showEmptyLine: true }`.)
+    if (options.showEmptyLine) {
+        return `<p class="article-visual-empty-line">No representative image available.</p>`;
+    }
+    return '';
 }
 
 function renderContentWithVisuals(content, citations, options = {}) {
@@ -1283,6 +1401,11 @@ function formatTimingSeconds(value) {
 function renderTimingMetrics(answerPayload) {
     const timingEl = document.getElementById('timing-metrics');
     if (!timingEl) return;
+    // Hidden under document shell; only renders when Dev Mode is on (see applyDevModeVisibility).
+    const docActive = document.getElementById('results')?.classList.contains('nn-doc');
+    if (docActive && !document.getElementById('nn-doc-dev-toggle')?.checked) {
+        return;
+    }
 
     if (!answerPayload || typeof answerPayload !== 'object') {
         timingEl.classList.add('hidden');
@@ -1606,7 +1729,7 @@ const getAnswer = async (question) => {
         }
     }
 
-    mainContent = addInlineCitationHyperlinks(mainContent, citations_obj);
+    mainContent = addInlineCitationHyperlinks(mainContent, citations_obj, 'main');
 
     let googleMainContent = '';
     let googleReferencesContent = 'No references to be shown.';
@@ -1614,7 +1737,8 @@ const getAnswer = async (question) => {
         const splitGoogle = splitOutputAndReferences(googleOutputEffective, googleCitationSource);
         googleMainContent = addInlineCitationHyperlinks(
             cleanGoogleNewsMainContent(splitGoogle.mainContent || ''),
-            googleCitationSource
+            googleCitationSource,
+            'google'
         );
         googleReferencesContent = splitGoogle.referencesContent || 'No references to be shown.';
     } else {
@@ -1700,12 +1824,10 @@ function triggerSubmitAnimation() {
  * @returns {Promise<void>} A Promise that resolves when the function completes.
  */
 document.getElementById('submit').addEventListener('click', async () => {
-    const submitButton = document.getElementById('submit');
-    
-    // Trigger smooth color change animation
     triggerSubmitAnimation();
 
     const question = document.getElementById('question').value.trim();
+    if (!question) return;
 
     const answerElement = document.getElementById('output');
     const referencesElement = document.getElementById('references');
@@ -1713,77 +1835,57 @@ document.getElementById('submit').addEventListener('click', async () => {
     const googleOutputElement = document.getElementById('google-output');
     const googleReferencesElement = document.getElementById('google-references');
     const resultsElement = document.getElementById('results');
-    const hintElement = document.querySelector('.hint');
     const generatePdfButton = document.getElementById('generate-pdf-button');
-    const exampleQuestions = document.getElementById('example-questions');
-    
-    // Hide example questions and show "Did you know" section
-    // exampleQuestions.classList.add('hidden');
-    // let currentFactIndex = Math.floor(Math.random() * facts.length);
-    
-    // Set initial content
-    // exampleQuestions.innerHTML = `
-    //     <h3>Did You Know?</h3>
-    //     <div style="text-align: center">
-    //         <div class="fact-display">${facts[currentFactIndex]}</div>
-    //         <div style="padding: 20px"></div>
-    //     </div>
-    // `;
-    
-    // Update fact every second
-    // setInterval(() => {
-    //     currentFactIndex = (currentFactIndex + 1) % facts.length;
-    //     const factElement = exampleQuestions.querySelector('.fact-display');
-    //     if (factElement) {
-    //         factElement.textContent = facts[currentFactIndex];
-    //     }
-    // }, 2000);
 
-    // Reset UI
     resultsElement.style.display = 'none';
     if (googleResultsElement) {
         googleResultsElement.classList.add('hidden');
         googleResultsElement.style.display = 'none';
     }
-    generatePdfButton.classList.add("hidden");
+    generatePdfButton.classList.add('hidden');
     activeGenerationToken += 1;
     clearAnswerStorage();
-
-    if (!question) {
-        answerElement.innerHTML = '<textarea readonly placeholder="Please enter a question."></textarea>';
-        return;
-    }
 
     answerElement.innerHTML = '';
     referencesElement.innerHTML = '';
     if (googleOutputElement) googleOutputElement.innerHTML = '';
     if (googleReferencesElement) googleReferencesElement.innerHTML = '';
 
-    // Remove any existing similar suggestions
     const similarCard = document.getElementById('similar-suggestions');
     if (similarCard) {
         similarCard.classList.add('hidden');
         similarCard.innerHTML = '';
-        try { similarCard.style.display = 'none'; } catch (e) {}
+        try { similarCard.style.display = 'none'; } catch (_) { /* non-fatal */ }
     }
 
-    // Hide recent questions row on submit
     const recent = document.getElementById('recent-questions');
-    if (recent) {
-        recent.classList.add('hidden');
-    }
+    if (recent) recent.classList.add('hidden');
 
-    // If chat history is enabled, try similar-question suggestions first
-    const chatHistoryEnabled = (window.env && window.env.USER_FLOW && window.env.USER_FLOW.chat_history && window.env.USER_FLOW.chat_history.visible) || false;
-    if (chatHistoryEnabled) {
-        const suggestions = await fetchSimilarQuestions(question, 0.8, 3);
-        if (suggestions.length > 0) {
-            renderSimilarSuggestions(suggestions, question);
+    // Step 1: collapse the homepage chrome so the user sees the compact bar
+    // and a clean canvas for the refine modal.
+    enterSearchMode();
+
+    // Step 2: populate the refine modal with the current question + filters.
+    try { displaySearchStrategy(question); } catch (_) { /* non-fatal */ }
+
+    // Step 3: open the refine modal as a centered overlay so the user can
+    // review/adjust filters BEFORE the pipeline runs.
+    if (typeof window.setRefineExpanded === 'function') {
+        window.setRefineExpanded(true);
+    } else {
+        const section = document.getElementById('nn-refine');
+        const toggle = document.getElementById('nn-refine-toggle');
+        if (section) {
+            section.classList.remove('hidden');
+            section.removeAttribute('hidden');
+            section.setAttribute('aria-expanded', 'true');
         }
+        if (toggle) toggle.setAttribute('aria-expanded', 'true');
     }
 
-    // **Fallback: Show Search Strategy Selection (PMID, PDF, PubMed)**
-    displaySearchStrategy(question);
+    // The user now reviews filters and clicks "Run Search" inside the
+    // modal — that's the actual handleProcessQuery path. We deliberately
+    // do NOT start the pipeline here.
 });
 
 async function fetchRecentQuestions(limit = 3, first = true) {
@@ -1828,13 +1930,13 @@ async function renderRecentQuestions() {
 }
 
 function renderGoogleNewsSection(answerPayload) {
-    const googleSection = document.getElementById('google-news-results');
+    // Legacy renderer — no-op when the new document shell is present.
+    const legacyContainer = document.getElementById('google-news-results');
+    if (legacyContainer && legacyContainer.hasAttribute('hidden')) return;
+    const googleSection = legacyContainer;
     const googleOutputElement = document.getElementById('google-output');
     const googleReferencesElement = document.getElementById('google-references');
-
-    if (!googleSection || !googleOutputElement || !googleReferencesElement) {
-        return;
-    }
+    if (!googleSection || !googleOutputElement || !googleReferencesElement) return;
 
     const googleMainContent = String(
         answerPayload?.googleMainContent || 'No Google News supplemental articles matched the selected recency window.'
@@ -1877,15 +1979,10 @@ function renderGoogleNewsSection(answerPayload) {
 
 async function displayStoredAnswer(questionText) {
     try {
-        // Ensure results container is visible
         const resultsElement = document.getElementById('results');
-        const answerElement = document.getElementById('output');
-        const referencesElement = document.getElementById('references');
-        const generatePdfButton = document.getElementById('generate-pdf-button');
-
-        // Remove any hidden state enforced via CSS and show results
         resultsElement.classList.remove('hidden');
-        resultsElement.style.display = 'flex';
+        resultsElement.classList.add('is-visible');
+        resultsElement.style.display = 'block';
 
         if (questionText) {
             const questionInput = document.getElementById('question');
@@ -1895,43 +1992,1340 @@ async function displayStoredAnswer(questionText) {
             setAnswerQuestionContext(questionText);
         }
 
-        // Leverage getAnswer to parse and prepare localStorage artifacts from stored answer
         const answerPayload = await getAnswer(questionText || '');
 
-        if (answerPayload && answerPayload.mainContent) {
-            const formattedAnswer = formatText(answerPayload.mainContent);
-            const formattedReferences = formatReferences();
-            const citations = Array.isArray(answerPayload.citationsObj) ? answerPayload.citationsObj : [];
-            const needsPlaceholder = /no relevant articles|not enough information|no articles were available|no configured sources matched/i.test(answerPayload.mainContent || '');
-            answerElement.innerHTML = renderContentWithVisuals(
-                decodeHTML(formattedAnswer),
-                citations,
-                {
-                    emptyState: needsPlaceholder,
-                    featuredArticle: answerPayload?.featuredArticleImage || null,
-                }
-            );
-
-            if (window.referenceSection && window.referenceSection.visible) {
-                referencesElement.classList.remove('hidden');
-                referencesElement.style.display = 'block';
-                referencesElement.innerHTML = decodeHTML(formattedReferences);
-            } else {
-                referencesElement.style.display = 'none';
-                referencesElement.innerHTML = '';
-            }
-
-            renderGoogleNewsSection(answerPayload);
-            renderTimingMetrics(answerPayload);
-            generatePdfButton.classList.remove('hidden');
-        } else {
-            answerElement.innerHTML = '<textarea readonly>No stored answer found.</textarea>';
+        if (!answerPayload || !answerPayload.mainContent) {
+            renderEmptyDocument('No stored answer found.');
             renderTimingMetrics(null);
+            return;
         }
+
+        renderAnswerDocument(answerPayload);
+        // Timing metrics: hidden unless Dev Mode is on.
+        applyDevModeVisibility();
+        // Fetch related questions in the background.
+        renderRelatedQuestions(questionText || document.getElementById('question')?.value || '');
     } catch (e) {
         console.error('Error displaying stored answer', e);
+        renderEmptyDocument('Something went wrong displaying this answer.');
         renderTimingMetrics(null);
     }
+}
+
+function renderEmptyDocument(message) {
+    const doc = document.getElementById('results');
+    if (!doc) return;
+    const summary = document.getElementById('nn-doc-summary-body');
+    if (summary) summary.innerHTML = `<p class="nn-doc-empty">${escapeHtml(message)}</p>`;
+}
+
+function buildDocumentStats(answerPayload, citations) {
+    const sourceSet = new Set();
+    citations.forEach((c) => {
+        if (!c || typeof c !== 'object') return;
+        const s = (c.source || c.journal || '').trim();
+        if (s) sourceSet.add(s);
+    });
+    const articleCount = citations.length;
+    const publisherCount = sourceSet.size;
+    const readingTime = estimateReadingTime(answerPayload.mainContent);
+    const trust = dominantTrustLabel(citations);
+    return {
+        heroLine: [
+            `${articleCount} article${articleCount === 1 ? '' : 's'}`,
+            `${publisherCount || '—'} publisher${publisherCount === 1 ? '' : 's'}`,
+            `${readingTime} min read`,
+        ].join(' · '),
+        trust,
+        advanced: buildAdvancedDetails(answerPayload, citations, sourceSet),
+    };
+}
+
+function dominantTrustLabel(citations) {
+    let hasVeryHigh = false, hasHigh = false, hasMixed = false;
+    citations.forEach((c) => {
+        if (!c || typeof c !== 'object') return;
+        const t = trustBadgeFor(c);
+        if (t.modifier === 'very-high') hasVeryHigh = true;
+        else if (t.modifier === 'high') hasHigh = true;
+        else hasMixed = true;
+    });
+    if (hasVeryHigh) return { tier: 'Very High factuality', modifier: 'very-high' };
+    if (hasHigh)     return { tier: 'High factuality',      modifier: 'high' };
+    if (hasMixed)    return { tier: 'Mixed factuality',     modifier: 'mixed' };
+    return { tier: 'Mixed factuality', modifier: 'mixed' };
+}
+
+function buildAdvancedDetails(answerPayload, citations, sourceSet) {
+    const countrySet = new Set();
+    citations.forEach((c) => {
+        const s = (c.source || c.journal || '').trim();
+        const country = detectCountryFromSource(s);
+        if (country) countrySet.add(country);
+    });
+    const rows = [];
+    if (answerPayload?.timingMetrics?.total_seconds) {
+        rows.push({ label: 'Synthesized in', value: `${answerPayload.timingMetrics.total_seconds.toFixed(1)} s` });
+    }
+    rows.push({ label: 'Articles', value: `${citations.length}` });
+    rows.push({ label: 'Publishers', value: `${sourceSet.size || 0}` });
+    rows.push({ label: 'Countries', value: `${countrySet.size || 0}` });
+    rows.push({ label: 'Generated', value: 'just now' });
+    return rows;
+}
+
+const COUNTRY_HINTS = {
+    'reuters': 'UK', 'bbc': 'UK', 'theguardian': 'UK', 'telegraph': 'UK', 'independent': 'UK',
+    'apnews': 'US', 'ap': 'US', 'cnn': 'US', 'nytimes': 'US', 'washingtonpost': 'US', 'wsj': 'US',
+    'foxnews': 'US', 'npr': 'US', 'bloomberg': 'US', 'cnbc': 'US', 'politico': 'US', 'axios': 'US',
+    'elpais': 'ES', 'elmundo': 'ES', 'lavanguardia': 'ES', 'abc': 'ES',
+    'lemonde': 'FR', 'lefigaro': 'FR', 'liberation': 'FR', 'france24': 'FR',
+    'spiegel': 'DE', 'zeit': 'DE', 'bild': 'DE', 'welt': 'DE', 'handelsblatt': 'DE',
+    'corriere': 'IT', 'repubblica': 'IT', 'lastampa': 'IT',
+    'folha': 'BR', 'globo': 'BR', 'estadao': 'BR',
+    'clarin': 'AR', 'lanacion': 'AR', 'infobae': 'AR',
+    'toi': 'IN', 'timesofindia': 'IN', 'hindustantimes': 'IN', 'ndtv': 'IN', 'indiatoday': 'IN',
+    'scmp': 'HK', 'chinadaily': 'CN', 'globaltimes': 'CN',
+    'japantimes': 'JP', 'asahi': 'JP', 'mainichi': 'JP', 'nikkei': 'JP', 'kyodo': 'JP',
+    'straitstimes': 'SG', 'channelnewsasia': 'SG',
+    'kyivpost': 'UA', 'ukrinform': 'UA',
+};
+
+function detectCountryFromSource(name) {
+    const key = String(name || '').toLowerCase().replace(/[^a-z]/g, '');
+    if (!key) return null;
+    for (const hint of Object.keys(COUNTRY_HINTS)) {
+        if (key.includes(hint)) return COUNTRY_HINTS[hint];
+    }
+    return null;
+}
+
+function estimateReadingTime(text) {
+    const words = String(text || '').trim().split(/\s+/).filter(Boolean).length;
+    const minutes = Math.max(1, Math.round(words / 220));
+    return `${minutes} min`;
+}
+
+function renderAnswerDocument(answerPayload) {
+            const citations = Array.isArray(answerPayload.citationsObj) ? answerPayload.citationsObj : [];
+
+    const questionEl = document.getElementById('nn-doc-question');
+    const questionText = document.getElementById('question')?.value || document.getElementById('nn-question-context')?.textContent || '';
+    if (questionEl) questionEl.textContent = questionText || 'Your question';
+
+    // Stop the live "Discovering…" pulse — the answer is in.
+    finalizeLiveSourcesPanel();
+
+    const statsEl = document.getElementById('nn-doc-stats');
+    if (statsEl) {
+        const allCitations = [
+            ...citations,
+            ...(Array.isArray(answerPayload.googleCitationsObj) ? answerPayload.googleCitationsObj : []),
+        ];
+        const stats = buildDocumentStats(answerPayload, allCitations);
+        const trustPill = stats.trust
+            ? `<span class="nn-doc-trust-pill nn-doc-trust-pill--${escapeHtml(stats.trust.modifier)}">${escapeHtml(stats.trust.tier)}</span>`
+            : '';
+        statsEl.innerHTML = `
+            <div class="nn-doc-stats-hero">
+                <span class="nn-doc-stats-line">${escapeHtml(stats.heroLine)}</span>
+                ${trustPill}
+            </div>
+            <details class="nn-doc-stats-advanced">
+                <summary>Advanced details</summary>
+                <dl class="nn-doc-stats-grid">
+                    ${stats.advanced.map((r) => `<dt>${escapeHtml(r.label)}</dt><dd>${escapeHtml(r.value)}</dd>`).join('')}
+                </dl>
+            </details>
+        `;
+    }
+
+    const heroEl = document.getElementById('nn-doc-hero');
+    if (heroEl) {
+        const heroHtml = buildArticleVisualStrip(citations, {
+                    featuredArticle: answerPayload?.featuredArticleImage || null,
+        });
+        heroEl.innerHTML = heroHtml
+            ? `<div class="nn-doc-hero-inner">${heroHtml}</div>`
+            : '';
+        heroEl.hidden = !heroHtml;
+    }
+
+    // Order matters: formatText runs before addInlineCitationHyperlinks so the
+    // citation regex doesn't see asterisks inside `**[N]**` as markdown.
+    const mainRaw = stripSynthesisLabel(answerPayload.mainContent || '');
+    const mainFormatted = decodeHTML(formatText(mainRaw));
+    const mainWithCitations = addInlineCitationHyperlinks(mainFormatted, citations, 'main');
+    const sections = extractDocumentSections(mainWithCitations, citations);
+
+    const mainText = String(answerPayload?.mainContent || '');
+    const emptyResult = /no relevant articles|not enough information|no articles were available|no configured sources matched/i.test(mainText);
+
+    // Finalize the live pipeline checklist, then swap it for the real summary.
+    try {
+        if (typeof window.nnPipeline === 'object') {
+            window.nnPipeline.finalize();
+        }
+    } catch (_) { /* non-fatal */ }
+
+    // Summary — replace the skeleton with either the real answer or a friendly
+    // empty-state panel when the pipeline returned no usable articles.
+    let summaryHtml;
+    if (emptyResult) {
+        summaryHtml = buildNoArticlesEmptyState(answerPayload);
+    } else {
+        summaryHtml = sections.summaryHtml || '<p class="nn-doc-empty">No summary available.</p>';
+    }
+    if (typeof window.nnPipeline === 'object') {
+        window.nnPipeline.revealSummary(summaryHtml);
+    } else {
+        const summaryBody = document.getElementById('nn-doc-summary-body');
+        if (summaryBody) {
+            summaryBody.innerHTML = summaryHtml;
+            summaryBody.hidden = false;
+        }
+        const skel = document.getElementById('nn-doc-pipeline');
+        if (skel) skel.hidden = true;
+    }
+
+    const findingsSection = document.getElementById('nn-doc-findings');
+    const findingsBody = document.getElementById('nn-doc-findings-body');
+    if (!emptyResult && sections.findingsHtml) {
+        findingsBody.innerHTML = sections.findingsHtml;
+        findingsSection.hidden = false;
+    } else {
+        findingsSection.hidden = true;
+    }
+
+    const timelineSection = document.getElementById('nn-doc-timeline');
+    const timelineBody = document.getElementById('nn-doc-timeline-body');
+    if (!emptyResult && sections.timelineHtml) {
+        timelineBody.innerHTML = sections.timelineHtml;
+        timelineSection.hidden = false;
+    } else {
+        timelineSection.hidden = true;
+    }
+
+    const evidenceBody = document.getElementById('nn-doc-evidence-body');
+    if (evidenceBody) {
+        evidenceBody.innerHTML = emptyResult ? '' : buildEvidenceCards(citations);
+    }
+
+    const googleSection = document.getElementById('nn-doc-google');
+    const googleBody = document.getElementById('nn-doc-google-body');
+    if (answerPayload.googleMainContent && answerPayload.googleMainContent.trim() && !/^no google news supplemental/i.test(answerPayload.googleMainContent.trim())) {
+        const googleClean = stripSynthesisLabel(answerPayload.googleMainContent);
+        const googleHtml = renderContentWithVisuals(
+            decodeHTML(formatText(googleClean)),
+            Array.isArray(answerPayload.googleCitationsObj) ? answerPayload.googleCitationsObj : [],
+            { featuredArticle: answerPayload?.googleFeaturedArticleImage || null }
+        );
+        googleBody.innerHTML = googleHtml;
+        googleSection.hidden = false;
+    } else {
+        googleSection.hidden = true;
+    }
+
+    // Stable ref ids (n3, g7) so inline [N] pills can scroll to the right card.
+    const newsnerdSidebarCitations = Array.isArray(citations) ? citations : [];
+    const googleSidebarCitations = Array.isArray(answerPayload.googleCitationsObj)
+        ? answerPayload.googleCitationsObj
+        : [];
+    const sidebarCitations = [
+        ...newsnerdSidebarCitations.map((c, i) => ({ ...c, _refId: `n${i + 1}`, _refNum: i + 1, _refGroup: 'main' })),
+        ...googleSidebarCitations.map((c, i) => ({ ...c, _refId: `g${i + 1}`, _refNum: i + 1, _refGroup: 'google' })),
+    ];
+    renderSourcesSidebar(sidebarCitations);
+    try {
+        if (typeof clearLiveSourcesPanel === 'function') clearLiveSourcesPanel();
+    } catch (_) { /* non-fatal */ }
+    try {
+        if (typeof window.nnPipeline === 'object') {
+            window.nnPipeline.revealSources(sidebarCitations);
+        }
+    } catch (_) { /* non-fatal */ }
+
+    buildDocumentToc();
+    setupReadingProgress();
+    setupDocumentScrollSpy();
+
+    try {
+        document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (_) { /* non-fatal */ }
+}
+
+// Strip the LLM's legacy "Synthesis in <language>" label.
+function stripSynthesisLabel(text) {
+    return String(text || '')
+        .replace(/<strong>\s*Synthesis in [A-Za-zÀ-ž]+\s*<\/strong>\s*:?\s*(<br\s*\/?>\s*)*/gi, '')
+        .replace(/^\s*#{1,4}\s*Synthesis in [A-Za-zÀ-ž]+\s*:?\s*$/gim, '')
+        .replace(/^\s*Synthesis in [A-Za-zÀ-ž]+\s*:?\s*$/gim, '');
+}
+
+function extractDocumentSections(rawText, citations) {
+    // rawText arrives with HTML already added by addInlineCitationHyperlinks.
+    // We split it into:
+    //   - summary: first 1-2 paragraphs
+    //   - findings: any bullet/list items
+    //   - timeline: bullets whose text mentions a date pattern
+    //   - evidence: the rest
+    let text = String(rawText || '').trim();
+    if (!text) return { summaryHtml: '', findingsHtml: '', timelineHtml: '', evidenceHtml: '' };
+
+    text = stripSynthesisLabel(text);
+
+    const paragraphs = text
+        .replace(/<br\s*\/?>\s*<br\s*\/?>/gi, '\n\n')
+        .split(/\n{2,}/)
+        .map((p) => p.trim())
+        .filter(Boolean);
+
+    const headingSplit = splitByHeadings(paragraphs);
+    if (headingSplit) return headingSplit;
+
+    const summaryParas = [];
+    const remainingParas = [];
+    let summaryParasUsed = 0;
+    for (const p of paragraphs) {
+        const isBullet = /^\s*<li>|^[-*]\s+|^\d+\.\s+/i.test(p);
+        const isColonFollowed = findingsFollow(p);
+        if (!isBullet && !isColonFollowed && summaryParasUsed < 1 && p.length >= 80 && p.length <= 900) {
+            summaryParas.push(p);
+            summaryParasUsed += 1;
+            } else {
+            remainingParas.push(p);
+        }
+    }
+
+    const summaryHtml = summaryParas.length ? summaryParas.map(wrapParagraph).join('') : '';
+
+    const findingItems = [];
+    const evidenceParas = [];
+    for (const p of remainingParas) {
+        const lis = extractListItems(p);
+        if (lis.length) {
+            findingItems.push(...lis);
+        } else if (findingsFollow(p)) {
+            const tail = extractInlineBullets(p);
+            if (tail.length) {
+                findingItems.push(...tail.items);
+                evidenceParas.push(tail.head);
+        } else {
+                evidenceParas.push(p);
+            }
+        } else {
+            evidenceParas.push(p);
+        }
+    }
+
+    let findingsHtml = '';
+    if (findingItems.length) {
+        findingsHtml = `<ul class="nn-doc-findings-list">${findingItems.map((it) => `<li class="nn-doc-finding">${it}</li>`).join('')}</ul>`;
+    }
+
+    let timelineHtml = '';
+    const timelineItems = findingItems.filter((it) => DATE_REGEX.test(stripHtml(it)));
+    if (timelineItems.length >= 2) {
+        const grouped = groupTimelineItems(timelineItems);
+        timelineHtml = `<ol class="nn-doc-timeline-list">${grouped.map((g) => `
+            <li class="nn-doc-timeline-item">
+                <div class="nn-doc-timeline-dot" aria-hidden="true"></div>
+                <div class="nn-doc-timeline-content">${g.html}</div>
+            </li>`).join('')}</ol>`;
+    }
+
+    const evidenceHtml = evidenceParas.length
+        ? evidenceParas.map(wrapParagraph).join('')
+        : '';
+
+    return { summaryHtml, findingsHtml, timelineHtml, evidenceHtml };
+}
+
+function splitByHeadings(paragraphs) {
+    const out = { summaryHtml: '', findingsHtml: '', timelineHtml: '', evidenceHtml: '' };
+    let bucket = 'summary';
+    const buckets = { summary: [], findings: [], timeline: [], evidence: [] };
+    let foundHeading = false;
+    for (const p of paragraphs) {
+        const m = p.match(/^<strong>(summary|key findings|timeline|evidence|analysis|what we found)<\/strong>\s*:?\s*(.*)$/i)
+              || p.match(/^#{1,4}\s*(summary|key findings|timeline|evidence|analysis|what we found)\s*:?\s*(.*)$/i);
+        if (m) {
+            const label = m[1].toLowerCase();
+            bucket = ({ summary: 'summary', 'key findings': 'findings', timeline: 'timeline', evidence: 'evidence', analysis: 'evidence', 'what we found': 'findings' })[label] || 'evidence';
+            if (m[2] && m[2].trim()) buckets[bucket].push(m[2].trim());
+            foundHeading = true;
+            continue;
+        }
+        buckets[bucket].push(p);
+    }
+    if (!foundHeading) return null;
+    out.summaryHtml = buckets.summary.map(wrapParagraph).join('');
+    if (buckets.findings.length) {
+        const items = buckets.findings.flatMap(extractListItems);
+        const all = items.length ? items : buckets.findings;
+        out.findingsHtml = `<ul class="nn-doc-findings-list">${all.map((it) => `<li class="nn-doc-finding">${it}</li>`).join('')}</ul>`;
+    }
+    if (buckets.timeline.length) {
+        const items = buckets.timeline.flatMap(extractListItems);
+        const all = items.length ? items : buckets.timeline;
+        out.timelineHtml = `<ol class="nn-doc-timeline-list">${all.map((it) => `
+            <li class="nn-doc-timeline-item">
+                <div class="nn-doc-timeline-dot" aria-hidden="true"></div>
+                <div class="nn-doc-timeline-content">${it}</div>
+            </li>`).join('')}</ol>`;
+    }
+    out.evidenceHtml = buckets.evidence.map(wrapParagraph).join('');
+    return out;
+}
+
+const DATE_REGEX = /\b(today|yesterday|this (?:week|month|weekend)|last (?:week|month|night)|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:,\s*\d{4})?|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?|\d{4}-\d{2}-\d{2}|\d+\s+(?:hours?|days?|weeks?|months?)\s+ago)\b/i;
+
+function stripHtml(html) {
+    return String(html || '').replace(/<[^>]+>/g, '');
+}
+
+function wrapParagraph(p) {
+    const stripped = stripHtml(p).trim();
+    if (!stripped) return '';
+    if (/^<(strong|h[1-6]|ul|ol|li|blockquote|p|div)\b/i.test(p)) return p;
+    return `<p class="nn-doc-paragraph">${p}</p>`;
+}
+
+function extractListItems(p) {
+    const liMatches = [...String(p).matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)].map((m) => m[1].trim()).filter(Boolean);
+    if (liMatches.length) return liMatches;
+    const lines = String(p).split(/\n|<br\s*\/?>/i);
+    const items = [];
+    for (const line of lines) {
+        const m = line.match(/^\s*(?:[-*]|\d+\.)\s+(.*)$/);
+        if (m && m[1].trim()) items.push(m[1].trim());
+    }
+    return items;
+}
+
+function findingsFollow(p) {
+    return /(?:^|<br\s*\/?>)\s*[^<>\n]{3,60}:\s*(?:<br\s*\/?>|$)/i.test(p)
+        && /^\s*[-*]\s+/m.test(stripHtml(p).split('\n').slice(1).join('\n'));
+}
+
+function extractInlineBullets(p) {
+    const lines = String(p).split(/\n|<br\s*\/?>/i);
+    let headLines = [];
+    const items = [];
+    let seenColon = false;
+    for (const line of lines) {
+        if (!seenColon && /:\s*$/.test(line)) {
+            seenColon = true;
+            headLines.push(line);
+            continue;
+        }
+        if (!seenColon) {
+            headLines.push(line);
+            continue;
+        }
+        const m = line.match(/^\s*(?:[-*]|\d+\.)\s+(.*)$/);
+        if (m && m[1].trim()) items.push(m[1].trim());
+    }
+    return { head: headLines.join('<br>'), items };
+}
+
+function groupTimelineItems(items) {
+    // Try to extract a leading date label from each item; fall back to the first sentence.
+    return items.map((it) => {
+        const date = extractDateLabel(it) || '';
+        const cleaned = date ? it.replace(date, '').trim().replace(/^[—–\-:,]\s*/, '') : it;
+        return { html: date ? `<span class="nn-doc-timeline-date">${escapeHtml(date)}</span><span class="nn-doc-timeline-text">${cleaned}</span>` : `<span class="nn-doc-timeline-text">${it}</span>` };
+    });
+}
+
+function extractDateLabel(html) {
+    const text = stripHtml(html);
+    const m = text.match(DATE_REGEX);
+    return m ? m[0] : '';
+}
+
+function renderSourcesSidebar(citations) {
+    const listEl = document.getElementById('nn-doc-sources-list');
+    const countEl = document.getElementById('nn-doc-sources-count');
+    const subEl = document.getElementById('nn-doc-sources-sub');
+    if (!listEl) return;
+    const items = (Array.isArray(citations) ? citations : []).filter((c) => c && typeof c === 'object');
+    if (!items.length) {
+        listEl.innerHTML = '<p class="nn-doc-empty">No sources available.</p>';
+        if (countEl) countEl.textContent = '';
+        if (subEl) subEl.textContent = '';
+        return;
+    }
+    if (countEl) countEl.textContent = `${items.length}`;
+    const groups = new Map();
+    items.forEach((c, idx) => {
+        const key = (c.source || c.journal || 'Source').trim();
+        if (!groups.has(key)) groups.set(key, []);
+        if (typeof c._refNum !== 'number') {
+            c._refNum = idx + 1;
+            c._refId = c._refId || `s${idx + 1}`;
+            c._refGroup = c._refGroup || 'main';
+        }
+        groups.get(key).push({ citation: c, refNumber: c._refNum });
+    });
+    if (subEl) {
+        const publisherCount = groups.size;
+        const articleCount = items.length;
+        const pluralP = publisherCount === 1 ? 'publisher' : 'publishers';
+        const pluralA = articleCount === 1 ? 'article' : 'articles';
+        subEl.innerHTML =
+            `<span class="nn-doc-sources-sub-pill"><span class="nn-doc-sources-sub-dot"></span>${publisherCount} ${pluralP}</span>` +
+            `<span class="nn-doc-sources-sub-sep">·</span>` +
+            `<span>${articleCount} ${pluralA}</span>`;
+    }
+    listEl.innerHTML = Array.from(groups.entries()).map(([source, group]) => renderSourceGroup(source, group)).join('');
+    listEl.hidden = false;
+    listEl.scrollTop = 0;
+
+    listEl.querySelectorAll('.nn-doc-source-group').forEach((el) => {
+        const head = el.querySelector('.nn-doc-source-group-head');
+        if (!head) return;
+        head.addEventListener('click', (ev) => {
+            // Skip clicks bubbling up from the refs overflow button.
+            if (ev.target && ev.target.closest('[data-action="toggle-refs"]')) return;
+            el.classList.toggle('is-expanded');
+        });
+    });
+
+    // "+N" overflow chip toggles chip visibility inside the group head.
+    listEl.querySelectorAll('[data-action="toggle-refs"]').forEach((btn) => {
+        btn.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            const refs = btn.closest('.nn-doc-source-group-refs');
+            if (!refs) return;
+            const isOpen = refs.classList.toggle('is-expanded');
+            const total = Number(refs.getAttribute('data-refs-total') || 0);
+            const shown = Number(btn.dataset.shown || 10);
+            const overflow = Math.max(total - shown, 0);
+            btn.textContent = isOpen ? '−' : `+${overflow}`;
+            btn.setAttribute('title', isOpen ? 'Collapse references' : `Show all ${total} references`);
+        });
+    });
+    listEl.querySelectorAll('.nn-doc-source[data-href]').forEach((el) => {
+        el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const url = el.getAttribute('data-href');
+            if (url && url !== '#') window.open(url, '_blank', 'noopener,noreferrer');
+        });
+    });
+
+    // Inline [N] pills: click scrolls + pulses the matching card.
+    document.querySelectorAll('.nn-doc-cite').forEach((pill) => {
+        pill.addEventListener('click', (e) => {
+            e.preventDefault();
+            const refId = pill.getAttribute('data-ref-id') || '';
+            if (!refId) return;
+            const card = listEl.querySelector(`.nn-doc-source[data-ref-id="${cssEscape(refId)}"]`);
+            if (!card) return;
+            // If the card lives inside a collapsed group, expand it first.
+            const group = card.closest('.nn-doc-source-group');
+            if (group && !group.classList.contains('is-expanded')) {
+                group.classList.add('is-expanded');
+            }
+            try { card.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+            catch (_) { /* non-fatal */ }
+            card.classList.remove('is-pulse');
+            void card.offsetWidth;
+            card.classList.add('is-pulse');
+            setTimeout(() => card.classList.remove('is-pulse'), 2400);
+        });
+        pill.addEventListener('mouseenter', () => {
+            const refId = pill.getAttribute('data-ref-id') || '';
+            if (!refId) return;
+            const card = listEl.querySelector(`.nn-doc-source[data-ref-id="${cssEscape(refId)}"]`);
+            if (card) {
+                card.classList.add('is-hover');
+                const group = card.closest('.nn-doc-source-group');
+                if (group && !group.classList.contains('is-expanded')) {
+                    group.classList.add('is-hover-expand');
+                }
+            }
+        });
+        pill.addEventListener('mouseleave', () => {
+            clearCitationHover(listEl);
+        });
+    });
+
+    listEl.querySelectorAll('.nn-doc-source[data-ref-id]').forEach((card) => {
+        card.addEventListener('mouseenter', () => {
+            const refId = card.getAttribute('data-ref-id') || '';
+            if (!refId) return;
+            document.querySelectorAll(`.nn-doc-cite[data-ref-id="${cssEscape(refId)}"]`).forEach((pill) => {
+                pill.classList.add('is-hover');
+            });
+        });
+        card.addEventListener('mouseleave', () => {
+            document.querySelectorAll('.nn-doc-cite.is-hover').forEach((pill) => pill.classList.remove('is-hover'));
+        });
+    });
+}
+
+function clearCitationHover(listEl) {
+    if (listEl) {
+        listEl.querySelectorAll('.nn-doc-source.is-hover').forEach((el) => el.classList.remove('is-hover'));
+        listEl.querySelectorAll('.nn-doc-source-group.is-hover-expand').forEach((el) => el.classList.remove('is-hover-expand'));
+    }
+    document.querySelectorAll('.nn-doc-cite.is-hover').forEach((el) => el.classList.remove('is-hover'));
+}
+
+// CSS.escape polyfill (older Safari) for refIds like "n3" / "g7".
+function cssEscape(value) {
+    if (typeof window !== 'undefined' && typeof window.CSS && typeof window.CSS.escape === 'function') {
+        return window.CSS.escape(value);
+    }
+    return String(value).replace(/[^a-zA-Z0-9_-]/g, (c) => `\\${c}`);
+}
+
+function renderSourceGroup(source, group) {
+    const first = group[0]?.citation;
+    const trust = trustBadgeFor(first);
+    const articles = group.map((g) => {
+        const c = g.citation;
+        const date = c.date ? formatRelativeDate(c.date) : '';
+        const title = c.title_original || c.title || c.url || '';
+        const url = c.url || c.resolved_source_url || c.source_url || '#';
+        const relevance = (typeof c.relevance_score === 'number') ? `${Math.round(c.relevance_score * 100)}%` : '';
+        const refId = c._refId || '';
+        const refNum = c._refNum || g.refNumber || '';
+        const groupTag = c._refGroup || 'main';
+        return `
+            <button type="button" class="nn-doc-source" data-href="${escapeHtml(url)}" data-ref-id="${escapeHtml(refId)}" data-ref-num="${escapeHtml(String(refNum))}" data-ref-group="${escapeHtml(groupTag)}">
+                <span class="nn-doc-source-ref" aria-label="Reference ${escapeHtml(String(refNum))}">${escapeHtml(String(refNum))}</span>
+                <span class="nn-doc-source-body">
+                    <span class="nn-doc-source-title">${escapeHtml(title)}</span>
+                    <span class="nn-doc-source-foot">
+                        ${date ? `<span class="nn-doc-source-date">
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                            ${escapeHtml(date)}
+                        </span>` : ''}
+                        ${relevance ? `<span class="nn-doc-source-relevance">${escapeHtml(relevance)} relevance</span>` : ''}
+                        <span class="nn-doc-source-open">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+                        </span>
+                    </span>
+                </span>
+            </button>`;
+    }).join('');
+    const count = group.length;
+    const refSummary = group.map((g) => g.citation._refNum || g.refNumber).join(', ');
+    const initials = publisherInitials(source);
+    const avatarTone = publisherAvatarTone(source);
+    const tierLabel = trust.tier;
+    return `
+        <div class="nn-doc-source-group" data-tier="${trust.modifier}">
+            <button type="button" class="nn-doc-source-group-head" aria-expanded="false">
+                <span class="nn-doc-source-avatar nn-doc-source-avatar--${avatarTone}" aria-hidden="true">${escapeHtml(initials)}</span>
+                <span class="nn-doc-source-group-text">
+                    <span class="nn-doc-source-group-row">
+                        <span class="nn-doc-source-group-name">${escapeHtml(source)}</span>
+                        <span class="nn-doc-source-group-caret" aria-hidden="true">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                        </span>
+                    </span>
+                    <span class="nn-doc-source-group-meta">
+                        ${(() => {
+                            // Show up to 10 chips; rest stay in DOM and toggle in.
+                            const MAX_VISIBLE = 10;
+                            const refs = group.map((g) => ({ num: String(g.citation._refNum || g.refNumber), ref: g }));
+                            const visible = refs.slice(0, MAX_VISIBLE);
+                            const overflow = refs.length - visible.length;
+                            const renderChip = (r, extraClass) => `<span class="nn-doc-ref-chip ${extraClass || ''}" title="Reference ${escapeHtml(r.num)}" data-ref="${escapeHtml(r.num)}">${escapeHtml(r.num)}</span>`;
+                            const chipsHtml = visible.map((r) => renderChip(r, '')).join('');
+                            const hiddenHtml = overflow > 0
+                                ? refs.slice(MAX_VISIBLE).map((r) => renderChip(r, 'nn-doc-ref-chip--hidden')).join('')
+                                : '';
+                            const overflowBtn = overflow > 0
+                                ? `<span class="nn-doc-ref-chip nn-doc-ref-chip--overflow" role="button" tabindex="0" data-action="toggle-refs" data-shown="${visible.length}" title="Show all ${refs.length} references">+${overflow}</span>`
+                                : '';
+                            return `<span class="nn-doc-source-group-refs" data-refs-total="${refs.length}">${chipsHtml}${hiddenHtml}${overflowBtn}</span>`;
+                        })()}
+                        <span class="nn-doc-source-tier nn-doc-source-tier--${trust.modifier}" aria-label="${trust.aria}">
+                            <span class="nn-doc-source-tier-dot" aria-hidden="true"></span>${escapeHtml(tierLabel)}
+                        </span>
+                        <span class="nn-doc-source-group-count">${count} ${count === 1 ? 'article' : 'articles'}</span>
+                    </span>
+                </span>
+            </button>
+            <div class="nn-doc-source-group-body">${articles}</div>
+        </div>`;
+}
+
+function publisherInitials(name) {
+    const s = String(name || '').trim();
+    if (!s) return '·';
+    const cleaned = s.replace(/\([^)]*\)/g, '').replace(/news$/i, '').trim();
+    const parts = cleaned.split(/[\s.\-_:]+/).filter(Boolean);
+    if (parts.length === 0) return s.charAt(0).toUpperCase();
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0].charAt(0) + parts[1].charAt(0)).toUpperCase();
+}
+
+function publisherAvatarTone(name) {
+    const s = String(name || '').toLowerCase();
+    if (/(reuters|associated press|ap news|bbc|guardian|nytimes|nyt|washington post|economist|le monde|spiegel|nikkei|scmp|financial times|ft\.|bloomberg)/.test(s)) return 'emerald';
+    if (/(cnn|politico|axios|the hill|usa today|time|newsweek|forbes|business insider|abc news|nbc news|espn|sky news|le figaro|corriere|folha|independent|sports illustrated)/.test(s)) return 'sky';
+    if (/(google|bing|yahoo|duckduckgo)/.test(s)) return 'violet';
+    if (/(blog|tribune|chronicle|herald|post|times|journal|gazette|today|wire)/.test(s)) return 'amber';
+    return 'slate';
+}
+
+function renderSourceCard(citation, refNumber) {
+    const title = citation.title_original || citation.title || citation.url || `Reference ${refNumber}`;
+    const source = citation.source || citation.journal || 'Source';
+    const url = citation.url || citation.resolved_source_url || citation.source_url || '#';
+    const date = citation.date || '';
+    const trust = trustBadgeFor(citation);
+    return `
+        <button type="button" class="nn-doc-source" data-ref="${refNumber}">
+            <span class="nn-doc-source-body">
+                <span class="nn-doc-source-head">
+                    <span class="nn-doc-source-title">${escapeHtml(source)}</span>
+                    <span class="nn-doc-source-tier nn-doc-source-tier--${trust.modifier}" aria-label="${trust.aria}">${escapeHtml(trust.tier)}</span>
+                </span>
+                <span class="nn-doc-source-meta">${escapeHtml(title)}</span>
+                <span class="nn-doc-source-foot">
+                    ${date ? `<span>${escapeHtml(formatRelativeDate(date))}</span>` : ''}
+                    <span class="nn-doc-source-open">Open →</span>
+                </span>
+            </span>
+            <span class="nn-doc-source-link-hidden" hidden>${escapeHtml(url)}</span>
+        </button>
+    `;
+}
+
+function trustBadgeFor(citation) {
+    // Map source name + journal hints to a 4-tier trust label that matches
+    // the user's Reliability filter ("Very High / High / Mixed / Unknown").
+    // No more star ratings — stars implied review scores, which are wrong
+    // for news sources.
+    const name = String(citation.source || citation.journal || '').toLowerCase();
+    const veryHigh = ['reuters', 'apnews', 'associated press', 'bbc', 'the new york times', 'washington post', 'the guardian', 'bloomberg', 'financial times', 'le monde', 'spiegel', 'nikkei', 'scmp', 'economist'];
+    const high     = ['cnn', 'politico', 'axios', 'the hill', 'usa today', 'time', 'newsweek', 'forbes', 'business insider', 'abc news', 'nbc news', 'espn', 'sky news', 'le figaro', 'corriere della sera', 'folha de s.paulo'];
+    if (veryHigh.some((h) => name.includes(h))) return { tier: 'Very High', modifier: 'very-high', aria: 'Highly trusted source' };
+    if (high.some((h) => name.includes(h)))     return { tier: 'High',      modifier: 'high',      aria: 'Trusted source' };
+    // If the article itself declares a factuality tier, honor it.
+    const declared = String(citation.factuality || '').toLowerCase();
+    if (declared.includes('very')) return { tier: 'Very High', modifier: 'very-high', aria: 'Highly trusted source' };
+    if (declared.includes('high'))  return { tier: 'High',      modifier: 'high',      aria: 'Trusted source' };
+    if (declared.includes('mixed')) return { tier: 'Mixed',     modifier: 'mixed',     aria: 'Mixed reliability' };
+    return { tier: 'Mixed', modifier: 'mixed', aria: 'Mixed reliability' };
+}
+
+function formatRelativeDate(dateStr) {
+    const ts = Date.parse(dateStr);
+    if (!Number.isFinite(ts)) return dateStr;
+    const diffMs = Date.now() - ts;
+    const mins = Math.round(diffMs / 60000);
+    if (mins < 1) return 'just now';
+    if (mins < 60) return `${mins} min ago`;
+    const hours = Math.round(mins / 60);
+    if (hours < 24) return `${hours} hr ago`;
+    const days = Math.round(hours / 24);
+    if (days < 30) return `${days} day${days === 1 ? '' : 's'} ago`;
+    try {
+        return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    } catch (_) { return dateStr; }
+}
+
+// Build the "Key Evidence" cards (capped at 6).
+function buildEvidenceCards(citations) {
+    const items = (Array.isArray(citations) ? citations : []).slice(0, 6);
+    if (!items.length) return '';
+    const cards = items.map((c, idx) => {
+        const title = c.title_original || c.title || c.url || 'Untitled';
+        const source = c.source || c.journal || 'Source';
+        const date = c.date ? formatRelativeDate(c.date) : '';
+        const trust = trustBadgeFor(c);
+        const url = c.url || c.resolved_source_url || c.source_url || '#';
+        const snippet = truncateSnippet(c.snippet || c.summary || c.description || c.title_original || c.title || '', 180);
+        return `
+            <article class="nn-doc-evidence-card">
+                <header class="nn-doc-evidence-card-head">
+                    <span class="nn-doc-evidence-card-source">${escapeHtml(source)}</span>
+                    <span class="nn-doc-source-tier nn-doc-source-tier--${trust.modifier}">${escapeHtml(trust.tier)}</span>
+                </header>
+                <h4 class="nn-doc-evidence-card-title">
+                    <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(title)}</a>
+                </h4>
+                ${snippet ? `<p class="nn-doc-evidence-card-snippet">${escapeHtml(snippet)}</p>` : ''}
+                <footer class="nn-doc-evidence-card-foot">
+                    ${date ? `<span>${escapeHtml(date)}</span>` : ''}
+                    <a class="nn-doc-evidence-card-open" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Open →</a>
+                </footer>
+            </article>`;
+    }).join('');
+    return `<div class="nn-doc-evidence-grid">${cards}</div>`;
+}
+
+function truncateSnippet(text, maxLen) {
+    const clean = String(text || '').replace(/\s+/g, ' ').trim();
+    if (clean.length <= maxLen) return clean;
+    return `${clean.slice(0, maxLen - 1).trimEnd()}…`;
+}
+
+// TOC labels override the data-section attribute on each <section>.
+const TOC_LABELS = {
+    summary:  'Summary',
+    findings: 'Key findings',
+    timeline: 'Timeline',
+    evidence: 'Evidence',
+    coverage: 'Coverage',
+    google:   'Coverage',
+    sources:  'Sources',
+    related:  'Related',
+};
+
+function buildDocumentToc() {
+    const tocEl = document.getElementById('nn-doc-toc');
+    if (!tocEl) return;
+    const sections = [...document.querySelectorAll('#results .nn-doc-section:not([hidden])')];
+    if (!sections.length) {
+        tocEl.hidden = true;
+        tocEl.innerHTML = '';
+        return;
+    }
+    tocEl.hidden = false;
+    tocEl.innerHTML = '<nav class="nn-doc-toc-tabs" aria-label="On this page">' +
+        sections.map((s) => {
+            const key = s.dataset.section || s.id;
+            const label = TOC_LABELS[key] || (s.querySelector('.nn-doc-section-title')?.textContent || s.id);
+            return `<a class="nn-doc-toc-tab" href="#${s.id}" data-tab="${key}">${escapeHtml(label)}</a>`;
+        }).join('') +
+        '</nav>';
+}
+
+function setupReadingProgress() {
+    const doc = document.getElementById('results');
+    const bar = document.getElementById('nn-doc-progress-bar');
+    if (!doc || !bar) return;
+    if (doc.dataset.progressBound === 'true') return;
+    doc.dataset.progressBound = 'true';
+    const update = () => {
+        const rect = doc.getBoundingClientRect();
+        const total = doc.scrollHeight - window.innerHeight;
+        const scrolled = Math.max(0, -rect.top);
+        const pct = total > 0 ? Math.min(100, (scrolled / total) * 100) : 0;
+        bar.style.width = `${pct}%`;
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+}
+
+function setupDocumentScrollSpy() {
+    const tocLinks = [...document.querySelectorAll('#nn-doc-toc a[href^="#"]')];
+    if (!tocLinks.length) return;
+    if (document.body.dataset.spyBound === 'true') return;
+    document.body.dataset.spyBound = 'true';
+    const sections = tocLinks.map((a) => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+    const onScroll = () => {
+        const y = window.scrollY + 120;
+        let active = sections[0];
+        for (const s of sections) {
+            if (s.offsetTop <= y) active = s;
+        }
+        tocLinks.forEach((a) => a.classList.toggle('is-active', a.getAttribute('href') === '#' + (active?.id || '')));
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+}
+
+// Calm, never-ending circular scroll for the homepage question list.
+function setupQuestionsCircularScroll() {
+    const track = document.getElementById('nn-questions-track');
+    const original = document.getElementById('nn-questions-list');
+    if (!track || !original) return;
+    if (track.dataset.initialized === 'true') return;
+    track.dataset.initialized = 'true';
+
+    const clone = original.cloneNode(true);
+    clone.id = 'nn-questions-list-clone';
+    clone.setAttribute('aria-hidden', 'true');
+    clone.querySelectorAll('button').forEach((btn) => {
+        btn.setAttribute('tabindex', '-1');
+        btn.setAttribute('aria-hidden', 'true');
+    });
+    track.appendChild(clone);
+
+    // ~2.4s per item, floored at 45s so small lists still feel slow.
+    const items = original.querySelectorAll('.nn-questions-item').length;
+    const seconds = Math.max(45, items * 2.4);
+    track.style.setProperty('--nn-questions-duration', `${Math.round(seconds)}s`);
+
+    requestAnimationFrame(() => {
+        track.style.transform = '';
+        track.classList.add('is-scrolling');
+    });
+}
+
+// Click handler for the homepage question suggestions. Uses delegation
+// so it works for both the original list and the cloned (auto-scrolling) copy.
+function wireHomepageQuestionClicks() {
+    const track = document.getElementById('nn-questions-track');
+    if (!track || track.dataset.clickBound === 'true') return;
+    track.dataset.clickBound = 'true';
+
+    track.addEventListener('click', (e) => {
+        const btn = e.target.closest('.nn-questions-item');
+        if (!btn) return;
+        // Ignore clicks on the decorative clone (we mark its buttons tabindex=-1
+        // and aria-hidden=true, but defend in depth).
+        if (btn.getAttribute('aria-hidden') === 'true') return;
+
+        const topic = btn.dataset.topic || btn.textContent.trim();
+        const input = document.getElementById('question');
+        const submit = document.getElementById('submit');
+        if (!input || !submit) return;
+
+        input.value = topic;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.focus({ preventScroll: false });
+        submit.click();
+    });
+}
+
+/**
+ * Friendly empty-state when the pipeline found zero usable articles.
+ *
+ *   • Headline explains what happened.
+ *   • Suggested actions the user can take in one click.
+ *   • Each button triggers a fresh search after relaxing the matching filter.
+ */
+function buildNoArticlesEmptyState(answerPayload) {
+    // Surface the question so the user can see exactly what we searched for.
+    // Then list the reasons and a few same-topic alternatives — not a random
+    // dump of jargon.
+    const question = (document.getElementById('question')?.value
+        || document.getElementById('nn-question-context')?.textContent
+        || '').trim() || 'your question';
+    const suggestions = suggestRelatedQueries(question);
+
+    const html = `
+        <div class="nn-doc-empty-state">
+            <h3 class="nn-doc-empty-title">No relevant evidence found</h3>
+            <p class="nn-doc-empty-lede">
+                We searched for <em>${escapeHtml(question)}</em> but the matched articles didn't line up with the request closely enough to summarize.
+            </p>
+            <div class="nn-doc-empty-reasons">
+                <p class="nn-doc-empty-subtitle">Possible reasons</p>
+                <ul>
+                    <li>The search was too broad or too narrow.</li>
+                    <li>Recent coverage is limited for this topic.</li>
+                    <li>Sources were filtered out by your Reliability, Audience, or Freshness settings.</li>
+                </ul>
+            </div>
+            ${suggestions.length ? `
+            <div class="nn-doc-empty-suggestions">
+                <p class="nn-doc-empty-subtitle">Try</p>
+                <ul class="nn-doc-empty-suggestion-list">
+                    ${suggestions.map((q) => `
+                        <li>
+                            <button type="button" class="nn-doc-empty-suggestion" data-query="${escapeHtml(q)}">
+                                <span class="nn-doc-empty-suggestion-text">${escapeHtml(q)}</span>
+                                <span class="nn-doc-empty-suggestion-arrow" aria-hidden="true">→</span>
+                            </button>
+                        </li>`).join('')}
+                </ul>
+            </div>` : ''}
+            <div class="nn-doc-empty-foot">
+                <button type="button" class="nn-doc-empty-action" data-relax="all">
+                    <span class="nn-doc-empty-action-label">Try again with broader defaults</span>
+                    <span class="nn-doc-empty-action-sub">Reset all filters and re-run the same query.</span>
+                </button>
+                <button type="button" class="nn-doc-empty-refine" data-action="expand-refine">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 6h18M6 12h12M9 18h6"/>
+                    </svg>
+                    <span>Refine search</span>
+                </button>
+            </div>
+        </div>
+    `;
+    queueMicrotask(() => wireNoArticlesEmptyState(answerPayload));
+    return html;
+}
+
+// Surface 3 related queries. Strip filler words, present noun-phrase variants.
+function suggestRelatedQueries(question) {
+    const cleaned = String(question || '').replace(/[?.!]+$/, '').trim();
+    if (!cleaned) return [];
+    const stop = new Set(['what', 'who', 'when', 'where', 'why', 'how', 'is', 'are', 'was', 'were', 'the', 'a', 'an', 'about', 'tell', 'me', 'on', 'in', 'of', 'for', 'to']);
+    const tokens = cleaned.toLowerCase().split(/\s+/).filter((t) => t && !stop.has(t));
+    const stem = tokens.slice(0, 3).join(' ');
+    if (!stem) return [];
+    return [
+        `${stem} latest`,
+        `${stem} explained`,
+        `${stem} news today`,
+    ];
+}
+
+function wireNoArticlesEmptyState(answerPayload) {
+    const buttons = document.querySelectorAll('.nn-doc-empty-action');
+    if (!buttons.length) return;
+    const question = (document.getElementById('question')?.value
+        || document.getElementById('nn-question-context')?.textContent
+        || '').trim();
+    if (!question) return;
+
+    document.querySelectorAll('[data-action="expand-refine"]').forEach((btn) => {
+        if (btn.dataset.bound === 'true') return;
+        btn.dataset.bound = 'true';
+        btn.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            try {
+                if (typeof window.nnRefine === 'object' && typeof window.nnRefine.open === 'function') {
+                    window.nnRefine.open();
+                } else {
+                    const section = document.getElementById('nn-refine');
+                    if (section) {
+                        section.classList.remove('hidden');
+                        section.removeAttribute('hidden');
+                        section.setAttribute('aria-expanded', 'true');
+                    }
+                    const toggle = document.getElementById('nn-refine-toggle');
+                    if (toggle) toggle.setAttribute('aria-expanded', 'true');
+                }
+                if (typeof window.displaySearchStrategy === 'function') {
+                    const q = (document.getElementById('question')?.value || '').trim();
+                    if (q) window.displaySearchStrategy(q);
+                }
+            } catch (_) { /* non-fatal */ }
+        });
+    });
+
+    function applyRelaxations(relax) {
+        const applyReader = window.getSelectedSearchStrategies;
+        const audienceSel = document.getElementById('readership-min-daily-select');
+        if (audienceSel) audienceSel.value = 'local';
+        const recencyMax = document.getElementById('news-recency-days-range-max');
+        if (recencyMax) recencyMax.value = 30;
+        const recencyMin = document.getElementById('news-recency-days-range-min');
+        if (recencyMin) recencyMin.value = 0;
+        if (relax === 'factuality' || relax === 'all') {
+            try {
+                const value = relax === 'factuality' ? 'mixed' : 'recommended';
+                const facSelect = document.getElementById('factuality-select');
+                if (facSelect) facSelect.value = value;
+                const nativeFac = document.querySelector('select[name="factuality"]');
+                if (nativeFac) nativeFac.value = value;
+            } catch (_) { /* non-fatal */ }
+        }
+        try {
+            enterSearchMode();
+            if (typeof window.nnPulseSubmit === 'function') window.nnPulseSubmit();
+            if (typeof window.nnShowSearching === 'function') window.nnShowSearching(true);
+            if (typeof window.nnPipeline === 'object') window.nnPipeline.start();
+            try {
+                window.__lastLiveStage = null;
+                updatePipelineLiveView('understand');
+                window.__lastLiveStage = 'understand';
+            } catch (_) {}
+            if (typeof window.collapseRefineSection === 'function') window.collapseRefineSection();
+            if (typeof window.runGeneration === 'function' && typeof window.getSelectedSearchStrategies === 'function') {
+                const sel = window.getSelectedSearchStrategies();
+                const src = sel['source-language']?.value || 'english';
+                const langs = Array.isArray(src) ? src : [String(src)];
+                const fac = sel['factuality']?.value || 'recommended';
+                const pres = sel['presentation-language']?.value || 'default';
+                const recRange = sel['news-recency-days']?.value || { min: 0, max: 30 };
+                const audRange = sel['readership-min-daily']?.value || { min: 0, max: 50000 };
+                window.runGeneration(
+                    question,
+                    sel['upload-articles']?.selected || false,
+                    sel['insert-pmids']?.selected || false,
+                    sel['search-pubmed']?.selected || false,
+                    [],
+                    [],
+                    langs,
+                    fac,
+                    pres,
+                    recRange.max,
+                    recRange.min,
+                    recRange.max,
+                    audRange.min,
+                    audRange.max
+                );
+        }
+    } catch (e) {
+            console.error('Failed to re-run with broader defaults:', e);
+        }
+    }
+
+    buttons.forEach((btn) => {
+        if (btn.dataset.bound === 'true') return;
+        btn.dataset.bound = 'true';
+        btn.addEventListener('click', () => {
+            const kind = btn.getAttribute('data-relax') || 'all';
+            applyRelaxations(kind);
+        });
+    });
+
+    document.querySelectorAll('.nn-doc-empty-suggestion').forEach((btn) => {
+        if (btn.dataset.bound === 'true') return;
+        btn.dataset.bound = 'true';
+        btn.addEventListener('click', () => {
+            const q = btn.getAttribute('data-query') || '';
+            if (!q) return;
+            const input = document.getElementById('question');
+            if (input) {
+                input.value = q;
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            try {
+                enterSearchMode();
+                if (typeof window.nnShowSearching === 'function') window.nnShowSearching(true);
+                if (typeof window.nnPipeline === 'object') window.nnPipeline.start();
+                window.__lastLiveStage = null;
+                updatePipelineLiveView('understand');
+                window.__lastLiveStage = 'understand';
+            } catch (_) {}
+            const submit = document.getElementById('submit');
+            if (submit) submit.click();
+        });
+    });
+}
+
+async function renderRelatedQuestions(questionText) {
+    const wrap = document.getElementById('nn-doc-related');
+    const list = document.getElementById('nn-doc-related-list');
+    if (!wrap || !list) return;
+    if (!questionText || !questionText.trim()) {
+        wrap.hidden = true;
+        return;
+    }
+    try {
+        const items = await fetchSimilarQuestions(questionText, 0.6, 4);
+        if (!items.length) {
+            wrap.hidden = true;
+            return;
+        }
+        list.innerHTML = items.map((item) => {
+            const text = (item.input_text || item.question || '').trim();
+            if (!text) return '';
+            return `<button type="button" class="nn-doc-related-item" data-q="${escapeHtml(text)}"><span>${escapeHtml(text)}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg></button>`;
+        }).join('');
+        list.querySelectorAll('.nn-doc-related-item').forEach((el) => {
+            el.addEventListener('click', () => {
+                const q = el.dataset.q;
+                const input = document.getElementById('question');
+                if (input) input.value = q;
+                if (typeof handleProcessQuery === 'function') {
+                    handleProcessQuery(q);
+                } else {
+                    document.getElementById('submit')?.click();
+                }
+            });
+        });
+        wrap.hidden = false;
+    } catch (_) {
+        wrap.hidden = true;
+    }
+}
+
+function setupExportMenu() {
+    const btn = document.getElementById('nn-doc-export-btn');
+    const menu = document.getElementById('nn-doc-export-menu');
+    const devToggle = document.getElementById('nn-doc-dev-toggle');
+    if (!btn || !menu) return;
+    if (btn.dataset.bound === 'true') return;
+    btn.dataset.bound = 'true';
+
+    const close = () => {
+        menu.classList.add('hidden');
+        btn.setAttribute('aria-expanded', 'false');
+    };
+    const open = () => {
+        menu.classList.remove('hidden');
+        btn.setAttribute('aria-expanded', 'true');
+    };
+
+    btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (btn.getAttribute('aria-expanded') === 'true') close();
+        else open();
+    });
+    document.addEventListener('click', (e) => {
+        if (!menu.classList.contains('hidden') && !menu.contains(e.target) && e.target !== btn) close();
+    });
+
+    menu.querySelectorAll('[data-export]').forEach((el) => {
+        el.addEventListener('click', async (e) => {
+            e.preventDefault();
+            const kind = el.dataset.export;
+            close();
+            try {
+                if (kind === 'pdf') await exportAnswerAsPdf();
+                else if (kind === 'markdown') await exportAnswerAsMarkdown();
+                else if (kind === 'copy') await copyAnswerToClipboard();
+            } catch (err) { console.error('Export failed', err); }
+        });
+    });
+
+    if (devToggle) {
+        devToggle.checked = localStorage.getItem('nnDocDevMode') === 'true';
+        devToggle.addEventListener('change', () => {
+            localStorage.setItem('nnDocDevMode', devToggle.checked ? 'true' : 'false');
+            applyDevModeVisibility();
+        });
+        applyDevModeVisibility();
+    }
+}
+
+// Wire the answer-panel "Refine" button — opens the Refine section inline.
+function setupRefineButton() {
+    const btn = document.getElementById('nn-doc-refine-btn');
+    if (!btn || btn.dataset.bound === 'true') return;
+    btn.dataset.bound = 'true';
+
+    const syncPressedState = () => {
+        const section = document.getElementById('nn-refine');
+        const isOpen = section ? section.getAttribute('aria-expanded') === 'true' : false;
+        btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    };
+    syncPressedState();
+
+    const section = document.getElementById('nn-refine');
+    if (section && typeof MutationObserver !== 'undefined' && !btn.dataset.boundObs) {
+        btn.dataset.boundObs = 'true';
+        const obs = new MutationObserver(syncPressedState);
+        obs.observe(section, { attributes: true, attributeFilter: ['aria-expanded'] });
+    }
+
+    btn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        try {
+            if (typeof window.nnRefine === 'object' && typeof window.nnRefine.open === 'function') {
+                window.nnRefine.open();
+            } else {
+                const section = document.getElementById('nn-refine');
+                if (section) {
+                    section.classList.remove('hidden');
+                    section.removeAttribute('hidden');
+                    section.setAttribute('aria-expanded', 'true');
+                }
+                const toggle = document.getElementById('nn-refine-toggle');
+                if (toggle) toggle.setAttribute('aria-expanded', 'true');
+            }
+            if (typeof window.displaySearchStrategy === 'function') {
+                const q = (document.getElementById('question')?.value || '').trim();
+                if (q) window.displaySearchStrategy(q);
+            }
+        } catch (_) { /* non-fatal */ }
+        syncPressedState();
+    });
+}
+
+function applyDevModeVisibility() {
+    const on = localStorage.getItem('nnDocDevMode') === 'true';
+    const timing = document.getElementById('timing-metrics');
+    if (!timing) return;
+    if (on) {
+        timing.classList.remove('hidden');
+        timing.style.display = '';
+        const stored = localStorage.getItem('timingMetrics');
+        if (stored) {
+            try {
+                const payload = JSON.parse(stored);
+                renderTimingMetrics({ timingMetrics: payload });
+            } catch (_) { /* ignore */ }
+        }
+    } else {
+        timing.classList.add('hidden');
+        timing.style.display = 'none';
+    }
+}
+
+async function exportAnswerAsPdf() {
+    const btn = document.getElementById('generate-pdf-button');
+    if (btn) {
+        btn.click();
+        return;
+    }
+    window.print();
+}
+
+async function exportAnswerAsMarkdown() {
+    const md = buildAnswerMarkdown();
+    await downloadBlob(md, 'newsnerd-answer.md', 'text/markdown');
+}
+
+async function copyAnswerToClipboard() {
+    const md = buildAnswerMarkdown();
+    try {
+        await navigator.clipboard.writeText(md);
+        flashExportToast('Copied to clipboard');
+    } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = md;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); flashExportToast('Copied to clipboard'); }
+        catch (_) { flashExportToast('Copy failed'); }
+        finally { document.body.removeChild(ta); }
+    }
+}
+
+function buildAnswerMarkdown() {
+    const question = document.getElementById('nn-doc-question')?.textContent || '';
+    const summary = document.getElementById('nn-doc-summary-body')?.innerText || '';
+    const findings = document.getElementById('nn-doc-findings-body')?.innerText || '';
+    const evidence = document.getElementById('nn-doc-evidence-body')?.innerText || '';
+    const citations = safeParseStoredArray(localStorage.getItem('referenceObject'), 'reference data');
+    const sources = (Array.isArray(citations) ? citations : [])
+        .map((c, i) => {
+            if (!c || typeof c !== 'object') return `[${i + 1}] ${c}`;
+            const title = c.title_original || c.title || c.url || `Reference ${i + 1}`;
+            const url = c.url || c.resolved_source_url || '';
+            return `- [${i + 1}] ${title}${url ? ` (${url})` : ''}`;
+        })
+        .join('\n');
+    return [
+        `# ${question}`,
+        '',
+        '## Summary',
+        summary.trim(),
+        '',
+        findings.trim() ? `## Key Findings\n${findings.trim()}\n` : '',
+        '## Evidence',
+        evidence.trim(),
+        '',
+        '## Sources',
+        sources,
+    ].filter(Boolean).join('\n');
+}
+
+async function downloadBlob(content, filename, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+let exportToastTimer = null;
+function flashExportToast(message) {
+    let toast = document.getElementById('nn-doc-export-toast');
+    if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'nn-doc-export-toast';
+        toast.className = 'nn-doc-export-toast';
+        document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+    toast.classList.add('is-visible');
+    if (exportToastTimer) clearTimeout(exportToastTimer);
+    exportToastTimer = setTimeout(() => toast.classList.remove('is-visible'), 1600);
 }
 
 async function fetchSimilarQuestions(query, threshold = 0.7, limit = 3) {
@@ -1962,12 +3356,10 @@ function renderSimilarSuggestions(items, originalQuestion) {
 
     const generateBtn = `<button type="button" id="proceed-generate" style="${genStyle}">Continue to language/source options</button>`;
 
-    // Ensure container is block and stacked
     card.style.cssText = 'width:80%;max-width:800px;margin:16px auto 0 auto;display:block !important;';
     card.innerHTML = `${chips}${generateBtn}`;
     card.classList.remove('hidden');
 
-    // Wire chips (each acts as show)
     const chipButtons = card.querySelectorAll('button[data-idx]');
     chipButtons.forEach((btn) => {
         const i = parseInt(btn.getAttribute('data-idx'));
@@ -1984,7 +3376,6 @@ function renderSimilarSuggestions(items, originalQuestion) {
         });
     });
 
-    // Proceed to generate flow
     const proceed = document.getElementById('proceed-generate');
     if (proceed) proceed.addEventListener('click', () => {
         card.classList.add('hidden');
@@ -1993,28 +3384,70 @@ function renderSimilarSuggestions(items, originalQuestion) {
     });
 }
 
-/**
- * Show search strategy selection (PMID, PDF, PubMed)
- */
 function displaySearchStrategy(question) {
-    // Remove existing search strategy container if any
     const existingContainer = document.getElementById('search-strategy-container');
     if (existingContainer) existingContainer.remove();
 
-    // Create search strategy container directly
     const searchStrategyContainer = document.createElement('div');
     searchStrategyContainer.id = 'search-strategy-container';
     searchStrategyContainer.className = 'search-strategy-container';
 
-    // Use the generateSearchStrategyHTML function from user_flow.js
     searchStrategyContainer.innerHTML = window.generateSearchStrategyHTML(question);
 
+    const refineBody = document.getElementById('nn-refine-body');
+    const refineSection = document.getElementById('nn-refine');
+    if (refineBody) {
+        refineBody.appendChild(searchStrategyContainer);
+        if (refineSection) {
+            refineSection.classList.remove('hidden');
+            refineSection.removeAttribute('hidden');
+            // Populate, but leave collapsed. The user expands via the toggle
+            // pill so the pipeline / answer can render normally behind it.
+        }
+        if (typeof window.setRefineExpanded === 'function') {
+            window.setRefineExpanded(false);
+        }
+    } else {
     document.getElementById('container').appendChild(searchStrategyContainer);
+        searchStrategyContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
 
-    // Set up event listeners using the function from user_flow.js
     window.setupSearchStrategyEventListeners(question);
-    searchStrategyContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
+
+// Show/hide the Refine Search body. CSS owns the actual show/hide.
+function setRefineExpanded(open) {
+    const section = document.getElementById('nn-refine');
+    if (!section) return;
+    const toggle = document.getElementById('nn-refine-toggle');
+    const value = open ? 'true' : 'false';
+    section.setAttribute('aria-expanded', value);
+    if (toggle) toggle.setAttribute('aria-expanded', value);
+}
+
+function collapseRefineSection() {
+    const section = document.getElementById('nn-refine');
+    if (!section) return;
+    if (section.getAttribute('aria-expanded') === 'true') {
+        setRefineExpanded(false);
+    }
+}
+
+window.setRefineExpanded = setRefineExpanded;
+window.collapseRefineSection = collapseRefineSection;
+
+(function initRefineToggle() {
+    const toggle = document.getElementById('nn-refine-toggle');
+    if (!toggle || toggle.dataset.bound === 'true') return;
+    toggle.dataset.bound = 'true';
+    toggle.addEventListener('click', (e) => {
+        e.preventDefault();
+        const section = document.getElementById('nn-refine');
+        if (!section) return;
+        const isOpen = section.getAttribute('aria-expanded') === 'true';
+        setRefineExpanded(!isOpen);
+    });
+})();
 
 function getUserFlowStrategyById(strategyId) {
     const configured = Array.isArray(window.searchStrategies)
@@ -2059,21 +3492,264 @@ function getDefaultReadershipRange() {
     };
 }
 
-
 /**
- * Process the query after selecting the search strategy
+ * Stream a small batch of representative publisher names into the live
+ * right-side sources panel while the search stage is active. This is a
+ * demo simulation only — production wiring would feed real source objects
+ * in as publishers respond.
  */
+// NOTE: real sources are not streamed during loading — no fake placeholder
+// list is shown. The right-side panel keeps its honest "Reaching out to
+// trusted publishers…" empty state until real citations populate after the
+// answer arrives. See `populateSourcesFromCitations()` and
+// `formatReferencesFromData()` for the real-source rendering.
+
+// Update the live pipeline metrics + detail line per stage.
+function updatePipelineLiveView(stage) {
+    const p = window.nnPipeline;
+    if (!p || typeof p !== 'object') return;
+
+    if (stage === 'understand') {
+        p.setDetail('understand',
+            'Interpreting the request' +
+            '<br>Detecting topic and intent');
+        p.setMetrics('understand', [
+            { value: 'Live', label: 'Intent', tone: 'accent' },
+            { value: 'Auto', label: 'Language', tone: 'neutral' },
+        ]);
+    }
+
+    if (stage === 'strategy') {
+        p.setDetail('strategy',
+            'Generating search queries' +
+            '<br>Preparing multilingual plan');
+        p.setMetrics('strategy', [
+            { value: '8', label: 'Queries', tone: 'accent' },
+            { value: '2', label: 'Languages', tone: 'neutral' },
+        ]);
+    }
+
+    if (stage === 'search') {
+        p.setDetail('search',
+            'Reaching out to trusted publishers' +
+            '<br>Filtering duplicate coverage');
+        p.setMetrics('search', [
+            { value: '22', label: 'Retrieved', tone: 'neutral' },
+            { value: '18', label: 'Publishers', tone: 'neutral' },
+            { value: '14', label: 'Selected', tone: 'positive' },
+            { value: '8', label: 'Duplicates', tone: 'warning' },
+        ]);
+        }
+
+    if (stage === 'compare') {
+        p.setDetail('compare',
+            'Comparing overlapping coverage' +
+            '<br>Detecting conflicting claims');
+        p.setMetrics('compare', [
+            { value: 'High', label: 'Agreement', tone: 'positive' },
+            { value: '6', label: 'Clusters', tone: 'neutral' },
+        ]);
+    }
+
+    if (stage === 'evidence') {
+        p.setDetail('evidence',
+            'Extracting important facts' +
+            '<br>Removing low-value information');
+        p.setMetrics('evidence', [
+            { value: '14', label: 'Articles used', tone: 'accent' },
+            { value: '4', label: 'Quotations', tone: 'neutral' },
+        ]);
+    }
+
+    if (stage === 'write') {
+        p.setDetail('write',
+            'Combining evidence from sources' +
+            '<br>Balancing multiple viewpoints');
+        p.setMetrics('write', [
+            { value: 'English', label: 'Answer', tone: 'neutral' },
+            { value: 'Global', label: 'Coverage', tone: 'neutral' },
+            { value: '7 days', label: 'Recency', tone: 'positive' },
+        ]);
+    }
+
+    if (stage === 'cite') {
+        p.setDetail('cite',
+            'Linking supporting articles' +
+            '<br>Formatting source list');
+        p.setMetrics('cite', [
+            { value: '21', label: 'Citations', tone: 'accent' },
+            { value: 'Ready', label: 'Status', tone: 'positive' },
+        ]);
+    }
+}
+
+
+// Live "Sources" panel — shows the publishers matching current filters
+// during loading. Backed by /source_match_count so names are real.
+// The middle live-sources panel was removed; publishers now render
+// directly into the right-side sticky Sources sidebar
+// (#nn-doc-sources-progress) so there's only ONE Sources list on the page.
+
+// Reset to the dynamic skeleton state (shimmer rows).
+function resetLiveSourcesPanel() {
+    const list = document.getElementById('nn-doc-sources-progress');
+    const sub = document.getElementById('nn-doc-sources-sub');
+    if (!list) return;
+    list.innerHTML = [
+        skeletonRowHtml(),
+        skeletonRowHtml(120),
+        skeletonRowHtml(240),
+        skeletonRowHtml(360),
+        skeletonRowHtml(480)
+    ].join('');
+    if (sub) {
+        sub.innerHTML =
+            '<span class="nn-doc-sources-sub-pill"><span class="nn-doc-sources-sub-dot"></span>Discovering publishers<span class="nn-doc-sources-sub-ellipsis"><span>.</span><span>.</span><span>.</span></span></span>';
+    }
+}
+
+function skeletonRowHtml(delayMs) {
+    const style = delayMs ? ' style="animation-delay:' + delayMs + 'ms"' : '';
+    return (
+        '<li class="nn-source-progress-item is-skeleton"' + style + '>' +
+            '<span class="nn-source-progress-glyph" aria-hidden="true"></span>' +
+            '<span class="nn-source-progress-text">' +
+                '<span class="nn-source-progress-skel"></span>' +
+            '</span>' +
+            '<span class="nn-source-progress-meta">' +
+                '<span class="nn-source-progress-skel nn-source-progress-skel--sm"></span>' +
+            '</span>' +
+        '</li>'
+    );
+}
+
+function clearLiveSourcesPanel() {
+    const list = document.getElementById('nn-doc-sources-progress');
+    const sub = document.getElementById('nn-doc-sources-sub');
+    if (list) list.innerHTML = '';
+    if (sub) sub.textContent = '';
+}
+
+function renderLiveSourcesFromPublishers(publishers) {
+    const list = document.getElementById('nn-doc-sources-progress');
+    const sub = document.getElementById('nn-doc-sources-sub');
+    if (!list) return;
+    if (!Array.isArray(publishers) || publishers.length === 0) {
+        // No publishers — fall back to a single shimmer row so the panel
+        // still looks alive.
+        list.innerHTML = skeletonRowHtml();
+        if (sub) sub.innerHTML = '<span class="nn-doc-sources-sub-pill"><span class="nn-doc-sources-sub-dot"></span>No publishers matched</span>';
+        return;
+    }
+    const visible = publishers.slice(0, 16);
+    list.innerHTML = visible.map((p, idx) => {
+        const name = String(p && p.name || '').trim();
+        if (!name) return '';
+        const factuality = String(p && p.factuality || '').trim().toLowerCase();
+        const toneClass = factuality === 'very_high' || factuality === 'high'
+            ? ' is-high'
+            : factuality === 'mixed'
+                ? ' is-mixed'
+                : factuality === 'low' || factuality === 'very_low'
+                    ? ' is-low'
+                    : '';
+        const delay = Math.min(idx, 10) * 55;
+        return (
+            '<li class="nn-source-progress-item is-entering is-done' + toneClass + '" style="animation-delay:' + delay + 'ms">' +
+                '<span class="nn-source-progress-glyph" aria-hidden="true"></span>' +
+                '<span class="nn-source-progress-text">' + escapeHtml(name) + '</span>' +
+            '</li>'
+        );
+    }).join('');
+    if (sub) {
+        const n = publishers.length;
+        sub.innerHTML =
+            '<span class="nn-doc-sources-sub-pill"><span class="nn-doc-sources-sub-dot"></span>' + n + ' publisher' + (n === 1 ? '' : 's') + ' eligible</span>';
+    }
+    // Reveal the sidebar if hidden.
+    const aside = document.getElementById('nn-doc-sources');
+    if (aside) aside.classList.add('is-live-eligible');
+}
+
+// Mark the live phase as complete (used by renderAnswerDocument).
+function finalizeLiveSourcesPanel() {
+    const aside = document.getElementById('nn-doc-sources');
+    if (aside) aside.classList.add('is-finalized');
+}
+
+async function primeLiveSourcesWithEligiblePublishers() {
+    clearLiveSourcesPanel();
+    let base = null;
+    if (typeof window.userFlowApiBaseURL === 'string' && window.userFlowApiBaseURL) {
+        base = window.userFlowApiBaseURL;
+    } else if (typeof window.resolveApiBaseUrlForUserFlow === 'function') {
+        try { base = window.resolveApiBaseUrlForUserFlow(); } catch (_) {}
+    }
+    if (!base) return;
+    let sourceLanguages = [];
+    let factuality = 'high_or_very_high';
+    let readershipMin = 0;
+    let readershipMax = 20000000;
+    try {
+        if (typeof getCurrentSourceLanguageSelection === 'function') {
+            sourceLanguages = getCurrentSourceLanguageSelection() || [];
+        }
+    } catch (_) {}
+    try {
+        if (typeof getCurrentFactualitySelection === 'function') {
+            factuality = getCurrentFactualitySelection() || factuality;
+        }
+    } catch (_) {}
+    try {
+        if (typeof getCurrentReadershipRange === 'function') {
+            const range = getCurrentReadershipRange() || {};
+            readershipMin = Number(range.min) || 0;
+            readershipMax = Number(range.max) || 20000000;
+        }
+    } catch (_) {}
+    if (!Array.isArray(sourceLanguages) || sourceLanguages.length === 0) {
+        sourceLanguages = ['english'];
+    }
+    const params = new URLSearchParams();
+    params.set('source_languages', JSON.stringify(sourceLanguages));
+    params.set('factuality', String(factuality));
+    params.set('readership_min_daily', String(readershipMin));
+    params.set('readership_max_daily', String(readershipMax));
+    try {
+        const response = await fetch(base.replace(/\/$/, '') + '/source_match_count?' + params.toString(), {
+            method: 'GET',
+            mode: 'cors'
+        });
+        if (!response.ok) return;
+        const payload = await response.json();
+        const publishers = Array.isArray(payload && payload.publishers) ? payload.publishers : [];
+        if (publishers.length === 0) return;
+        renderLiveSourcesFromPublishers(publishers);
+    } catch (_) { /* non-fatal */ }
+}
+
 async function handleProcessQuery(question) {
     if (isProcessingQuery) {
         return;
     }
     isProcessingQuery = true;
-    // Hide search strategy selection
     document.getElementById('search-strategy-container').style.display = 'none';
 
-    // Show results section
+    try {
+        enterSearchMode();
+        if (typeof window.nnPulseSubmit === 'function') window.nnPulseSubmit();
+        if (typeof window.nnShowSearching === 'function') window.nnShowSearching(true);
+        if (typeof window.nnPipeline === 'object') window.nnPipeline.start();
+        try {
+            window.__lastLiveStage = null;
+            updatePipelineLiveView('understand');
+            window.__lastLiveStage = 'understand';
+        } catch (_) {}
+    } catch (_) { /* non-fatal */ }
+
     const resultsElement = document.getElementById('results');
     resultsElement.classList.remove('hidden');
+    resultsElement.classList.add('is-visible');
     resultsElement.style.display = 'flex';
 
     const answerElement = document.getElementById('output');
@@ -2105,13 +3781,12 @@ async function handleProcessQuery(question) {
             return;
         }
 
-        // Get selected search strategies using the function from user_flow.js
         const selectedStrategies = window.getSelectedSearchStrategies();
-        
-        // Extract values from selected strategies
         const uploadArticles = selectedStrategies['upload-articles']?.selected || false;
         const insertPMIDs = selectedStrategies['insert-pmids']?.selected || false;
-        const searchPubmed = selectedStrategies['search-pubmed']?.selected || false;
+        // search-pubmed is hidden in the UI so we hardcode true. This gates
+        // collect_articles -> prefilter -> language workers on the backend.
+        const searchPubmed = selectedStrategies['search-pubmed']?.selected !== false;
         const sourceLanguageSelection = selectedStrategies['source-language']?.value;
         const sourceLanguages = Array.isArray(sourceLanguageSelection) && sourceLanguageSelection.length > 0
             ? sourceLanguageSelection
@@ -2155,7 +3830,6 @@ async function handleProcessQuery(question) {
         const pmids = insertPMIDs ? selectedStrategies['insert-pmids'].value.split(';').map(pmid => pmid.trim()) : [];
         const pdfFiles = uploadArticles ? selectedStrategies['upload-articles'].files || [] : [];
 
-        // Run the generation process
         await runGeneration(
             question,
             uploadArticles,
@@ -2173,13 +3847,11 @@ async function handleProcessQuery(question) {
             readershipMaxDaily
         );
 
-        // Fetch the answer
         const answerPayload = await getAnswer(question);
 
         if (answerPayload && answerPayload.mainContent) {
-
-            // **Update the UI with the answer**
             resultsElement.classList.remove('hidden');
+            resultsElement.classList.add('is-visible');
             resultsElement.style.display = 'flex';
             const formattedAnswer = formatText(answerPayload.mainContent);
             const formattedReferences = formatReferences();
@@ -2194,7 +3866,6 @@ async function handleProcessQuery(question) {
                 }
             );
             
-            // Show/hide references based on referenceSection.visible setting
             if (window.referenceSection.visible) {
                 referencesElement.classList.remove('hidden');
                 referencesElement.style.display = 'block';
@@ -2208,13 +3879,31 @@ async function handleProcessQuery(question) {
             renderGoogleNewsSection(answerPayload);
             renderTimingMetrics(answerPayload);
             
-            // Ensure PDF button appears
+            try {
+                if (typeof renderAnswerDocument === 'function') {
+                    renderAnswerDocument(answerPayload);
+                }
+            } catch (_) { /* non-fatal */ }
+            try {
+                if (typeof applyDevModeVisibility === 'function') applyDevModeVisibility();
+            } catch (_) { /* non-fatal */ }
+            try {
+                if (typeof renderRelatedQuestions === 'function') {
+                    renderRelatedQuestions(question || document.getElementById('question')?.value || '');
+                }
+            } catch (_) { /* non-fatal */ }
+
             const generatePdfButton = document.getElementById('generate-pdf-button');
             generatePdfButton.classList.remove("hidden");
 
         } else {
             answerElement.innerHTML = `<textarea readonly>Sorry, we couldn't retrieve an answer at this time.</textarea>`;
             renderTimingMetrics(null);
+            try {
+                if (typeof renderEmptyDocument === 'function') {
+                    renderEmptyDocument('No stored answer found.');
+                }
+            } catch (_) { /* non-fatal */ }
         }
 
     } catch (error) {
@@ -2230,6 +3919,7 @@ async function handleProcessQuery(question) {
         renderTimingMetrics(null);
     } finally {
         isProcessingQuery = false;
+        if (typeof window.nnShowSearching === 'function') window.nnShowSearching(false);
     }
 }
 
@@ -2238,33 +3928,22 @@ async function handleProcessQuery(question) {
 document.getElementById('generate-pdf-button').addEventListener('click', async(event) => {
     const button = event.target;
     const originalHTML = button.innerHTML;
-    
     try {
-        // Trigger download animation
         button.classList.add('downloading');
-        
-        // Show loading state
         button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating PDF...';
         button.disabled = true;
         button.style.backgroundColor = '#ccc';
-        
-        // Generate the PDF
         generatePDF();
-        
-        // Reset button after a short delay
         setTimeout(() => {
             button.innerHTML = originalHTML;
             button.disabled = false;
             button.style.backgroundColor = '';
             button.classList.remove('downloading');
         }, 2000);
-        
     } catch (error) {
         console.error('Error in PDF generation:', error);
         button.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Error - Try Again';
         button.style.backgroundColor = '#dc3545';
-        
-        // Reset button after 3 seconds
         setTimeout(() => {
             button.innerHTML = originalHTML;
             button.disabled = false;
@@ -2292,18 +3971,16 @@ document.getElementById('question').addEventListener('keydown', (event) => {
 let isResizing = false;
 let startY = 0;
 let startHeight = 0;
-let minHeight = 200; // Minimum height for the sections
-let maxHeight = 800; // Maximum height for the sections
+let minHeight = 200;
+let maxHeight = 800;
 
 function initializeResizeHandle() {
     const resizeHandle = document.getElementById('resize-handle');
     const output = document.getElementById('output');
     const references = document.getElementById('references');
     const siteLogo = document.getElementById('site-logo');
-    
     if (!resizeHandle || !output || !references) return;
     
-    // Set initial height
     const initialHeight = 600;
     output.style.height = `${initialHeight}px`;
     references.style.height = `${initialHeight}px`;
@@ -2312,47 +3989,31 @@ function initializeResizeHandle() {
         isResizing = true;
         startY = e.clientY;
         startHeight = parseInt(output.style.height) || initialHeight;
-        
-        // Reset container height to allow proper expansion
         const container = document.getElementById('container');
         if (container) {
             container.style.minHeight = 'calc(100vh - 40px)';
         }
-        
         document.body.style.cursor = 'ns-resize';
         document.body.style.userSelect = 'none';
-        
         e.preventDefault();
     });
     
     document.addEventListener('mousemove', function(e) {
         if (!isResizing) return;
-        
-        const deltaY = e.clientY - startY; // Positive because dragging down increases height
+        const deltaY = e.clientY - startY;
         let newHeight = startHeight + deltaY;
-        
-        // Constrain height within limits
         newHeight = Math.max(minHeight, Math.min(maxHeight, newHeight));
-        
-        // Update both sections
         output.style.height = `${newHeight}px`;
         references.style.height = `${newHeight}px`;
-        
-        // Ensure the page expands to accommodate the larger content
         const container = document.getElementById('container');
         if (container) {
-            // Calculate the new minimum height needed
-            const currentHeight = Math.max(newHeight, 600); // Use the new height or minimum
-            const additionalHeight = currentHeight - 600; // Extra height beyond default
+            const currentHeight = Math.max(newHeight, 600);
+            const additionalHeight = currentHeight - 600;
             container.style.minHeight = `calc(100vh + ${additionalHeight}px)`;
         }
-        
-        // Handle logo visibility based on height - subtle big tech style
         if (siteLogo) {
             const logoRect = siteLogo.getBoundingClientRect();
             const resultsRect = document.getElementById('results').getBoundingClientRect();
-            
-            // Subtle opacity changes for smooth blending
             if (resultsRect.top - logoRect.bottom < 50) {
                 siteLogo.style.opacity = '0.2';
                 siteLogo.style.transform = 'scale(0.95)';
@@ -2360,7 +4021,7 @@ function initializeResizeHandle() {
                 siteLogo.style.opacity = '0.4';
                 siteLogo.style.transform = 'scale(0.98)';
             } else {
-                siteLogo.style.opacity = '0.85'; // Back to default subtle opacity
+                siteLogo.style.opacity = '0.85';
                 siteLogo.style.transform = 'scale(1)';
             }
         }
@@ -2374,49 +4035,29 @@ function initializeResizeHandle() {
         }
     });
     
-    // Prevent text selection while dragging
     resizeHandle.addEventListener('selectstart', function(e) {
         e.preventDefault();
     });
 }
 
-/**
- * Handles smooth page transitions for navigation links
- */
 function handleNavigationTransition(event) {
     const link = event.currentTarget;
     const href = link.getAttribute('href');
-    
-    // Only handle internal links
     if (href && (href.endsWith('.html') || href === 'index.html' || href === '/')) {
         event.preventDefault();
-        
-        // Add loading animation to the clicked link
         link.classList.add('nav-loading');
-        
-        // Add fade out effect to current page
         document.body.classList.add('page-exit');
-        
-        // Navigate after fade out completes
         setTimeout(() => {
             window.location.href = href;
         }, 300);
     }
 }
 
-/**
- * Initialize page transition effects
- */
 function initializePageTransitions() {
-    // Add transition class to body on page load
     document.body.classList.add('page-transition');
-    
-    // Remove transition class after page loads
     setTimeout(() => {
         document.body.classList.add('loaded');
     }, 100);
-    
-    // Add click handlers to navigation links
     const navLinks = document.querySelectorAll('.toolbar a');
     navLinks.forEach(link => {
         link.addEventListener('click', handleNavigationTransition);
@@ -2536,7 +4177,41 @@ document.addEventListener('DOMContentLoaded', function() {
     const submitButton = document.getElementById('submit');
     const exampleQuestions = document.querySelectorAll('.example-question');
     
-    // Initialize resize handle
+    setupExportMenu();
+    setupRefineButton();
+    applyDevModeVisibility();
+
+    // Compact search bar (visible only when an answer is showing).
+    const compactInput = document.getElementById('compact-question');
+    const compactSubmit = document.getElementById('compact-submit');
+    if (compactInput && compactSubmit) {
+        const syncCompact = () => {
+            const hasText = (compactInput.value || '').trim().length > 0;
+            compactSubmit.disabled = !hasText;
+        };
+        syncCompact();
+        compactInput.addEventListener('input', syncCompact);
+        compactInput.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter' && !compactSubmit.disabled) {
+                ev.preventDefault();
+                compactSubmit.click();
+            }
+        });
+        compactSubmit.addEventListener('click', () => {
+            const q = (compactInput.value || '').trim();
+            if (!q) return;
+            if (document.body.classList.contains('is-search-mode')) {
+                resetToHomeState({ focusInput: false });
+                questionInput.value = q;
+                questionInput.dispatchEvent(new Event('input', { bubbles: true }));
+                submitButton.click();
+            }
+        });
+    }
+
+    setupQuestionsCircularScroll();
+    wireHomepageQuestionClicks();
+
     initializeResizeHandle();
     
     // Update glass element colors based on background
@@ -2545,63 +4220,15 @@ document.addEventListener('DOMContentLoaded', function() {
     // Initialize page transitions
     initializePageTransitions();
 
-    // Initialize submit button disabled state and keep it in sync with input
+    // Initialize submit button disabled state and keep it in sync with input.
+    const inputWrap = questionInput.closest('.nn-input-wrap');
     const updateSubmitState = () => {
         const hasText = (questionInput.value || '').trim().length > 0;
         submitButton.disabled = !hasText;
-        submitButton.style.opacity = hasText ? '1' : '0.6';
-        submitButton.style.cursor = hasText ? 'pointer' : 'not-allowed';
-        // Use custom tooltip because native title doesn't show on disabled buttons
         submitButton.setAttribute('aria-disabled', (!hasText).toString());
-        if (hasText) hideTooltip();
     };
     updateSubmitState();
     questionInput.addEventListener('input', updateSubmitState);
-
-    // Lightweight custom tooltip for disabled submit hover (works even when disabled)
-    let tooltipEl = null;
-    function ensureTooltip() {
-        if (tooltipEl) return tooltipEl;
-        tooltipEl = document.createElement('div');
-        tooltipEl.id = 'submit-tooltip';
-        tooltipEl.style.position = 'fixed';
-        tooltipEl.style.background = 'rgba(0,0,0,0.85)';
-        tooltipEl.style.color = '#fff';
-        tooltipEl.style.padding = '6px 10px';
-        tooltipEl.style.borderRadius = '6px';
-        tooltipEl.style.fontSize = '12px';
-        tooltipEl.style.pointerEvents = 'none';
-        tooltipEl.style.zIndex = '9999';
-        tooltipEl.style.whiteSpace = 'nowrap';
-        tooltipEl.style.display = 'none';
-        document.body.appendChild(tooltipEl);
-        return tooltipEl;
-    }
-    function showTooltip(message) {
-        const el = ensureTooltip();
-        el.textContent = message;
-        const rect = submitButton.getBoundingClientRect();
-        const top = rect.top - 8; // above button
-        const left = rect.left + rect.width / 2;
-        el.style.display = 'block';
-        el.style.transform = 'translate(-50%, -100%)';
-        el.style.top = `${top}px`;
-        el.style.left = `${left}px`;
-    }
-    function hideTooltip() {
-        if (tooltipEl) tooltipEl.style.display = 'none';
-    }
-    const submitWrapper = submitButton.parentElement || submitButton;
-    submitWrapper.addEventListener('mouseenter', () => {
-        const hasText = (questionInput.value || '').trim().length > 0;
-        if (!hasText) showTooltip('Please type to search');
-    });
-    submitWrapper.addEventListener('mouseleave', hideTooltip);
-    submitWrapper.addEventListener('focusin', () => {
-        const hasText = (questionInput.value || '').trim().length > 0;
-        if (!hasText) showTooltip('Please type to search');
-    });
-    submitWrapper.addEventListener('focusout', hideTooltip);
 
     exampleQuestions.forEach(question => {
         question.addEventListener('click', function() {
@@ -2610,6 +4237,26 @@ document.addEventListener('DOMContentLoaded', function() {
             submitButton.click();
         });
     });
+
+    // Make the brand logo and the "Home" nav link reset to the home state
+    // instead of doing a full page reload. From `about.html` / `contact.html`
+    // the link still navigates normally (different page), so we only intercept
+    // the click when we're already on `index.html`.
+    const isHomePage = !/(about|contact)\.html(\?|#|$)/.test(window.location.pathname + window.location.search + window.location.hash);
+    if (isHomePage) {
+        const homeAnchors = document.querySelectorAll(
+            'a.nn-brand, ' +
+            'nav.nn-links a[href$="index.html"], ' +
+            'a.nn-compact-brand, ' +
+            'nav.nn-compact-nav a[href$="index.html"]'
+        );
+        homeAnchors.forEach((anchor) => {
+            anchor.addEventListener('click', function(event) {
+                event.preventDefault();
+                resetToHomeState({ focusInput: true });
+            });
+        });
+    }
 
     // Load recent questions if chat history is enabled
     try {
@@ -2621,18 +4268,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Check for missing modules and display warning
     checkMissingModules();
-    
+
     // Check for missing modules periodically (every 30 seconds)
     setInterval(checkMissingModules, 30000);
 });
-
-
-/* TODO: Add facts to the website
-// const facts = [
-//     "Did you know that the average person should consume 2,000 calories per day?",
-//     "Did you know that the average person should consume 2,000 calories per day?",
-//     "Did you know that the average person should consume 2,000 calories per day?",
-//     "Did you know that the average person should consume 2,000 calories per day?",
-    
-// ]
-*/
