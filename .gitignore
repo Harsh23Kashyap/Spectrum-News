@@ -1,0 +1,20 @@
+# Local agent / editor tooling state
+.claude/
+.cursor/
+.codex/
+AGENTS.md
+
+# Per-developer local files
+user_env.js
+.active_nerd_state
+
+# Runtime artifacts
+__pycache__/
+*.pyc
+node_modules/
+*.log
+logs/
+historical_answer.json
+
+# Secrets — never commit env files that hold real API keys.
+newsnerd/customnerd-backend/variables.env
