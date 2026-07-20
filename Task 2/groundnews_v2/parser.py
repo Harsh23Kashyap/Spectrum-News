@@ -6,7 +6,7 @@ extract the outlet, media bias, factuality, and ownership into a Record.
 The parser is **DOM-based**, not text-based. We locate elements via stable
 selectors (anchor IDs, badge classes, section containers) instead of relying
 on `inner_text()` which depends on browser layout. This makes the parser
-robust to whitespace, line breaks, and minor HTML refactors.
+tolerant of whitespace, line breaks, and minor HTML refactors.
 
 DOM contract (observed from live diagnostic + saved HTML, 2026-07-19):
 

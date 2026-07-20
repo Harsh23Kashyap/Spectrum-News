@@ -103,7 +103,7 @@ Expected: `Ran 64 tests in 5.2s — OK`.
 ### What the diagnostic revealed
 
 - **Page types we handle:** full data (WPO, CNN), empty data (fox-news has h1 but no ratings), 404 stub (Reuters, the-guardian — no h1, no `#bias-ratings`).
-- **The DOM is more structured than the original scraper assumed.** Each card has stable IDs: anchors `interest-bias-review-AllSides` etc., ownership uses `bg-mediaopoly-*` classes, factuality uses `bg-factuality-*`. The parser was rewritten to use these DOM selectors, not text parsing — so it's robust to whitespace, line breaks, and minor HTML refactors.
+- **The DOM is more structured than the original scraper assumed.** Each card has stable IDs: anchors `interest-bias-review-AllSides` etc., ownership uses `bg-mediaopoly-*` classes, factuality uses `bg-factuality-*`. The parser was rewritten to use these DOM selectors, not text parsing — so it's tolerant of whitespace, line breaks, and minor HTML refactors.
 - **WPO has 72 interest links** on the page (under "Similar News Topics" + "Topics Most Covered by" + "Sources Covering"). Reuters has 11 (404 — fewer because Ground News still shows the global interest sidebar).
 
 ## What comes next (after the parser)

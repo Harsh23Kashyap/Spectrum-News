@@ -160,13 +160,6 @@ function resetToHomeState(options) {
     }
 }
 
-/**
- * Asynchronously checks if a given user query is valid.
- *
- * @param {string} userQuery - The user query to be checked.
- * @return {Promise<Object>} A Promise that resolves to the response object.
- * @throws {Error} If the network response is not ok.
- */
 async function check_valid(userQuery) {
     try {
         const response = await fetch(`${baseURL}/check_valid/${userQuery}`, {
@@ -187,13 +180,6 @@ async function check_valid(userQuery) {
 }
 
 
-/**
- * Generates an answer based on the given question.
- *
- * @param {string} question - The question to generate an answer for.
- * @return {Promise<Object>} A Promise that resolves to the generated answer.
- * @throws {Error} If the network response is not ok.
- */
 const generate = async (question) => {
     try {
         const queryUrl = `${baseURL}/generate/${encodeURIComponent(question)}`;
@@ -217,13 +203,6 @@ const generate = async (question) => {
     }
 };
 
-/**
- * Retrieves a similarity search result from the server based on the provided question.
- *
- * @param {string} question - The question to be searched.
- * @return {Promise<Object>} A promise that resolves to the similarity search result object.
- * @throws {Error} If the network response is not ok.
- */
 const get_sim = async (question) => {
     try {
         const queryUrl = `${baseURL}/db_sim_search/${encodeURIComponent(question)}`;
@@ -247,14 +226,7 @@ const get_sim = async (question) => {
     }
 };
 
-/**
- * Split the citation into its components using regex
- *
- * @param {string} citation - The citation to be parsed
- * @return {Array} An array containing the authors, title, and journal of the citation
- */
 function parseCitation(citation) {
-    // Split the citation into its components using regex
     citation = citation.slice(1);
     const firstDotIndex = citation.indexOf('.');
     const secondDotIndex = citation.indexOf('.', firstDotIndex + 1);
@@ -274,72 +246,47 @@ function withCitationScopeNote(title, citation) {
     return String(title || '').trim();
 }
 
-/**
- * Formats raw reference text by converting URLs to hyperlinks and improving formatting
- *
- * @param {string} rawText - The raw reference text to format
- * @return {string} The formatted reference text with hyperlinks
- */
 const formatRawReferences = (rawText) => {
     if (!rawText || !rawText.trim()) {
         return '';
     }
-    
+
     let formattedText = rawText.trim();
-    
-    // Convert URLs to hyperlinks - matches http/https URLs
+
     formattedText = formattedText.replace(
         /(https?:\/\/[^\s<>"]+)/gi,
         '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>'
     );
-    
-    // Format reference numbers [1], [2], etc. to be bold
+
     formattedText = formattedText.replace(
         /(\[\d+\])/g,
         '<strong>$1</strong>'
     );
-    
-    // Format numbered references like "1.", "2.", etc. to be bold
+
     formattedText = formattedText.replace(
         /^(\d+\.)\s/gm,
         '<strong>$1</strong> '
     );
-    
-    // Add proper line breaks between different references
-    // Split by newlines and process each line
+
     const lines = formattedText.split(/\r?\n/);
     const processedLines = lines.map(line => {
         line = line.trim();
         if (!line) return '';
-        
-        // If line starts with a reference number, add extra spacing
-        if (/^(\[\d+\]|\d+\.)/.test(line)) {
-            return line;
-        }
-        
         return line;
     }).filter(line => line !== '');
-    
-    // Join lines with proper spacing
+
     formattedText = processedLines.join('<br><br>');
-    
-    // Format quoted titles to be italic
+
     formattedText = formattedText.replace(
         /"([^"]+)"/g,
         '<em>"$1"</em>'
     );
-    
-    // Clean up multiple spaces
+
     formattedText = formattedText.replace(/\s+/g, ' ');
-    
+
     return formattedText;
 };
 
-/**
- * Formats references from the stored references content as clickable links.
- *
- * @return {string} The formatted references as a string.
- */
 function safeParseStoredArray(value, fallbackLabel = 'reference data') {
     try {
         const parsed = value ? JSON.parse(value) : [];
@@ -585,30 +532,22 @@ const extractReferences = (output) => {
         "Reference"
       ];
       
-      // Initialize referencePart as undefined
       let referencePart = undefined;
-      
-      // Loop through each marker and try to find a match
+
       for (const marker of referenceMarkers) {
         if (output.includes(marker)) {
-          // Split using the first matching marker and break the loop
           referencePart = output.split(marker)[1];
           break;
         }
       }
     
     if (!referencePart) return [];
-  
-    // Use a regex that matches both [n] and n. formats
+
     const referenceRegex = /(\[\d+\]|\d+\.)/g;
-    
-    // Find all matches
     const matches = referencePart.match(referenceRegex) || [];
-    
-    // Normalize and deduplicate the matches
     const uniqueReferences = [...new Set(matches.map(normalizeReference))];
-    
-    // Convert back to original format, preferring [n] over n.
+
+    // Prefer [n] over n. when both forms appear.
     return uniqueReferences.map(num => matches.find(ref => normalizeReference(ref) === num) || `[${num}]`);
   };
 
@@ -767,12 +706,8 @@ function normalizePdfSectionText(value) {
         .trim();
 }
 
-/**
- * Generates a PDF document based on the formatted text content.
- */
 const generatePDF = () => {
     try {
-        // Check if jsPDF is available
         if (typeof window.jspdf === 'undefined') {
             console.error('jsPDF library not loaded');
             alert('PDF generation library not loaded. Please refresh the page and try again.');
@@ -780,8 +715,7 @@ const generatePDF = () => {
         }
 
         const { jsPDF } = window.jspdf;
-        
-        // Get the latest answer payload + question context
+
         const currentInputQuestion = document.getElementById('question').value.trim();
         const question = (localStorage.getItem('answerQuestion') || currentInputQuestion).trim();
         const mainOutput = normalizePdfSectionText(localStorage.getItem('rawOutput') || '');
@@ -792,10 +726,8 @@ const generatePDF = () => {
             return;
         }
 
-        // Create PDF document
         const doc = new jsPDF();
-        
-        // Set up document properties
+
         const lineHeight = 7;
         let y = 20;
         const listItemIndent = 10;
@@ -868,13 +800,11 @@ const generatePDF = () => {
             });
         };
 
-        // Add header with site information
         doc.setFontSize(14);
         doc.setFont("helvetica", "bold");
         doc.text(window.env.FRONTEND_FLOW.SITE_NAME || "Custom Nerd", margin, y);
         y += 10;
-        
-        // Add current date and time
+
         const now = new Date();
         const dateStr = now.toLocaleDateString();
         const timeStr = now.toLocaleTimeString();
@@ -883,7 +813,6 @@ const generatePDF = () => {
         doc.text(`Generated on: ${dateStr} at ${timeStr}`, margin, y);
         y += 15;
 
-        // Add the question as a title
         doc.setFontSize(16);
         doc.setFont("helvetica", "bold");
         doc.text("Question:", margin, y);
@@ -897,12 +826,10 @@ const generatePDF = () => {
         });
         y += 10;
 
-        // Add separator line
         doc.setDrawColor(200, 200, 200);
         doc.line(margin, y, margin + maxWidth, y);
         y += 15;
 
-        // Add the NewsNerd content
         doc.setFontSize(12);
         doc.setFont("helvetica", "bold");
         doc.text("NewsNerd Synthesis:", margin, y);
@@ -1765,52 +1692,40 @@ const getAnswer = async (question) => {
     };
 };
 
-/**
- * Detects background color and sets appropriate text colors for glass elements
- */
 function updateGlassElementColors() {
     const bodyBgColor = window.getComputedStyle(document.body).backgroundColor;
     const root = document.documentElement;
-    
-    // Parse RGB values from computed style
+
     const rgbMatch = bodyBgColor.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
     if (rgbMatch) {
         const r = parseInt(rgbMatch[1]);
         const g = parseInt(rgbMatch[2]);
         const b = parseInt(rgbMatch[3]);
-        
-        // Calculate luminance to determine if background is dark or light
+
+        // Relative luminance — pick light or dark text for glass overlays.
         const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-        
-        // Get submit button color from user_env.js
+
         const submitButtonColor = window.env?.FRONTEND_FLOW?.STYLES?.SUBMIT_BUTTON_BG || '#007bff';
-        
+
         if (luminance < 0.5) {
-            // Dark background - use light colors
             root.style.setProperty('--text-color', '#ffffff');
             root.style.setProperty('--border-color', 'rgba(255, 255, 255, 0.3)');
             root.style.setProperty('--accent-text-color', submitButtonColor);
-            root.style.setProperty('--accent-border-color', submitButtonColor + '66'); // Add transparency
+            root.style.setProperty('--accent-border-color', submitButtonColor + '66');
         } else {
-            // Light background - use dark colors
             root.style.setProperty('--text-color', '#1a202c');
             root.style.setProperty('--border-color', 'rgba(255, 255, 255, 0.2)');
             root.style.setProperty('--accent-text-color', submitButtonColor);
-            root.style.setProperty('--accent-border-color', submitButtonColor + '4D'); // Add transparency
+            root.style.setProperty('--accent-border-color', submitButtonColor + '4D');
         }
     }
 }
 
-/**
- * Triggers the smooth color change animation for the submit button
- */
 function triggerSubmitAnimation() {
     const submitButton = document.getElementById('submit');
     
-    // Add smooth color change animation
     submitButton.classList.add('submitting');
-    
-    // Remove animation class after animation completes
+
     setTimeout(() => {
         submitButton.classList.remove('submitting');
         submitButton.style.backgroundColor = "#ccc";  // Grey out button
@@ -1818,11 +1733,6 @@ function triggerSubmitAnimation() {
     }, 600);
 }
 
-/**
- * Handles the click event of the submit button.
- * 
- * @returns {Promise<void>} A Promise that resolves when the function completes.
- */
 document.getElementById('submit').addEventListener('click', async () => {
     triggerSubmitAnimation();
 
@@ -4092,20 +4002,18 @@ async function checkMissingModules() {
             return; // Elements not found
         }
 
-        // Get all warnings (modules + API keys)
         const allWarnings = result.warnings || {};
         
-        // Check if user has dismissed warnings
+        // Keep dismissed keys that still appear
         const dismissedWarnings = JSON.parse(localStorage.getItem('dismissedWarnings') || '[]');
         const currentWarningKeys = Object.keys(allWarnings);
         
-        // Clear dismissed warnings that are no longer present (they've been fixed)
+        // Clear dismissed keys that no longer appear (they've been fixed)
         const stillDismissed = dismissedWarnings.filter(key => currentWarningKeys.includes(key));
         if (stillDismissed.length !== dismissedWarnings.length) {
             localStorage.setItem('dismissedWarnings', JSON.stringify(stillDismissed));
         }
-        
-        // Filter out dismissed warnings
+
         const activeWarnings = {};
         for (const [key, value] of Object.entries(allWarnings)) {
             if (!stillDismissed.includes(key)) {
@@ -4118,7 +4026,6 @@ async function checkMissingModules() {
             return;
         }
 
-        // Build warning message in clean format
         let warningHTML = '';
         const warningEntries = Object.entries(activeWarnings);
         for (let i = 0; i < warningEntries.length; i++) {
@@ -4213,14 +4120,10 @@ document.addEventListener('DOMContentLoaded', function() {
     wireHomepageQuestionClicks();
 
     initializeResizeHandle();
-    
-    // Update glass element colors based on background
     updateGlassElementColors();
-    
-    // Initialize page transitions
     initializePageTransitions();
 
-    // Initialize submit button disabled state and keep it in sync with input.
+    // Keep Search disabled until the input has text.
     const inputWrap = questionInput.closest('.nn-input-wrap');
     const updateSubmitState = () => {
         const hasText = (questionInput.value || '').trim().length > 0;
@@ -4266,9 +4169,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     } catch (e) { console.warn('Could not determine chat history setting', e); }
 
-    // Check for missing modules and display warning
     checkMissingModules();
-
-    // Check for missing modules periodically (every 30 seconds)
     setInterval(checkMissingModules, 30000);
 });

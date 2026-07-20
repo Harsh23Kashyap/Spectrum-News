@@ -177,7 +177,7 @@ Three page types the parser handles (and what the original scraper silently fail
 2. **Empty data** — Fox News. `h1` present, but bias block has no ratings (just "Do you disagree?" prompt). Ownership may or may not be filled.
 3. **404 stub** — Reuters, the-guardian. No `h1`, no `#bias-ratings`, no h3 cards. Page is just a "this slug doesn't exist" stub.
 
-**Key DOM finding:** each source-review link has a stable ID pattern — `a[id^="interest-bias-review-"]` for AllSides, Ad Fontes Media, Media Bias/Fact Check. The original parser didn't use these IDs; it walked ancestor divs looking for "Learn more about" text. The new parser uses the IDs directly, so it's robust to whitespace, line breaks, and CSS changes.
+**Key DOM finding:** each source-review link has a stable ID pattern — `a[id^="interest-bias-review-"]` for AllSides, Ad Fontes Media, Media Bias/Fact Check. The original parser didn't use these IDs; it walked ancestor divs looking for "Learn more about" text. The new parser uses the IDs directly, so it's tolerant of whitespace, line breaks, and CSS changes.
 
 ---
 

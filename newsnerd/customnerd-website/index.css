@@ -136,11 +136,8 @@ body {
   background-color: transparent !important;
 }
 
-/* ============================================================
-   Search mode — moment a query is submitted, homepage chrome
-   collapses: hero, full search box, recent questions, trust line
-   hide; a compact sticky search bar takes its place at top.
-   ============================================================ */
+/* Search mode: on submit, homepage chrome collapses and a compact
+   sticky search bar takes its place at the top. */
 .nn-home > .nn-hero,
 .nn-home > .nn-search,
 .nn-home > .nn-questions,

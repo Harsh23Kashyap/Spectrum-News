@@ -2336,7 +2336,7 @@ function setupDropdownFor(strategy, opts) {
             if (oLi) oLi.setAttribute('aria-selected', 'false');
           }
         });
-        // Update the trigger label to the selected text
+        // Keep the closed-state label in sync with the selection
         const labelText = (li.textContent || '').trim();
         const lblEl = document.getElementById(`${strategy.id}-dd-label`);
         if (lblEl && labelText) lblEl.textContent = labelText;
@@ -2626,7 +2626,6 @@ function handleFileSelect(e, strategy, fileList) {
       fileElement.file = file;
       fileList.appendChild(fileElement);
 
-      // Add hover effects
       fileElement.addEventListener('mouseenter', () => {
         fileElement.style.transform = 'translateY(-2px)';
         fileElement.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
