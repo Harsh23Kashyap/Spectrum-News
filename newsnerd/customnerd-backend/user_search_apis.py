@@ -5134,6 +5134,14 @@ def collect_articles(
         }
     )
 
+    if final_articles:
+        try:
+            from groundnews_loader import annotate_article
+            for art in final_articles:
+                annotate_article(art, source_name_attr="source")
+        except Exception as e:
+            logging.debug(f"[user_search_apis] groundnews annotate skipped: {e}")
+
     if include_diagnostics:
         return final_articles, diagnostics
     return final_articles

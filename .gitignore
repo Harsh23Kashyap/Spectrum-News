@@ -15,6 +15,7 @@ node_modules/
 *.log
 logs/
 historical_answer.json
+.venv/
 
 # Secrets — never commit env files that hold real API keys.
 newsnerd/customnerd-backend/variables.env

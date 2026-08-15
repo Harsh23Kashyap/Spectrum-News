@@ -250,8 +250,19 @@ def _coerce_to_str(val: Any, default: str = "") -> str:
 
 
 def _ensure_fields(d: Dict[str, Any], reference: Dict[str, Any]) -> Dict[str, Any]:
-    """Guarantees all keys from `reference` exist in d, filling missing with blank / None."""
-    return {k: d.get(k, v) for k, v in reference.items()}
+    """Guarantees all keys from `reference` exist in d, filling missing with blank / None.
+
+    Returns a NEW dict that preserves ALL of d (including extra fields not
+    in `reference`, e.g. groundnews_v2's `_groundnews` trust badges, custom
+    domain metadata) AND fills in any missing reference fields from
+    `reference`'s defaults. Mutates and returns a shallow copy of d.
+    """
+    if d is None:
+        d = {}
+    out = dict(d)
+    for k, v in reference.items():
+        out.setdefault(k, v)
+    return out
 
 
 # ---------- 2. canonical defaults -------------------------------------------- #
@@ -618,8 +629,13 @@ def _coerce_to_str(val: Any, default: str = "") -> str:
 
 def _ensure_fields(d: Dict[str, Any],
                    reference: Dict[str, Any]) -> Dict[str, Any]:
-    """Guarantee all keys from reference exist in d."""
-    return {k: d.get(k, v) for k, v in reference.items()}
+    """Guarantee all keys from reference exist in d (preserves d's extra fields)."""
+    if d is None:
+        d = {}
+    out = dict(d)
+    for k, v in reference.items():
+        out.setdefault(k, v)
+    return out
 
 
 def _flatten_authors(raw: Any) -> str:
@@ -717,12 +733,25 @@ def organize_database_articles(
         organize_timing["parse_seconds"] = round(max(0.0, time.perf_counter() - stage_clock), 4)
         stage_clock = time.perf_counter()
         for key, value in cached_article.items():
-            if key != "is_relevant":
-                cached_article[key] = _coerce_to_str(value)
+            if key == "is_relevant":
+                continue
+            if isinstance(value, (dict, list)):
+                # keep structured extras (e.g. _groundnews trust badges) as-is
+                continue
+            cached_article[key] = _coerce_to_str(value)
         if not cached_article.get("source_language") and source_language_hint:
             cached_article["source_language"] = source_language_hint
         if source_url and not cached_article.get("url"):
             cached_article["url"] = source_url
+        # Re-attach any extra fields from the input article that aren't part
+        # of DEFAULT_ARTICLE (e.g. groundnews_v2 `_groundnews` trust badges).
+        # The cache only stores DEFAULT_ARTICLE fields, so input-side extras
+        # must be re-attached here. We always overwrite (not just-if-missing)
+        # so a fresh input value wins over a stale or wrong-type cached value.
+        if isinstance(article, dict):
+            for k, v in article.items():
+                if k not in DEFAULT_ARTICLE:
+                    cached_article[k] = v
         organize_timing["clean_seconds"] = round(max(0.0, time.perf_counter() - stage_clock), 4)
         organize_timing["cache_hit"] = True
         if include_timing:
@@ -767,6 +796,16 @@ def organize_database_articles(
         "url":         _coerce_to_str(meta.get("url")),
         "date":        _coerce_to_str(meta.get("date")),
     })
+
+    # Preserve any extra fields from the input article that aren't part of
+    # DEFAULT_ARTICLE — e.g. groundnews_v2 trust badges (`_groundnews`),
+    # custom domain metadata, etc. Without this, downstream pipeline stages
+    # that rebuild via DEFAULT_ARTICLE.copy() (cache path) would silently
+    # drop them.
+    if isinstance(article, dict):
+        for k, v in article.items():
+            if k not in article_data:
+                article_data[k] = v
 
     if isinstance(article, dict):
         passthrough_fields = [
@@ -902,8 +941,11 @@ def organize_database_articles(
     # 4.8  final sanitation – **string-ify everything** ---------------------- #
     article_data = _ensure_fields(article_data, DEFAULT_ARTICLE)
     for k, v in article_data.items():
-        if k != "is_relevant":                 # keep the bool as-is
-            article_data[k] = _coerce_to_str(v)
+        if k == "is_relevant":                 # keep the bool as-is
+            continue
+        if isinstance(v, (dict, list)):       # keep structured extras (e.g. _groundnews) as-is
+            continue
+        article_data[k] = _coerce_to_str(v)
 
     try:
         _store_cached_processed_article(
@@ -2556,6 +2598,9 @@ def print_referenced_articles(final_output, json_data):
             "resolved_thumbnail_url": thumbnail_url,
             "resolved_source_url": resolved_source_url,
             "image_debug_reason": "feed_thumbnail_preserved" if thumbnail_url else "no_image_yet",
+            # groundnews_v2 trust badges (bias / factuality / ownership) — only
+            # included when the article was annotated upstream.
+            "_groundnews": article.get("_groundnews"),
         }
 
     def maybe_enrich_thumbnail(payload: Dict[str, Any]) -> Tuple[Dict[str, Any], bool]:
