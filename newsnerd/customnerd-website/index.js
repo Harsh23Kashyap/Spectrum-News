@@ -129,8 +129,13 @@ function resetToHomeState(options) {
     if (questionH1) { questionH1.textContent = ''; }
 
     try {
-        if (typeof window.nnPipeline === 'object' && typeof window.nnPipeline.start === 'function') {
-            window.nnPipeline.start();
+        if (typeof window.nnPipeline === 'object' && typeof window.nnPipeline.reset === 'function') {
+            // Use `reset` (not `start`) so we don't re-engage the live
+            // pipeline treatment — `start()` adds `is-search-mode-pipeline`
+            // back to body after `exitSearchMode()` has removed it, which
+            // keeps the live panel visible on the home page. `reset()`
+            // clears the pipeline state without re-adding the body class.
+            window.nnPipeline.reset();
         }
     } catch (_) { /* non-fatal */ }
 
@@ -715,184 +720,609 @@ const generatePDF = () => {
         }
 
         const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ unit: 'pt', format: 'a4' });
 
+        // ---------- Page metrics (A4) ----------
+        const PAGE_W = doc.internal.pageSize.getWidth();   // 595.28
+        const PAGE_H = doc.internal.pageSize.getHeight();  // 841.89
+        const M = 48;                  // outer margin
+        const CONTENT_W = PAGE_W - M * 2; // ~499
+        const TOP = M;                 // top margin
+        const BOTTOM = PAGE_H - M;     // bottom margin
+        const HEADER_Y = 28;           // header baseline
+        const FOOTER_Y = PAGE_H - 24;  // footer baseline
+
+        // Brand colors (RGB tuples)
+        const C_INK      = [15, 23, 42];     // #0F172A — body text
+        const C_INK_2    = [71, 85, 105];    // #475569 — secondary
+        const C_MUTED    = [148, 163, 184];  // #94A3B8 — meta / lines
+        const C_ACCENT   = [37, 99, 235];    // #2563EB — brand
+        const C_ACCENT_S = [219, 234, 254];  // #DBEAFE — accent tint
+        const C_GREEN    = [22, 163, 74];    // #16A34A
+        const C_GREEN_S  = [220, 252, 231];  // #DCFCE7
+        const C_AMBER    = [217, 119, 6];    // #D97706
+        const C_AMBER_S  = [254, 243, 199];  // #FEF3C7
+        const C_RED      = [185, 28, 28];    // #B91C1C
+        const C_RED_S    = [254, 226, 226];  // #FEE2E2
+        const C_GRAY     = [100, 116, 139];  // #64748B
+        const C_GRAY_S   = [241, 245, 249];  // #F1F5F9
+        const C_BAND_BG  = [248, 250, 252];  // #F8FAFC
+
+        // ---------- Data ----------
         const currentInputQuestion = document.getElementById('question').value.trim();
-        const question = (localStorage.getItem('answerQuestion') || currentInputQuestion).trim();
+        const question = (localStorage.getItem('answerQuestion') || currentInputQuestion || 'Untitled question').trim();
         const mainOutput = normalizePdfSectionText(localStorage.getItem('rawOutput') || '');
         const googleOutput = normalizePdfSectionText(localStorage.getItem('googleNewsOutput') || '');
+        const stats = (() => {
+            try { return JSON.parse(localStorage.getItem('answerStats') || 'null') || {}; }
+            catch (_) { return {}; }
+        })();
 
         if ((!mainOutput && !googleOutput) || /^connecting\.{0,3}$/i.test(mainOutput || googleOutput)) {
             alert('No answer available to download. Please generate an answer first.');
             return;
         }
 
-        const doc = new jsPDF();
-
-        const lineHeight = 7;
-        let y = 20;
-        const listItemIndent = 10;
-        const maxWidth = 180;
-        const pageHeight = doc.internal.pageSize.height;
-        const margin = 15;
-
-        const addFormattedText = (text, startX, fontSize = 12) => {
-            let x = startX;
-            const lines = text.split('\n');
-
-            lines.forEach(line => {
-                x = startX;
-                const isListItem = line.trim().startsWith('-');
-                if (isListItem) {
-                    x += listItemIndent;
-                    line = line.substring(line.indexOf('-') + 1).trim();
-                    doc.setFont("helvetica", "normal");
-                    doc.setFontSize(fontSize);
-                    doc.text('•', startX, y);
-                }
-
-                const parts = line.split(/(\*\*.*?\*\*)/);
-
-                parts.forEach(part => {
-                    if (part.startsWith('**') && part.endsWith('**')) {
-                        doc.setFont("helvetica", "bold");
-                        part = part.slice(2, -2);
-                    } else {
-                        doc.setFont("helvetica", "normal");
-                    }
-
-                    doc.setFontSize(fontSize);
-                    const words = part.split(' ');
-                    let currentLine = '';
-
-                    words.forEach(word => {
-                        const testLine = currentLine + (currentLine ? ' ' : '') + word;
-                        const testWidth = doc.getTextWidth(testLine);
-
-                        if (testWidth > maxWidth - x + margin) {
-                            if (y > pageHeight - 20) {
-                                doc.addPage();
-                                y = 20;
-                            }
-                            doc.text(currentLine, x, y);
-                            y += lineHeight;
-                            currentLine = word;
-                            x = isListItem ? startX + listItemIndent : startX;
-                        } else {
-                            currentLine = testLine;
-                        }
-                    });
-
-                    if (currentLine) {
-                        if (y > pageHeight - 20) {
-                            doc.addPage();
-                            y = 20;
-                        }
-                        doc.text(currentLine, x, y);
-                        x += doc.getTextWidth(currentLine) + 1;
-                    }
-                });
-
-                y += lineHeight;
-                if (y > pageHeight - 20) {
-                    doc.addPage();
-                    y = 20;
-                }
-            });
+        // Citations (parsed objects if available; else fall back to text list).
+        const parseCitations = (group) => {
+            const isGoogle = group === 'google';
+            const raw = isGoogle
+                ? (localStorage.getItem('googleReferenceObject') || localStorage.getItem('googleNewsCitations'))
+                : (localStorage.getItem('referenceObject') || localStorage.getItem('citations') || localStorage.getItem('allArticles'));
+            try { const v = raw ? JSON.parse(raw) : []; return Array.isArray(v) ? v : []; }
+            catch (_) { return []; }
         };
+        const mainCitations = parseCitations('main');
+        const googleCitations = parseCitations('google');
 
-        doc.setFontSize(14);
-        doc.setFont("helvetica", "bold");
-        doc.text(window.env.FRONTEND_FLOW.SITE_NAME || "Custom Nerd", margin, y);
-        y += 10;
+        const siteName = (window.env && window.env.FRONTEND_FLOW && window.env.FRONTEND_FLOW.SITE_NAME) || 'NewsNerd';
 
         const now = new Date();
-        const dateStr = now.toLocaleDateString();
-        const timeStr = now.toLocaleTimeString();
+        const dateStr = now.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+        const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+
+        // ---------- Layout state ----------
+        // Y cursor. We add pages on the fly.
+        let y = TOP;
+        let coverPage = 1; // we treat page 1 as the cover; running header/footer kicks in from page 2
+        let lastDrawnPage = 1;
+
+        function ensureSpace(needed) {
+            if (y + needed > BOTTOM - 30) { // leave room for footer
+                doc.addPage();
+                y = TOP;
+            }
+        }
+
+        // ---------- Cover page ----------
+        // Big colored band across the top.
+        doc.setFillColor(...C_ACCENT);
+        doc.rect(0, 0, PAGE_W, 110, 'F');
+
+        // Wordmark (white on accent)
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(22);
+        doc.setTextColor(255, 255, 255);
+        doc.text(String(siteName), M, 56);
+
+        // Tagline
+        doc.setFont('helvetica', 'normal');
         doc.setFontSize(10);
-        doc.setFont("helvetica", "normal");
-        doc.text(`Generated on: ${dateStr} at ${timeStr}`, margin, y);
-        y += 15;
+        doc.setTextColor(219, 234, 254);
+        doc.text('Balanced news synthesis across trusted publishers', M, 78);
 
-        doc.setFontSize(16);
-        doc.setFont("helvetica", "bold");
-        doc.text("Question:", margin, y);
-        y += 10;
-        doc.setFontSize(12);
-        doc.setFont("helvetica", "normal");
-        const titleLines = doc.splitTextToSize(question, maxWidth);
-        titleLines.forEach(line => {
-            doc.text(line, margin, y);
-            y += 8;
+        // Eyebrow above the question
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9);
+        doc.setTextColor(...C_ACCENT);
+        doc.text('THE QUESTION', M, 160);
+
+        // Question (huge, bold, 2 lines max)
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(26);
+        doc.setTextColor(...C_INK);
+        const questionLines = doc.splitTextToSize(question, CONTENT_W);
+        const limitedQuestion = questionLines.slice(0, 4); // cap at 4 lines
+        let qy = 184;
+        limitedQuestion.forEach((line) => { doc.text(line, M, qy); qy += 32; });
+
+        // Stat chips row
+        const articles = Number(stats.articles || stats.totalArticles) || null;
+        const publishers = Number(stats.publishers || stats.totalPublishers) || null;
+        const readMin = Number(stats.readMinutes) || null;
+        const factuality = stats.factuality || stats.overallFactuality || '';
+
+        const chipY = qy + 22;
+        const chipH = 26;
+        const chipPadX = 12;
+        const chips = [];
+        if (articles) chips.push({ label: articles + ' articles' });
+        if (publishers) chips.push({ label: publishers + ' publishers' });
+        if (readMin) chips.push({ label: readMin + ' min read' });
+        if (factuality) chips.push({ label: 'Factuality: ' + factuality, tone: factualityTone(factuality) });
+
+        // Draw chips
+        let cx = M;
+        const chipRects = [];
+        chips.forEach((c) => {
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(9);
+            const w = doc.getTextWidth(c.label) + chipPadX * 2;
+            const tone = c.tone || [C_BAND_BG, C_INK_2];
+            doc.setFillColor(...tone[0]);
+            doc.roundedRect(cx, chipY, w, chipH, 8, 8, 'F');
+            doc.setTextColor(...tone[1]);
+            doc.text(c.label, cx + chipPadX, chipY + 17);
+            chipRects.push({ x: cx, w });
+            cx += w + 8;
         });
-        y += 10;
 
-        doc.setDrawColor(200, 200, 200);
-        doc.line(margin, y, margin + maxWidth, y);
-        y += 15;
+        // Big separator
+        const sepY = chipY + 60;
+        doc.setDrawColor(...C_MUTED);
+        doc.setLineWidth(0.5);
+        doc.line(M, sepY, PAGE_W - M, sepY);
 
-        doc.setFontSize(12);
-        doc.setFont("helvetica", "bold");
-        doc.text("NewsNerd Synthesis:", margin, y);
-        y += 10;
-        doc.setFont("helvetica", "normal");
-        addFormattedText(mainOutput || 'No NewsNerd synthesis available for this run.', margin);
+        // "Generated by …" + date
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(10);
+        doc.setTextColor(...C_INK_2);
+        doc.text('Generated by ' + String(siteName) + ' on ' + dateStr + ' at ' + timeStr, M, sepY + 20);
 
-        const referencesText = normalizePdfSectionText(buildPdfReferencesText('main'));
-        if (referencesText) {
-            if (y > pageHeight - 35) {
-                doc.addPage();
-                y = 20;
-            } else {
-                y += 8;
+        // Bias / factuality legend on cover
+        let lx = M;
+        const ly = sepY + 50;
+        const legendItems = [
+            ['Bias: Left', C_ACCENT_S, C_ACCENT],
+            ['Bias: Center', C_GRAY_S, C_GRAY],
+            ['Bias: Right', C_RED_S, C_RED],
+            ['Factuality: High', C_GREEN_S, C_GREEN],
+            ['Factuality: Mixed', C_AMBER_S, C_AMBER],
+        ];
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.setTextColor(...C_INK_2);
+        doc.text('LEGEND', M, ly);
+        lx = M;
+        let lcy = ly + 14;
+        legendItems.forEach(([text, bg, fg]) => {
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8);
+            const tw = doc.getTextWidth(text) + 16;
+            doc.setFillColor(...bg);
+            doc.roundedRect(lx, lcy, tw, 18, 6, 6, 'F');
+            doc.setTextColor(...fg);
+            doc.text(text, lx + 8, lcy + 12);
+            lx += tw + 6;
+            if (lx + 100 > PAGE_W - M) { lx = M; lcy += 22; }
+        });
+
+        // ---------- Running header + footer (all pages) ----------
+        function paintChrome() {
+            const total = doc.getNumberOfPages();
+            for (let p = 1; p <= total; p++) {
+                doc.setPage(p);
+                // Skip header/footer on the cover (page 1)
+                if (p === 1) continue;
+                // Top rule
+                doc.setDrawColor(...C_MUTED);
+                doc.setLineWidth(0.4);
+                doc.line(M, HEADER_Y + 8, PAGE_W - M, HEADER_Y + 8);
+                // Header: site name | truncated question | page
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(8);
+                doc.setTextColor(...C_ACCENT);
+                doc.text(String(siteName), M, HEADER_Y);
+                doc.setFont('helvetica', 'normal');
+                doc.setTextColor(...C_INK_2);
+                const qShort = (question || '').length > 60 ? question.slice(0, 57) + '…' : question;
+                doc.text(qShort || '', PAGE_W / 2, HEADER_Y, { align: 'center' });
+                doc.text('Page ' + p + ' of ' + total, PAGE_W - M, HEADER_Y, { align: 'right' });
+
+                // Footer
+                doc.setDrawColor(...C_MUTED);
+                doc.line(M, FOOTER_Y - 14, PAGE_W - M, FOOTER_Y - 14);
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(8);
+                doc.setTextColor(...C_MUTED);
+                doc.text('Generated ' + dateStr + ' · ' + timeStr, M, FOOTER_Y);
+                doc.text(String(siteName) + ' synthesis report', PAGE_W - M, FOOTER_Y, { align: 'right' });
             }
-            doc.setFontSize(12);
-            doc.setFont("helvetica", "bold");
-            doc.text("NewsNerd References:", margin, y);
-            y += 10;
-            doc.setFont("helvetica", "normal");
-            addFormattedText(referencesText, margin, 11);
         }
 
-        const googleReferencesText = normalizePdfSectionText(buildPdfReferencesText('google'));
-        const hasGoogleSection = googleOutput || googleReferencesText;
-        if (hasGoogleSection) {
-            if (y > pageHeight - 45) {
-                doc.addPage();
-                y = 20;
-            } else {
-                y += 10;
+        // ---------- Body helpers ----------
+        function addInlineRuns(runs, fontSize, lineGap, indent = 0) {
+            // runs: array of { text, bold?: boolean, italic?: boolean, color?: [r,g,b] }
+            // Wraps across lines using a simple greedy word-wrap. Returns new y.
+            const maxW = CONTENT_W - indent;
+            let lineRuns = []; // [{ text, ... }]
+            let lineWidth = 0;
+            function flush() {
+                if (!lineRuns.length) return;
+                ensureSpace(lineGap);
+                let rx = M + indent;
+                lineRuns.forEach((r) => {
+                    doc.setFont('helvetica', r.bold ? 'bold' : (r.italic ? 'italic' : 'normal'));
+                    doc.setFontSize(fontSize);
+                    doc.setTextColor(...(r.color || C_INK));
+                    doc.text(r.text, rx, y);
+                    rx += doc.getTextWidth(r.text);
+                });
+                y += lineGap;
+                lineRuns = [];
+                lineWidth = 0;
             }
-
-            doc.setFontSize(12);
-            doc.setFont("helvetica", "bold");
-            doc.text("Google Synthesis:", margin, y);
-            y += 10;
-            doc.setFont("helvetica", "normal");
-            addFormattedText(googleOutput || 'No Google synthesis available for this run.', margin);
-
-            if (googleReferencesText) {
-                if (y > pageHeight - 35) {
-                    doc.addPage();
-                    y = 20;
-                } else {
-                    y += 8;
+            const allText = runs.map((r) => r.text).join('');
+            // Split by word boundaries to keep wrapping simple.
+            const tokens = [];
+            runs.forEach((r) => {
+                const parts = r.text.split(/(\s+)/); // keep whitespace tokens
+                parts.forEach((p) => {
+                    if (!p) return;
+                    tokens.push({ text: p, bold: !!r.bold, italic: !!r.italic, color: r.color });
+                });
+            });
+            tokens.forEach((tok) => {
+                const w = doc.getFont('helvetica', tok.bold ? 'bold' : (tok.italic ? 'italic' : 'normal')).textSize; // unused, use getTextWidth after set
+                // Use getTextWidth under the right font state:
+                doc.setFont('helvetica', tok.bold ? 'bold' : (tok.italic ? 'italic' : 'normal'));
+                doc.setFontSize(fontSize);
+                const tw = doc.getTextWidth(tok.text);
+                if (lineWidth + tw > maxW && lineRuns.length) {
+                    flush();
                 }
-                doc.setFontSize(12);
-                doc.setFont("helvetica", "bold");
-                doc.text("Google References:", margin, y);
-                y += 10;
-                doc.setFont("helvetica", "normal");
-                addFormattedText(googleReferencesText, margin, 11);
+                lineRuns.push(tok);
+                lineWidth += tw;
+            });
+            flush();
+        }
+
+        function parseInlineMarkdown(line) {
+            // Returns array of runs from a single line of markdown-ish text.
+            const runs = [];
+            const re = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g;
+            let last = 0;
+            let m;
+            while ((m = re.exec(line)) !== null) {
+                if (m.index > last) runs.push({ text: line.slice(last, m.index) });
+                const t = m[0];
+                if (t.startsWith('**')) runs.push({ text: t.slice(2, -2), bold: true });
+                else if (t.startsWith('*')) runs.push({ text: t.slice(1, -1), italic: true });
+                else if (t.startsWith('`')) runs.push({ text: t.slice(1, -1) });
+                last = m.index + t.length;
+            }
+            if (last < line.length) runs.push({ text: line.slice(last) });
+            return runs;
+        }
+
+        function addParagraph(text, opts) {
+            opts = opts || {};
+            const fontSize = opts.fontSize || 11;
+            const lineGap = opts.lineGap || 16;
+            const indent = opts.indent || 0;
+            const color = opts.color || C_INK;
+            const lines = text.split(/\n+/);
+            lines.forEach((ln) => {
+                const runs = parseInlineMarkdown(ln).map((r) => Object.assign({}, r, { color: r.color || color }));
+                addInlineRuns(runs, fontSize, lineGap, indent);
+            });
+            y += 4; // paragraph gap
+        }
+
+        function addSectionHeader(title, accent) {
+            accent = accent || C_ACCENT;
+            ensureSpace(44);
+            // Section eyebrow
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8);
+            doc.setTextColor(...accent);
+            doc.text(title.toUpperCase(), M, y);
+            y += 14;
+            // Title rule
+            doc.setDrawColor(...C_MUTED);
+            doc.setLineWidth(0.6);
+            doc.line(M, y, M + 40, y);
+            doc.setLineWidth(0.4);
+            y += 18;
+        }
+
+        function addBullet(text, opts) {
+            opts = opts || {};
+            const fontSize = opts.fontSize || 11;
+            const lineGap = opts.lineGap || 15;
+            const indent = 14;
+            const bulletX = M + 2;
+            const textX = M + indent;
+            const maxW = CONTENT_W - indent;
+            // Render bullet on its own line at the first line position, then wrap subsequent lines under textX
+            const allTokens = [];
+            const runs = parseInlineMarkdown(text);
+            runs.forEach((r) => {
+                const parts = r.text.split(/(\s+)/);
+                parts.forEach((p) => { if (p) allTokens.push({ text: p, bold: !!r.bold, italic: !!r.italic, color: r.color || C_INK }); });
+            });
+            let lineRuns = []; let lineWidth = 0; let firstLine = true;
+            const flush = () => {
+                ensureSpace(lineGap);
+                if (firstLine) {
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(fontSize);
+                    doc.setTextColor(...C_ACCENT);
+                    doc.text('▸', bulletX, y);
+                }
+                let rx = textX;
+                lineRuns.forEach((r) => {
+                    doc.setFont('helvetica', r.bold ? 'bold' : (r.italic ? 'italic' : 'normal'));
+                    doc.setFontSize(fontSize);
+                    doc.setTextColor(...(r.color || C_INK));
+                    doc.text(r.text, rx, y);
+                    rx += doc.getTextWidth(r.text);
+                });
+                y += lineGap;
+                lineRuns = []; lineWidth = 0; firstLine = false;
+            };
+            allTokens.forEach((tok) => {
+                doc.setFont('helvetica', tok.bold ? 'bold' : (tok.italic ? 'italic' : 'normal'));
+                doc.setFontSize(fontSize);
+                const tw = doc.getTextWidth(tok.text);
+                if (lineWidth + tw > maxW && lineRuns.length) flush();
+                lineRuns.push(tok);
+                lineWidth += tw;
+            });
+            flush();
+        }
+
+        function factualityTone(s) {
+            const t = String(s || '').toLowerCase();
+            if (t.includes('very high') || t === 'high') return [C_GREEN_S, C_GREEN];
+            if (t.includes('mixed')) return [C_AMBER_S, C_AMBER];
+            if (t.includes('low')) return [C_RED_S, C_RED];
+            return [C_BAND_BG, C_INK_2];
+        }
+
+        function biasTone(b) {
+            const t = String(b || '').toLowerCase();
+            if (t.includes('right')) return [C_RED_S, C_RED];
+            if (t.includes('left')) return [C_ACCENT_S, C_ACCENT];
+            if (t.includes('center') || t === '') return [C_GRAY_S, C_GRAY];
+            return [C_GRAY_S, C_GRAY];
+        }
+
+        function factualityToneFromValue(v) {
+            const t = String(v || '').toLowerCase();
+            if (t.includes('very high')) return [C_GREEN_S, C_GREEN];
+            if (t === 'high' || t.includes('high')) return [C_GREEN_S, C_GREEN];
+            if (t.includes('mixed')) return [C_AMBER_S, C_AMBER];
+            if (t.includes('low')) return [C_RED_S, C_RED];
+            return [C_GRAY_S, C_GRAY];
+        }
+
+        function pill(text, x, py, w, h, tone) {
+            doc.setFillColor(...tone[0]);
+            doc.roundedRect(x, py - h + 4, w, h, 6, 6, 'F');
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7);
+            doc.setTextColor(...tone[1]);
+            doc.text(text, x + 6, py - 3);
+        }
+
+        // Render the body of a synthesis. Splits into paragraphs and bullets.
+        function renderSynthesisBody(text) {
+            // Normalize whitespace.
+            const t = String(text || '').replace(/\r\n/g, '\n').trim();
+            if (!t) {
+                addParagraph('No synthesis available for this run.', { color: C_INK_2, fontSize: 11 });
+                return;
+            }
+            // Split on blank lines → blocks; each block can be a bullet list.
+            const blocks = t.split(/\n\s*\n/);
+            blocks.forEach((block) => {
+                const trimmed = block.trim();
+                if (!trimmed) return;
+                const lines = trimmed.split('\n').map((l) => l.trim()).filter(Boolean);
+                const isBullet = lines.length > 0 && lines.every((l) => /^[-*•]\s+/.test(l));
+                if (isBullet) {
+                    lines.forEach((l) => {
+                        const item = l.replace(/^[-*•]\s+/, '');
+                        addBullet(item, { fontSize: 11, lineGap: 15 });
+                    });
+                    y += 4;
+                } else {
+                    addParagraph(trimmed, { fontSize: 11, lineGap: 16 });
+                }
+            });
+        }
+
+        // Render a citations table.
+        function renderCitationsTable(citations, title) {
+            if (!Array.isArray(citations) || !citations.length) return false;
+            // Section header
+            doc.addPage();
+            y = TOP;
+            addSectionHeader('References · ' + citations.length + ' sources', C_ACCENT);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(16);
+            doc.setTextColor(...C_INK);
+            doc.text(title, M, y);
+            y += 22;
+
+            // Column geometry
+            const colNumW = 22;
+            const colBiasW = 60;
+            const colFactW = 70;
+            const colDateW = 64;
+            const colSrcW = 78;
+            const colTitleW = CONTENT_W - colNumW - colBiasW - colFactW - colDateW - colSrcW;
+
+            const cols = [
+                { key: 'num',     w: colNumW,   x: M },
+                { key: 'title',   w: colTitleW, x: M + colNumW },
+                { key: 'source',  w: colSrcW,   x: M + colNumW + colTitleW },
+                { key: 'bias',    w: colBiasW,  x: M + colNumW + colTitleW + colSrcW },
+                { key: 'fact',    w: colFactW,  x: M + colNumW + colTitleW + colSrcW + colBiasW },
+                { key: 'date',    w: colDateW,  x: M + colNumW + colTitleW + colSrcW + colBiasW + colFactW },
+            ];
+
+            // Header row
+            function paintHeader() {
+                doc.setFillColor(...C_BAND_BG);
+                doc.rect(M, y - 12, CONTENT_W, 22, 'F');
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(8);
+                doc.setTextColor(...C_INK_2);
+                cols.forEach((c) => {
+                    const label = ({num:'#', title:'TITLE', source:'SOURCE', bias:'BIAS', fact:'FACTUALITY', date:'DATE'})[c.key];
+                    const tx = c.key === 'num' ? c.x + 8 : c.x + 4;
+                    doc.text(label, tx, y + 2);
+                });
+                y += 16;
+                doc.setDrawColor(...C_MUTED);
+                doc.setLineWidth(0.4);
+                doc.line(M, y, M + CONTENT_W, y);
+            }
+            paintHeader();
+
+            const rowH = 38;
+            citations.forEach((c, idx) => {
+                if (y + rowH > BOTTOM - 30) {
+                    doc.addPage();
+                    y = TOP;
+                    paintHeader();
+                }
+                // Alternating row tint
+                if (idx % 2 === 0) {
+                    doc.setFillColor(252, 252, 253);
+                    doc.rect(M, y - 4, CONTENT_W, rowH - 4, 'F');
+                }
+                const titleText = (c.title_original || c.title || c.url || ('Source ' + (idx + 1))).toString();
+                const sourceText = (c.journal || c.source || c.author_name || '').toString();
+                const biasText = (c.bias || '').toString();
+                const factText = (c.factuality || '').toString();
+                const dateText = c.date ? new Date(c.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+
+                // # column
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(9);
+                doc.setTextColor(...C_ACCENT);
+                doc.text(String(idx + 1), cols[0].x + 8, y + 10);
+
+                // Title (wrapped)
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(9);
+                doc.setTextColor(...C_INK);
+                const titleLines = doc.splitTextToSize(titleText, cols[2].x + colTitleW - (cols[1].x + 4));
+                titleLines.slice(0, 2).forEach((ln, li) => doc.text(ln, cols[1].x + 4, y + 10 + li * 11));
+
+                // Source (truncated, 1 line)
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(8);
+                doc.setTextColor(...C_INK_2);
+                const srcText = sourceText.length > 22 ? sourceText.slice(0, 20) + '…' : sourceText;
+                if (srcText) doc.text(srcText, cols[2].x + 4, y + 10);
+
+                // URL (truncated, second line of title cell)
+                if (c.url) {
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(7);
+                    doc.setTextColor(...C_MUTED);
+                    const urlLines = doc.splitTextToSize(c.url, colTitleW - 8);
+                    const urlLine = (urlLines[0] || '').slice(0, 60);
+                    if (urlLine) doc.text(urlLine, cols[1].x + 4, y + 30);
+                }
+
+                // Bias pill
+                if (biasText) {
+                    const tone = biasTone(biasText);
+                    const w = Math.min(colBiasW - 8, doc.getTextWidth(biasText) + 14);
+                    doc.setFillColor(...tone[0]);
+                    doc.roundedRect(cols[3].x + 4, y + 2, w, 14, 5, 5, 'F');
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(7);
+                    doc.setTextColor(...tone[1]);
+                    doc.text(biasText, cols[3].x + 11, y + 12);
+                }
+
+                // Factuality pill
+                if (factText) {
+                    const tone = factualityToneFromValue(factText);
+                    const w = Math.min(colFactW - 8, doc.getTextWidth(factText) + 14);
+                    doc.setFillColor(...tone[0]);
+                    doc.roundedRect(cols[4].x + 4, y + 2, w, 14, 5, 5, 'F');
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(7);
+                    doc.setTextColor(...tone[1]);
+                    doc.text(factText, cols[4].x + 11, y + 12);
+                }
+
+                // Date
+                if (dateText) {
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(8);
+                    doc.setTextColor(...C_INK_2);
+                    doc.text(dateText, cols[5].x + 4, y + 12);
+                }
+
+                y += rowH;
+                doc.setDrawColor(230, 232, 240);
+                doc.setLineWidth(0.3);
+                doc.line(M, y, M + CONTENT_W, y);
+            });
+            return true;
+        }
+
+        // ---------- Body: NewsNerd synthesis ----------
+        doc.addPage();
+        y = TOP;
+        addSectionHeader('Summary · NewsNerd synthesis', C_ACCENT);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(20);
+        doc.setTextColor(...C_INK);
+        const qHeadLines = doc.splitTextToSize(question, CONTENT_W);
+        qHeadLines.slice(0, 2).forEach((ln) => { doc.text(ln, M, y); y += 26; });
+        y += 6;
+
+        renderSynthesisBody(mainOutput);
+
+        // ---------- Body: Google synthesis (if present) ----------
+        if (googleOutput && googleOutput.trim()) {
+            ensureSpace(60);
+            y += 8;
+            addSectionHeader('Supplementary · Google News', C_AMBER);
+            renderSynthesisBody(googleOutput);
+        }
+
+        // ---------- References table ----------
+        if (mainCitations.length) {
+            renderCitationsTable(mainCitations, 'NewsNerd sources');
+        } else {
+            // Fall back to the text reference list
+            const text = normalizePdfSectionText(buildPdfReferencesText('main'));
+            if (text) {
+                doc.addPage();
+                y = TOP;
+                addSectionHeader('References', C_ACCENT);
+                addParagraph(text, { fontSize: 10, lineGap: 14 });
             }
         }
 
-        // Generate filename with date and time
-        const timestamp = now.toISOString().replace(/[:.]/g, '-').slice(0, 19);
-        const filename = `${window.env.FRONTEND_FLOW.SITE_NAME || 'CustomNerd'}_${timestamp}.pdf`;
+        if (googleCitations.length && googleCitations !== mainCitations) {
+            renderCitationsTable(googleCitations, 'Google News sources');
+        }
 
-        // Save the PDF
+        // ---------- Page chrome ----------
+        paintChrome();
+
+        // ---------- Metadata + save ----------
+        const safeQ = (question || 'report').replace(/[^a-z0-9]+/gi, '-').slice(0, 40).toLowerCase();
+        const filename = `${(siteName || 'NewsNerd').replace(/\s+/g, '_')}-${safeQ}-${now.toISOString().slice(0, 10)}.pdf`;
+        doc.setProperties({
+            title: question.slice(0, 200),
+            subject: 'NewsNerd synthesis report',
+            author: String(siteName),
+            creator: String(siteName),
+        });
         doc.save(filename);
-        
+
     } catch (error) {
         console.error('Error generating PDF:', error);
         alert('Error generating PDF. Please try again.');
@@ -1021,6 +1451,12 @@ async function runGeneration(
                         if (typeof window.nnPipeline === 'object') {
                             const previousStage = window.__nnCurrentStage || 'understand';
                             window.nnPipeline.advance(payload);
+                            // Also feed the new 7-stage stepper so the visible
+                            // hero progress bar animates in lockstep with
+                            // the legacy stage skeleton.
+                            if (typeof window.nnPipeline.updateStage === 'function') {
+                                window.nnPipeline.updateStage(payload);
+                            }
                             const activeStage = window.__nnCurrentStage;
                             if (activeStage && activeStage !== window.__lastLiveStage) {
                                 window.__lastLiveStage = activeStage;
@@ -1039,7 +1475,81 @@ async function runGeneration(
                     return;
                 }
 
+                // Resolve the live-pipeline API once per message so the
+                // typed-event branches AND the end_output branch below can
+                // both reach it.
+                const np = (typeof window !== 'undefined') ? window.nnPipeline : null;
+
+                // Incremental UI: route the new typed event shapes to the
+                // live-source panel via the existing nnPipeline API. Each
+                // branch returns early so the rest of the handler (which
+                // assumes legacy string-or-end_output payloads) is never
+                // reached for these types. Any unknown / future type is
+                // ignored and the SSE connection stays open.
+                if (payload && typeof payload === 'object' && payload.type) {
+                    try {
+                        if (!np) return;
+                        if (payload.type === 'source_discovered' && payload.source) {
+                            if (typeof np.pushLiveSource === 'function') {
+                                np.pushLiveSource(payload.source);
+                            }
+                            return;
+                        }
+                        if (payload.type === 'source_organized' && payload.source) {
+                            if (typeof np.updateLiveSource === 'function') {
+                                np.updateLiveSource(payload.source);
+                            }
+                            return;
+                        }
+                        if (payload.type === 'source_scored' && payload.source) {
+                            if (typeof np.updateLiveSource === 'function') {
+                                // updateLiveSource honors is_relevant; the same
+                                // helper handles both organize + score updates.
+                                np.updateLiveSource(payload.source);
+                            }
+                            return;
+                        }
+                        if (payload.type === 'sources_finalized') {
+                            if (typeof np.markSourcesFinalized === 'function') {
+                                np.markSourcesFinalized(payload.count || 0);
+                            }
+                            return;
+                        }
+                        if (payload.type === 'stage_status' && typeof payload.text === 'string') {
+                            // Backwards-compat: re-enter the string pipeline so
+                            // the live skeleton + answerElement still update.
+                            // Also flip the 7-stage animated stepper forward
+                            // (this is the visible "what is happening right now"
+                            // indicator — see nn-stage-tracker in index.html).
+                            try {
+                                np.advance && np.advance(payload.text);
+                                np.updateStage && np.updateStage(payload.text);
+                                const lines = answerElement.innerText.split('\n');
+                                const lastMeaningful = lines.reverse().find((l) => l.trim().length > 0);
+                                if (!lastMeaningful || lastMeaningful !== payload.text) {
+                                    answerElement.innerText += `${payload.text}\n`;
+                                }
+                            } catch (_) { /* non-fatal */ }
+                            return;
+                        }
+                    } catch (_routeErr) {
+                        console.error('[incremental-ui] route failed:', _routeErr, payload);
+                    }
+                    // Unknown typed event — fall through to the legacy check.
+                }
+
                 if (payload && typeof payload === 'object' && payload.end_output) {
+                    // The synthesis stage is now complete — flip every step
+                    // on the 7-stage stepper to "done" and re-title the
+                    // current-stage chip to "Answer ready". This runs BEFORE
+                    // the token check so the visual always reflects the
+                    // latest server-side state, even if a stale listener
+                    // returns early below.
+                    try {
+                        if (np && typeof np.markAllStagesDone === 'function') {
+                            np.markAllStagesDone();
+                        }
+                    } catch (_) { /* non-fatal */ }
                     if (generationToken !== activeGenerationToken) {
                         return;
                     }
@@ -1733,7 +2243,15 @@ function triggerSubmitAnimation() {
     }, 600);
 }
 
-document.getElementById('submit').addEventListener('click', async () => {
+document.getElementById('submit').addEventListener('click', async (e) => {
+    // Stop the click from bubbling to the document. Without this, the
+    // backdrop click handler (initRefineBackdropClose) sees the
+    // `nn-refine-open` class that onOpen just added + a click on a
+    // target outside the modal, and immediately closes the modal
+    // in the same tick. We use a simple stopPropagation here instead
+    // of a time-based gate because the closure-scope of the gate
+    // was unreliable (see HANDOFF §4.2 and §17 for the debug).
+    e.stopPropagation();
     triggerSubmitAnimation();
 
     const question = document.getElementById('question').value.trim();
@@ -2068,8 +2586,12 @@ function renderAnswerDocument(answerPayload) {
     const mainWithCitations = addInlineCitationHyperlinks(mainFormatted, citations, 'main');
     const sections = extractDocumentSections(mainWithCitations, citations);
 
-    const mainText = String(answerPayload?.mainContent || '');
+    const mainText = String(answerPayload?.mainContent || '').trim();
     const emptyResult = /no relevant articles|not enough information|no articles were available|no configured sources matched/i.test(mainText);
+    // Also catch the "backend returned nothing" case (e.g. OPENAI key 401
+    // makes the synthesis step return an empty string) and surface it
+    // as a visible diagnostic rather than a blank SUMMARY pane.
+    const synthesisFailed = !mainText;
 
     // Finalize the live pipeline checklist, then swap it for the real summary.
     try {
@@ -2078,10 +2600,20 @@ function renderAnswerDocument(answerPayload) {
         }
     } catch (_) { /* non-fatal */ }
 
-    // Summary — replace the skeleton with either the real answer or a friendly
-    // empty-state panel when the pipeline returned no usable articles.
+    // Summary — replace the skeleton with either the real answer, the
+    // "no articles matched" empty state, or a synthesis-error diagnostic.
     let summaryHtml;
-    if (emptyResult) {
+    if (synthesisFailed) {
+        summaryHtml = '<div class="nn-doc-empty nn-doc-empty--error">' +
+            '<strong>Synthesis failed.</strong> ' +
+            'The search backend returned no answer for this run. ' +
+            'Most often this is an invalid or missing ' +
+            '<code>OPENAI_API_KEY</code> in the uvicorn shell — ' +
+            'the live panel and source collection work, but the final ' +
+            'synthesis needs a working key. Restart the backend with a ' +
+            'fresh <code>sk-…</code> key and re-run the search.' +
+            '</div>';
+    } else if (emptyResult) {
         summaryHtml = buildNoArticlesEmptyState(answerPayload);
     } else {
         summaryHtml = sections.summaryHtml || '<p class="nn-doc-empty">No summary available.</p>';
@@ -2120,6 +2652,11 @@ function renderAnswerDocument(answerPayload) {
     if (evidenceBody) {
         evidenceBody.innerHTML = emptyResult ? '' : buildEvidenceCards(citations);
     }
+    // Hide the EVIDENCE loading skeleton now that the real body content
+    // is in (or we're showing the empty state). Mirrors revealSummary()
+    // for the summary skeleton in pipeline.js.
+    const evidenceSkel = document.getElementById('nn-doc-evidence-skel');
+    if (evidenceSkel) evidenceSkel.hidden = true;
 
     const googleSection = document.getElementById('nn-doc-google');
     const googleBody = document.getElementById('nn-doc-google-body');
@@ -3118,15 +3655,47 @@ function setupRefineButton() {
                 if (section) {
                     section.classList.remove('hidden');
                     section.removeAttribute('hidden');
-                    section.setAttribute('aria-expanded', 'true');
                 }
-                const toggle = document.getElementById('nn-refine-toggle');
-                if (toggle) toggle.setAttribute('aria-expanded', 'true');
+                // Route through setRefineExpanded(true) so the floating
+                // close (X), backdrop dim, and escape-key handler all
+                // fire. A previous version of this branch set
+                // `aria-expanded="true"` directly, which opened the
+                // modal visually but skipped onOpen — so the X stayed
+                // hidden and Escape did nothing.
+                if (typeof window.setRefineExpanded === 'function') {
+                    window.setRefineExpanded(true);
+                } else {
+                    const toggle = document.getElementById('nn-refine-toggle');
+                    if (toggle) toggle.setAttribute('aria-expanded', 'true');
+                }
             }
             if (typeof window.displaySearchStrategy === 'function') {
                 const q = (document.getElementById('question')?.value || '').trim();
                 if (q) window.displaySearchStrategy(q);
             }
+        } catch (_) { /* non-fatal */ }
+        // displaySearchStrategy() leaves the section collapsed on purpose
+        // (the user is expected to expand it via the toggle). But this
+        // button is the in-ANSWER Refine — the user clearly wants the
+        // form to open right now, so force-expand the section + the
+        // toggle, then scroll the form into view (it lives at the top
+        // of the document, so without scrolling nothing visible moves).
+        try {
+            const section = document.getElementById('nn-refine');
+            const toggle = document.getElementById('nn-refine-toggle');
+            if (section) {
+                section.classList.remove('hidden');
+                section.removeAttribute('hidden');
+            }
+            // Route through setRefineExpanded(true) for the same
+            // reason as above — keeps the X, backdrop, and Escape
+            // in sync.
+            if (typeof window.setRefineExpanded === 'function') {
+                window.setRefineExpanded(true);
+            } else if (toggle) {
+                toggle.setAttribute('aria-expanded', 'true');
+            }
+            if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
         } catch (_) { /* non-fatal */ }
         syncPressedState();
     });
@@ -3333,6 +3902,20 @@ function setRefineExpanded(open) {
     const value = open ? 'true' : 'false';
     section.setAttribute('aria-expanded', value);
     if (toggle) toggle.setAttribute('aria-expanded', value);
+    // Fire the open/close side-effects on window.__nnRefineModal so the
+    // floating close (X) and the backdrop dim stay in sync. Done here
+    // (rather than only on the in-Answer Refine button click) so every
+    // caller of setRefineExpanded — toggle, in-answer button, search
+    // strategy populator, Escape key, backdrop click — all go through
+    // the same single state-transition path.
+    const modal = window.__nnRefineModal;
+    if (modal) {
+        if (open) {
+            if (typeof modal.onOpen === 'function') modal.onOpen();
+        } else {
+            if (typeof modal.onClose === 'function') modal.onClose();
+        }
+    }
 }
 
 function collapseRefineSection() {
@@ -3356,6 +3939,156 @@ window.collapseRefineSection = collapseRefineSection;
         if (!section) return;
         const isOpen = section.getAttribute('aria-expanded') === 'true';
         setRefineExpanded(!isOpen);
+    });
+})();
+
+// Close (X) button on the Refine modal. Because the modal is centered
+// with `position: fixed + transform: translate(-50%, -50%)`, an
+// absolute-positioned child of the modal gets placed relative to the
+// viewport, not the modal's transformed box. So the X lives as a
+// SIBLING of the section and uses `position: fixed` itself; JS
+// positions it to track the modal's bounding rect on open + resize.
+(function initRefineClose() {
+    const btn = document.getElementById('nn-refine-close');
+    if (!btn || btn.dataset.bound === 'true') return;
+    btn.dataset.bound = 'true';
+
+    // Position the X so it floats at the top-right of the modal,
+    // slightly outside the modal's border so it doesn't crowd the
+    // "CURRENT QUERY" pill that's already at the modal's top-right.
+    function positionRefineClose() {
+        const section = document.getElementById('nn-refine');
+        if (!section || !btn) return;
+        const r = section.getBoundingClientRect();
+        if (!r.width) return;  // section not laid out yet
+        // Place the X at the top-right corner of the modal, nudged
+        // 4px inward so it overlaps the modal border slightly (so the
+        // user sees the X as part of the modal, not floating away).
+        // Floor of 60px keeps the X below the sticky compact bar
+        // (height ~50px, z-index: 50) which would otherwise cover it.
+        const xRight = Math.max(8, window.innerWidth - r.right + 4);
+        const xTop = Math.max(60, r.top - 4);
+        btn.style.right = xRight + 'px';
+        btn.style.top = xTop + 'px';
+    }
+
+    // Click: close the modal and tear down the body classes that
+    // trigger the backdrop dim + X visibility.
+    btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const section = document.getElementById('nn-refine');
+        if (!section) return;
+        setRefineExpanded(false);
+        section.classList.remove('is-open');
+        document.body.classList.remove('nn-refine-modal-open', 'nn-refine-open');
+    });
+
+    // Re-position the X on every animation frame while the modal is
+    // visible, so the modal's open/close transform animation doesn't
+    // leave the X drifting. Cheap (single getBoundingClientRect call)
+    // and only runs while .nn-refine-modal-open is on <body>.
+    let rafId = 0;
+    function tick() {
+        if (!document.body.classList.contains('nn-refine-modal-open')) {
+            rafId = 0;
+            return;
+        }
+        positionRefineClose();
+        rafId = requestAnimationFrame(tick);
+    }
+
+    // Flag: set to true at the moment the modal opens so the backdrop
+    // click handler can ignore the SAME click that opened the modal.
+    // Without this, clicking the main #submit button (which lives
+    // outside the modal) would: (1) open the modal via setRefineExpanded
+    // in the button's own click handler, then (2) bubble up to the
+    // document click handler, which sees nn-refine-open + a click
+    // outside the modal and immediately closes it. We clear the flag
+    // on the next animation frame so subsequent clicks work normally.
+    let justOpenedAt = 0;
+    function wasJustOpened() {
+        return justOpenedAt && (performance.now() - justOpenedAt) < 250;
+    }
+
+    // Expose hooks for the rest of the app to call when the modal
+    // opens/closes. Kept on window so other scripts (e.g. the
+    // in-Answer Refine button handler) can wire in without coupling.
+    window.__nnRefineModal = {
+        onOpen() {
+            justOpenedAt = performance.now();
+            document.body.classList.add('nn-refine-modal-open', 'nn-refine-open');
+            // First sync, then start the tick loop.
+            positionRefineClose();
+            if (!rafId) rafId = requestAnimationFrame(tick);
+        },
+        onClose() {
+            justOpenedAt = 0;
+            document.body.classList.remove('nn-refine-modal-open', 'nn-refine-open');
+            btn.style.right = '';
+            btn.style.top = '';
+            if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+        },
+        reposition: positionRefineClose,
+        wasJustOpened,
+    };
+})();
+
+// Backdrop click: clicking the dim overlay (rendered via
+// body.is-search-mode.nn-refine-open::before) closes the modal. The
+// backdrop is a pseudo-element so we listen for clicks on <body> and
+// ignore those that land on the modal itself OR that happened in the
+// same tick as the modal opening (so the click that opened the modal
+// doesn't immediately close it).
+(function initRefineBackdropClose() {
+    if (document.documentElement.dataset.refineBackdropBound === 'true') return;
+    document.documentElement.dataset.refineBackdropBound = 'true';
+    document.addEventListener('click', (e) => {
+        if (!document.body.classList.contains('nn-refine-open')) return;
+        // Skip the click that just opened the modal — see comment on
+        // justOpenedAt in initRefineClose. Without this, clicking the
+        // main #submit button opens the modal in its own handler, then
+        // this listener (which fires after bubble) sees the open class
+        // + an outside click and immediately closes the modal.
+        if (window.__nnRefineModal && typeof window.__nnRefineModal.wasJustOpened === 'function'
+            && window.__nnRefineModal.wasJustOpened()) return;
+        const modal = document.getElementById('nn-refine');
+        if (!modal) return;
+        // If the click landed inside the modal or on the close X, bail.
+        if (modal.contains(e.target)) return;
+        if (e.target && e.target.id === 'nn-refine-close') return;
+        // Otherwise it's a backdrop click — close the modal.
+        if (typeof window.setRefineExpanded === 'function') {
+            window.setRefineExpanded(false);
+        }
+        const section = document.getElementById('nn-refine');
+        if (section) section.classList.remove('is-open');
+        document.body.classList.remove('nn-refine-modal-open', 'nn-refine-open');
+        if (window.__nnRefineModal && typeof window.__nnRefineModal.onClose === 'function') {
+            window.__nnRefineModal.onClose();
+        }
+    });
+})();
+
+// Escape key: closes the Refine modal when it's open. Other modals
+// (export menu, etc.) can register their own Escape handlers and
+// stopPropagation to claim the key.
+(function initRefineEscape() {
+    if (document.documentElement.dataset.refineEscapeBound === 'true') return;
+    document.documentElement.dataset.refineEscapeBound = 'true';
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        if (!document.body.classList.contains('nn-refine-open')) return;
+        e.preventDefault();
+        if (typeof window.setRefineExpanded === 'function') {
+            window.setRefineExpanded(false);
+        }
+        const section = document.getElementById('nn-refine');
+        if (section) section.classList.remove('is-open');
+        document.body.classList.remove('nn-refine-modal-open', 'nn-refine-open');
+        if (window.__nnRefineModal && typeof window.__nnRefineModal.onClose === 'function') {
+            window.__nnRefineModal.onClose();
+        }
     });
 })();
 

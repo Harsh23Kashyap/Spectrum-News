@@ -8,7 +8,7 @@
     <meta http-equiv="Expires" content="0">
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" type="text/css" href="index.css?v=20260719_51">
+    <link rel="stylesheet" type="text/css" href="index.css?v=20260816_18">
     <link href="https://fonts.googleapis.com/css?family=Open+Sans" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
 </head>
@@ -200,6 +200,19 @@
             <div class="nn-refine-body" id="nn-refine-body"></div>
         </section>
 
+        <!-- Floating close (X) for the Refine modal. Lives outside the
+             section so it can use position:fixed and track the modal's
+             bounding rect without being affected by the modal's
+             transform: translate(-50%, -50%) centering. -->
+        <button type="button" class="nn-refine-close" id="nn-refine-close"
+                aria-label="Close refine panel" title="Close refine panel">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="6" y1="6" x2="18" y2="18"/>
+                <line x1="6" y1="18" x2="18" y2="6"/>
+            </svg>
+        </button>
+
         <!-- Searching status panel (no fabricated counts) -->
         <section class="nn-searching hidden" id="nn-searching" aria-live="polite">
             <div class="nn-searching-inner">
@@ -207,6 +220,127 @@
                 <span class="nn-searching-label">Reading today's coverage</span>
             </div>
         </section>
+
+        <!-- Incremental UI: live source panel.
+             Populated by pipeline.js as the backend streams
+             source_discovered/source_organized/source_scored events over SSE.
+             Each <li> gets the .nn-pipeline-live-source class, a snippet,
+             and groundnews bias/factuality pills. Hidden after the final
+             answer renders (see hideLiveSources() in pipeline.js). -->
+        <aside class="nn-pipeline-live-sources is-empty" id="nn-pipeline-live-sources" aria-label="Sources being read">
+            <header class="nn-pipeline-live-sources-head">
+                <span class="nn-pipeline-live-sources-eyebrow">
+                    <span class="nn-pipeline-live-sources-pulse" aria-hidden="true"></span>
+                    <span class="nn-pipeline-live-sources-eyebrow-label">Reading sources</span>
+                </span>
+                <span class="nn-pipeline-live-sources-count" id="nn-pipeline-live-sources-count">0 collected</span>
+            </header>
+            <!-- 7-stage animated stepper. Each <li> flips from pending →
+                 active → done as the corresponding stage_status SSE event
+                 lands. This is the "what is happening right now" hero
+                 indicator that used to be the old step skeleton, now
+                 rendered as a clean animated bar. -->
+            <ol class="nn-stage-tracker" id="nn-stage-tracker" aria-label="Pipeline progress">
+                <li class="nn-stage" data-stage="strategy" data-status="pending">
+                    <span class="nn-stage-dot" aria-hidden="true"></span>
+                    <span class="nn-stage-label">Strategy</span>
+                </li>
+                <li class="nn-stage" data-stage="discover" data-status="pending">
+                    <span class="nn-stage-dot" aria-hidden="true"></span>
+                    <span class="nn-stage-label">Publishers</span>
+                </li>
+                <li class="nn-stage" data-stage="credibility" data-status="pending">
+                    <span class="nn-stage-dot" aria-hidden="true"></span>
+                    <span class="nn-stage-label">Credibility</span>
+                </li>
+                <li class="nn-stage" data-stage="fetch" data-status="pending">
+                    <span class="nn-stage-dot" aria-hidden="true"></span>
+                    <span class="nn-stage-label">Fetch</span>
+                </li>
+                <li class="nn-stage" data-stage="evidence" data-status="pending">
+                    <span class="nn-stage-dot" aria-hidden="true"></span>
+                    <span class="nn-stage-label">Evidence</span>
+                </li>
+                <li class="nn-stage" data-stage="compare" data-status="pending">
+                    <span class="nn-stage-dot" aria-hidden="true"></span>
+                    <span class="nn-stage-label">Compare</span>
+                </li>
+                <li class="nn-stage" data-stage="synthesize" data-status="pending">
+                    <span class="nn-stage-dot" aria-hidden="true"></span>
+                    <span class="nn-stage-label">Synthesize</span>
+                </li>
+            </ol>
+            <div class="nn-stage-tracker-current" id="nn-stage-tracker-current" aria-live="polite">
+                <span class="nn-stage-tracker-current-pulse" aria-hidden="true"></span>
+                <span class="nn-stage-tracker-current-text">Waiting for the first stage…</span>
+            </div>
+            <ol class="nn-pipeline-live-sources-list" id="nn-pipeline-live-sources-list" aria-live="polite"></ol>
+            <!-- Skeleton source cards: shown only while the panel is empty
+                 so the right column looks alive and structured instead of
+                 a blank void while the first source_discovered event is in
+                 flight. Each row mirrors the layout of a real card
+                 (avatar, name, title, snippet) but uses shimmer placeholders.
+                 Auto-hidden when the first real source lands (handled in
+                 pipeline.js pushLiveSource). -->
+            <ol class="nn-pipeline-live-sources-skeletons" id="nn-pipeline-live-sources-skeletons" aria-hidden="true">
+                <li class="nn-pipeline-live-source-skel">
+                    <span class="nn-skel nn-skel-avatar"></span>
+                    <span class="nn-skel nn-skel-body">
+                        <span class="nn-skel nn-skel-line is-narrow"></span>
+                        <span class="nn-skel nn-skel-line is-wide"></span>
+                        <span class="nn-skel nn-skel-line is-medium"></span>
+                    </span>
+                </li>
+                <li class="nn-pipeline-live-source-skel">
+                    <span class="nn-skel nn-skel-avatar"></span>
+                    <span class="nn-skel nn-skel-body">
+                        <span class="nn-skel nn-skel-line is-narrow"></span>
+                        <span class="nn-skel nn-skel-line is-wide"></span>
+                        <span class="nn-skel nn-skel-line is-medium"></span>
+                    </span>
+                </li>
+                <li class="nn-pipeline-live-source-skel">
+                    <span class="nn-skel nn-skel-avatar"></span>
+                    <span class="nn-skel nn-skel-body">
+                        <span class="nn-skel nn-skel-line is-narrow"></span>
+                        <span class="nn-skel nn-skel-line is-wide"></span>
+                        <span class="nn-skel nn-skel-line is-medium"></span>
+                    </span>
+                </li>
+            </ol>
+            <!-- Empty-state placeholder so the panel is obviously present
+                 even before the first source_discovered event arrives. Shows
+                 a radar-scope SVG + animated caption to make the "search
+                 in progress" state feel alive instead of empty. -->
+            <div class="nn-pipeline-live-sources-empty" aria-hidden="true">
+                <svg class="nn-pipeline-live-sources-hero" viewBox="0 0 120 80" width="120" height="80" aria-hidden="true">
+                    <defs>
+                        <radialGradient id="nn-radar-glow" cx="60" cy="40" r="36" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#2563EB" stop-opacity="0.32"/>
+                            <stop offset="60%" stop-color="#2563EB" stop-opacity="0.06"/>
+                            <stop offset="100%" stop-color="#2563EB" stop-opacity="0"/>
+                        </radialGradient>
+                    </defs>
+                    <circle cx="60" cy="40" r="34" fill="url(#nn-radar-glow)"/>
+                    <circle cx="60" cy="40" r="28" fill="none" stroke="#2563EB" stroke-opacity="0.18" stroke-width="1"/>
+                    <circle cx="60" cy="40" r="20" fill="none" stroke="#2563EB" stroke-opacity="0.30" stroke-width="1"/>
+                    <circle cx="60" cy="40" r="12" fill="none" stroke="#2563EB" stroke-opacity="0.45" stroke-width="1"/>
+                    <line x1="60" y1="40" x2="60" y2="6" stroke="#2563EB" stroke-width="1.4" stroke-linecap="round" class="nn-radar-sweep"/>
+                    <circle cx="60" cy="40" r="3" fill="#2563EB"/>
+                    <circle cx="60" cy="6" r="2" fill="#2563EB" class="nn-radar-sweep-tip"/>
+                    <circle cx="32" cy="22" r="2" fill="#16A34A" class="nn-radar-source-a"/>
+                    <circle cx="88" cy="58" r="2" fill="#16A34A" class="nn-radar-source-b"/>
+                    <circle cx="78" cy="14" r="2" fill="#D97706" class="nn-radar-source-c"/>
+                </svg>
+                <p class="nn-pipeline-live-sources-empty-caption">
+                    <span class="nn-pipeline-live-sources-empty-spinner" aria-hidden="true"></span>
+                    <span class="nn-pipeline-live-sources-empty-text">Listening to the search backend for the first source</span>
+                    <span class="nn-pipeline-live-sources-empty-dots" aria-hidden="true">
+                        <i></i><i></i><i></i>
+                    </span>
+                </p>
+            </div>
+        </aside>
 
         <!-- Recent Questions / Similar Suggestions -->
         <div id="recent-questions" class="hidden"></div>
@@ -348,6 +482,35 @@
                         </div>
 
                         <div class="nn-doc-section-body" id="nn-doc-summary-body" hidden></div>
+                        <!-- Loading skeleton — shown by pipeline.js start() while
+                             the backend is still synthesizing the summary.
+                             Replaced (hidden) by revealSummary() once the
+                             summary HTML arrives. The user can see that work
+                             is in progress even when the live sources panel
+                             at the top is busy showing other stages. -->
+                        <div class="nn-doc-loading-skel" id="nn-doc-summary-skel" hidden>
+                            <div class="nn-doc-loading-skel-header">
+                                <span class="nn-doc-loading-skel-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M2 4.5C2 3.12 3.12 2 4.5 2h7c1.38 0 2.5 1.12 2.5 2.5v7c0 1.38-1.12 2.5-2.5 2.5h-7C3.12 14 2 12.88 2 11.5v-7z"/>
+                                        <path d="M5 6h6M5 8.5h6M5 11h4"/>
+                                    </svg>
+                                </span>
+                                <span class="nn-doc-loading-skel-text">
+                                    <span class="nn-doc-loading-label">Synthesizing a balanced answer</span>
+                                    <span class="nn-doc-loading-sublabel">Writing from the sources you've collected</span>
+                                </span>
+                                <span class="nn-doc-loading-pulse" aria-hidden="true"></span>
+                                <span class="nn-doc-loading-step">Step 6 of 7</span>
+                            </div>
+                            <div class="nn-doc-loading-skel-body">
+                                <span class="nn-skel nn-skel-line is-wide"></span>
+                                <span class="nn-skel nn-skel-line is-wide"></span>
+                                <span class="nn-skel nn-skel-line is-medium"></span>
+                                <span class="nn-skel nn-skel-line is-wide"></span>
+                                <span class="nn-skel nn-skel-line is-narrow"></span>
+                            </div>
+                        </div>
                     </section>
 
                     <section class="nn-doc-section nn-doc-section--alt" id="nn-doc-findings" data-section="findings" hidden>
@@ -363,6 +526,41 @@
                     <section class="nn-doc-section nn-doc-section--alt" id="nn-doc-evidence" data-section="evidence">
                         <h2 class="nn-doc-section-title">Evidence</h2>
                         <div class="nn-doc-section-body" id="nn-doc-evidence-body"></div>
+                        <!-- Loading skeleton — shown by pipeline.js start() while
+                             the backend is still extracting evidence. The live
+                             panel at the top of the page already shows the
+                             per-source reading progress, but the user also
+                             wants feedback here so the section doesn't sit
+                             empty for the ~20s evidence extraction can take.
+                             Hidden by revealEvidence() / the body-setter. -->
+                        <div class="nn-doc-loading-skel" id="nn-doc-evidence-skel" hidden>
+                            <div class="nn-doc-loading-skel-header">
+                                <span class="nn-doc-loading-skel-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M3.5 2.5h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z"/>
+                                        <path d="M5 6l1.5 1.5L9 5M5 9.5l1.5 1.5L9 8.5M11 6h1M11 9.5h1"/>
+                                    </svg>
+                                </span>
+                                <span class="nn-doc-loading-skel-text">
+                                    <span class="nn-doc-loading-label">Extracting key evidence</span>
+                                    <span class="nn-doc-loading-sublabel">Pulling the strongest supporting quotes</span>
+                                </span>
+                                <span class="nn-doc-loading-pulse" aria-hidden="true"></span>
+                                <span class="nn-doc-loading-step">Step 5 of 7</span>
+                            </div>
+                            <div class="nn-doc-loading-skel-cards">
+                                <div class="nn-doc-loading-skel-card">
+                                    <span class="nn-skel nn-skel-line is-narrow"></span>
+                                    <span class="nn-skel nn-skel-line is-wide"></span>
+                                    <span class="nn-skel nn-skel-line is-medium"></span>
+                                </div>
+                                <div class="nn-doc-loading-skel-card">
+                                    <span class="nn-skel nn-skel-line is-narrow"></span>
+                                    <span class="nn-skel nn-skel-line is-wide"></span>
+                                    <span class="nn-skel nn-skel-line is-medium"></span>
+                                </div>
+                            </div>
+                        </div>
                     </section>
 
                     <section class="nn-doc-section" id="nn-doc-google" data-section="google" hidden>
@@ -465,8 +663,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
     <!-- Main App Logic -->
-    <script src="index.js?v=20260719_43"></script>
-<script src="pipeline.js?v=20260719_10"></script>
+    <script src="index.js?v=20260816_04"></script>
+<script src="pipeline.js?v=20260816_09"></script>
 
     <!-- Shell behaviour: submit button, chip clicks, refine toggle, results pill -->
     <script>
@@ -571,12 +769,23 @@
       // animation do the work (paused on hover, reduced-motion-aware).
 
       // Refine Search toggle — re-opens the strategy modal.
+      // Delegates to window.setRefineExpanded (defined in index.js) so the
+      // close-X visibility, backdrop dim, and escape-key handler all stay
+      // in sync. A previous version of this function only toggled
+      // `nn-refine-open` on body, which left `nn-refine-modal-open` off
+      // and hid the floating close (X). See HANDOFF §4.1 for the full
+      // diagnostic chain.
       function setRefineExpanded(expanded) {
+        if (typeof window.setRefineExpanded === 'function') {
+          window.setRefineExpanded(!!expanded);
+          return;
+        }
+        // Fallback for the very first paint before index.js has finished
+        // loading (shouldn't happen in practice — the script is loaded
+        // synchronously before the body close).
         if (!refineSection) return;
         refineSection.setAttribute('aria-expanded', expanded ? 'true' : 'false');
         if (refineToggle) refineToggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-        // Toggle a body-level class so the backdrop can live in the body
-        // stacking context — below the modal panel but above page content.
         document.body.classList.toggle('nn-refine-open', !!expanded);
       }
       function showRefineSection() {
@@ -651,12 +860,13 @@
       // We track the most recent programmatic open so the very next click
       // event (which often *is* the click that opened the modal) does not
       // immediately close it.
+      // NOTE: do NOT assign to window.setRefineExpanded here — the JS
+      // version (index.js) owns the window-level function and includes
+      // the onOpen/onClose hooks that drive the floating close (X) and
+      // backdrop dim. A previous version of this block assigned a local
+      // wrapper to window.setRefineExpanded which created infinite
+      // recursion (see HANDOFF §4.1 for the diagnostic chain).
       let lastOpenedAt = 0;
-      const _setRefineExpandedTracked = function(expanded) {
-        if (expanded) lastOpenedAt = Date.now();
-        setRefineExpanded(expanded);
-      };
-      window.setRefineExpanded = _setRefineExpandedTracked;
       // Backdrop click intentionally does NOT close the modal — once the
       // user is refining they should commit via Run Search (or Escape).
       // The dim backdrop itself blocks pointer events so the user can't
@@ -913,6 +1123,150 @@
         if (show) el.classList.remove('hidden');
         else el.classList.add('hidden');
       };
+    })();
+    </script>
+
+    <!-- Animated cursor + trail. The system cursor is hidden via
+         `cursor: none` on html/body; the .nn-cursor-pointer below is
+         a JS-tracked DOM element that replaces it. The .nn-cursor-trail
+         is a soft brand ring that follows behind. Both are hidden on
+         touch devices via @media (pointer: coarse). -->
+    <div class="nn-cursor-pointer" id="nn-cursor-pointer" aria-hidden="true">
+      <svg viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg" width="18" height="18">
+        <defs>
+          <radialGradient id="nn-cursor-body" cx="32%" cy="28%" r="75%">
+            <stop offset="0%" stop-color="#A5B4FC"/>
+            <stop offset="45%" stop-color="#7C3AED"/>
+            <stop offset="100%" stop-color="#4C1D95"/>
+          </radialGradient>
+          <radialGradient id="nn-cursor-halo" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#7C3AED" stop-opacity="0.30"/>
+            <stop offset="55%" stop-color="#7C3AED" stop-opacity="0.08"/>
+            <stop offset="100%" stop-color="#7C3AED" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <!-- Outer soft halo (brand color) — gives the cursor ambient
+             presence on any background. -->
+        <circle cx="9" cy="9" r="8.5" fill="url(#nn-cursor-halo)"/>
+        <!-- White "rim" — a thin white ring that acts as a high-contrast
+             edge against dark backgrounds. On light backgrounds it
+             blends into the page; on dark backgrounds it lights up. -->
+        <circle cx="9" cy="9" r="6.7" fill="none" stroke="#FFFFFF" stroke-width="0.55" opacity="0.85"/>
+        <!-- Brand ring (purple) — sits inside the white rim, so on
+             light backgrounds the brand color reads clearly. -->
+        <circle cx="9" cy="9" r="5.7" fill="none" stroke="#7C3AED" stroke-width="0.7" opacity="0.55"/>
+        <!-- Soft drop shadow underneath the body, for grounding. -->
+        <circle cx="9.6" cy="9.8" r="4.2" fill="#1E1B4B" opacity="0.22"/>
+        <!-- Inner edge ring (thinner, deeper purple) for orb crispness. -->
+        <circle cx="9" cy="9" r="4" fill="none" stroke="#4C1D95" stroke-width="0.4" opacity="0.55"/>
+        <!-- Main 3D body — radial gradient (light indigo → purple → deep). -->
+        <circle cx="9" cy="9" r="3.8" fill="url(#nn-cursor-body)"/>
+        <!-- Specular highlight (small white circle, top-left). -->
+        <circle cx="7.4" cy="7.2" r="1.1" fill="#fff" opacity="0.75"/>
+        <!-- Bright core dot (extra pop). -->
+        <circle cx="7" cy="6.8" r="0.5" fill="#fff"/>
+      </svg>
+    </div>
+    <div class="nn-cursor-trail" id="nn-cursor-trail" aria-hidden="true"></div>
+    <script>
+    (function() {
+      // Skip on touch / coarse-pointer devices — there is no "cursor" to
+      // replace and the system already shows a touch indicator.
+      var coarseMq = window.matchMedia('(hover: none), (pointer: coarse)');
+      if (coarseMq && coarseMq.matches) return;
+      var cursor = document.getElementById('nn-cursor-pointer');
+      var trail = document.getElementById('nn-cursor-trail');
+      if (!cursor || !trail) return;
+
+      // Use direct transform updates (not left/top) so the browser can
+      // composite on the GPU and avoid layout thrash on every mousemove.
+      var x = -100, y = -100;           // current rendered position
+      var tx = -100, ty = -100;          // target position (mouse)
+      var idleTimer = null;
+      var rafId = null;
+
+      // The cursor snaps 1:1 to the mouse; the trail lerps behind for a
+      // "physical" follow feel. Both use the same rAF loop.
+      function loop() {
+        // Trail: lerp toward the mouse (gentle follow).
+        x += (tx - x) * 0.22;
+        y += (ty - y) * 0.22;
+        trail.style.transform = 'translate3d(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px, 0) scale(1)';
+        // Cursor: 1:1 tracking (snappy, no perceived lag).
+        cursor.style.transform = 'translate3d(' + tx.toFixed(1) + 'px, ' + ty.toFixed(1) + 'px, 0) scale(1)';
+        rafId = requestAnimationFrame(loop);
+      }
+
+      function onMove(e) {
+        tx = e.clientX;
+        ty = e.clientY;
+        // First move: snap both into place (no fade-in flash).
+        if (x < -50) { x = tx; y = ty; }
+        trail.classList.add('is-moving');
+        trail.classList.remove('is-idle');
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(function() {
+          trail.classList.remove('is-moving');
+          trail.classList.add('is-idle');
+        }, 140);
+      }
+
+      function onDown() {
+        cursor.classList.add('is-down');
+        trail.classList.add('is-clicking');
+      }
+      function onUp() {
+        cursor.classList.remove('is-down');
+        // After the click ripple peaks, ease back to the moving/idle state.
+        setTimeout(function() {
+          trail.classList.remove('is-clicking');
+        }, 80);
+      }
+
+      // When the cursor enters a clickable element, scale it up with a
+      // brand glow so the user knows the element is interactive. This
+      // replaces the `cursor: pointer` browser affordance we hid.
+      function onOver(e) {
+        var t = e.target;
+        // Walk up to the nearest interactive ancestor. We allow a few
+        // extra element types so labels, summaries, and ARIA buttons all
+        // count as "clickable".
+        if (t.closest && t.closest('a, button, input, select, textarea, label, summary, [role="button"], [tabindex]:not([tabindex="-1"])')) {
+          cursor.classList.add('is-over-interactive');
+        }
+      }
+      function onOut(e) {
+        // Only clear if the new target isn't also inside an interactive.
+        var t = e.relatedTarget;
+        if (!t || !(t.closest && t.closest('a, button, input, select, textarea, label, summary, [role="button"], [tabindex]:not([tabindex="-1"])')) ||
+            !cursor.contains(t)) {
+          cursor.classList.remove('is-over-interactive');
+        }
+      }
+
+      // Mouse listeners — passive so we don't block scrolling.
+      window.addEventListener('mousemove', onMove, { passive: true });
+      window.addEventListener('mousedown', onDown, { passive: true });
+      window.addEventListener('mouseup', onUp, { passive: true });
+      document.addEventListener('mouseover', onOver, { passive: true });
+      document.addEventListener('mouseout', onOut, { passive: true });
+      // Hide when the cursor leaves the window.
+      window.addEventListener('mouseleave', function() {
+        cursor.style.opacity = '0';
+        trail.style.opacity = '0';
+      });
+      window.addEventListener('mouseenter', function() {
+        cursor.style.opacity = '';
+        trail.style.opacity = '';
+      });
+
+      // Kick off the rAF loop.
+      rafId = requestAnimationFrame(loop);
+
+      // Tear down on page hide to avoid leaking frames.
+      window.addEventListener('pagehide', function() {
+        if (rafId) cancelAnimationFrame(rafId);
+      });
     })();
     </script>
 </body>

@@ -103,6 +103,224 @@ html, body {
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  /* The system cursor is hidden — the JS-driven `.nn-cursor-pointer`
+     below replaces it entirely. Interactive elements get a "clickable"
+     visual cue via `.nn-cursor-pointer.is-over-interactive`. */
+  cursor: none;
+}
+/* Universal `cursor: none` — kills the system cursor on every element
+   (buttons, links, the modal backdrop, inputs, textareas, etc.). The
+   dozens of `cursor: pointer` / `cursor: not-allowed` rules elsewhere
+   in this file would otherwise leak the system arrow back through on
+   hover. The cursor and trail DOM elements themselves are also covered
+   here, but they're `pointer-events: none` so the rule is a no-op for
+   them. The `:not(...)` exemption below is for the touch fallback in
+   the (hover:none)/(pointer:coarse) media query, where we explicitly
+   restore `cursor: auto`. */
+html, body, * {
+  cursor: none !important;
+}
+
+/* ------------------------------------------------------------------------- */
+/*  Custom cursor + trail                                                    */
+/*  Two DOM elements: `.nn-cursor-pointer` (the brand cursor itself) and    */
+/*  `.nn-cursor-trail` (the soft brand ring that follows behind). Both are   */
+/*  JS-driven via rAF; the system cursor is hidden on `html, body` above.   */
+/*  Both are hidden on touch / coarse-pointer devices.                       */
+/* ------------------------------------------------------------------------- */
+
+/* Brand cursor — the 3D orb + ring (the same design that used to be the
+   data-URL system cursor, now as a JS-tracked DOM element). */
+.nn-cursor-pointer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  margin-top: -9px;
+  pointer-events: none;
+  z-index: 10000;
+  /* Default to visible — the cursor is the primary visual and should
+     appear the moment the user moves the mouse. JS toggles opacity
+     to 0 only when the mouse leaves the viewport. */
+  opacity: 1;
+  transform: translate3d(-100px, -100px, 0) scale(1);
+  transition:
+    width 220ms cubic-bezier(.2,.7,.2,1),
+    height 220ms cubic-bezier(.2,.7,.2,1),
+    margin 220ms cubic-bezier(.2,.7,.2,1),
+    opacity 240ms ease,
+    transform 220ms cubic-bezier(.2,.7,.2,1);
+  will-change: transform, width, height;
+  /* `mix-blend-mode: difference` makes the cursor automatically invert
+     against whatever's behind it — on a white background the brand
+     purple reads as a complementary yellow-green tint; on a dark
+     background the brand purple reads as itself but more saturated.
+     This guarantees the cursor is always visible regardless of the
+     element it's hovering over, without needing JS to sample the bg. */
+  isolation: isolate;
+  mix-blend-mode: difference;
+}
+.nn-cursor-pointer svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 2px 4px rgba(15, 23, 42, 0.18))
+          drop-shadow(0 0 6px rgba(124, 58, 237, 0.35));
+}
+/* When over an interactive element (a, button, input, [role=button]),
+   the cursor scales up slightly with a brand glow ring to signal the
+   element is clickable. JS adds `.is-over-interactive` on mouseover. */
+.nn-cursor-pointer.is-over-interactive {
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  margin-top: -12px;
+}
+.nn-cursor-pointer.is-over-interactive::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 999px;
+  background: radial-gradient(circle at center,
+    rgba(124, 58, 237, 0.12) 0%,
+    transparent 70%);
+  pointer-events: none;
+  z-index: -1;
+  animation: nn-cursor-pointer-soften 1.6s ease-in-out infinite;
+}
+@keyframes nn-cursor-pointer-soften {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.5; }
+}
+/* On mousedown, the cursor compresses slightly. JS adds `.is-down`. */
+.nn-cursor-pointer.is-down {
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  margin-top: -7px;
+}
+
+/* Brand ring — animated decorative element behind the cursor. Same
+   design language as the cursor (3D orb + ring) but in trail form. */
+.nn-cursor-trail {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  margin-top: -11px;
+  border-radius: 999px;
+  border: 1.75px solid #7C3AED;
+  background: radial-gradient(circle at center,
+    rgba(124, 58, 237, 0.10) 0%,
+    rgba(124, 58, 237, 0.04) 50%,
+    transparent 75%);
+  /* Two-layer shadow:
+       1) a 1px white outer rim (high-contrast edge on dark backgrounds);
+       2) a soft brand-purple glow that gives the trail ambient presence
+          on any background.
+     Both layers run through `mix-blend-mode: difference` together with
+     the rest of the element, so on a white background the white rim
+     inverts to a dark ring and the brand halo inverts to a soft
+     complementary glow — together producing a visible circle regardless
+     of what's underneath. On dark backgrounds the white rim stays
+     white and the brand color reads as itself. */
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.85),
+    0 0 10px rgba(124, 58, 237, 0.30);
+  pointer-events: none;
+  z-index: 9998;
+  opacity: 0;
+  transform: scale(0.5) translate3d(0, 0, 0);
+  transition:
+    opacity 320ms cubic-bezier(.2,.7,.2,1),
+    transform 320ms cubic-bezier(.2,.7,.2,1),
+    width 320ms cubic-bezier(.2,.7,.2,1),
+    height 320ms cubic-bezier(.2,.7,.2,1),
+    margin 320ms cubic-bezier(.2,.7,.2,1),
+    border-color 240ms ease,
+    box-shadow 240ms ease;
+  will-change: transform, width, height;
+  /* Same blend mode as the cursor — trail also inverts against the bg
+     so it stays visible alongside the cursor regardless of color. */
+  isolation: isolate;
+  mix-blend-mode: difference;
+}
+/* Idle (no movement for ~140ms) — small, faint, breathing. */
+.nn-cursor-trail.is-idle {
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  margin-top: -7px;
+  border-color: rgba(124, 58, 237, 0.45);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.65),
+    0 0 6px rgba(124, 58, 237, 0.20);
+  opacity: 0.7;
+  transform: scale(1) translate3d(0, 0, 0);
+  animation: nn-cursor-trail-breathe 3s ease-in-out infinite;
+}
+@keyframes nn-cursor-trail-breathe {
+  0%, 100% { border-color: rgba(124, 58, 237, 0.35); }
+  50%      { border-color: rgba(96, 165, 250, 0.55); }
+}
+/* Moving (active follow) — wider ring with stronger brand color. */
+.nn-cursor-trail.is-moving {
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  margin-top: -14px;
+  border-color: #7C3AED;
+  border-width: 1.75px;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.85),
+    0 0 12px rgba(124, 58, 237, 0.35);
+  opacity: 0.85;
+  transform: scale(1) translate3d(0, 0, 0);
+}
+/* Click ripple — a third class added on mousedown that briefly expands
+   the ring with a brand glow. Animation runs once, class removed on
+   animation end. */
+.nn-cursor-trail.is-clicking {
+  width: 44px;
+  height: 44px;
+  margin-left: -22px;
+  margin-top: -22px;
+  border-color: rgba(96, 165, 250, 0.8);
+  background: radial-gradient(circle at center,
+    rgba(96, 165, 250, 0.20) 0%,
+    rgba(124, 58, 237, 0.08) 45%,
+    transparent 75%);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.95),
+    0 0 22px rgba(96, 165, 250, 0.45);
+  opacity: 1;
+  transform: scale(1.15) translate3d(0, 0, 0);
+  transition:
+    width 240ms cubic-bezier(.2,.7,.2,1),
+    height 240ms cubic-bezier(.2,.7,.2,1),
+    margin 240ms cubic-bezier(.2,.7,.2,1),
+    opacity 240ms cubic-bezier(.2,.7,.2,1),
+    transform 240ms cubic-bezier(.2,.7,.2,1),
+    border-color 240ms ease,
+    box-shadow 240ms ease;
+}
+/* Only show the cursor + trail on devices that have a fine pointer
+   (mouse / trackpad), not touch screens. Restore the native cursor
+   for touch users since they need visual feedback for tap targets. */
+@media (hover: none), (pointer: coarse) {
+  .nn-cursor-pointer,
+  .nn-cursor-trail { display: none !important; }
+  html, body, * { cursor: auto !important; }
+}
+/* Respect users who prefer reduced motion — skip the breathing
+   animation on the trail (the cursor itself stays static). */
+@media (prefers-reduced-motion: reduce) {
+  .nn-cursor-trail { animation: none !important; }
 }
 html {
   background: var(--bg);
@@ -509,7 +727,10 @@ body.is-search-mode.nn-refine-open::before {
   background: rgba(15, 23, 42, 0.45);
   z-index: 35;
   animation: nn-backdrop-in 240ms ease both;
-  cursor: default;
+  /* The system cursor is already hidden globally; this stops any
+     individual rule from setting a different one (e.g. the browser
+     might briefly fall back to a built-in cursor for the backdrop). */
+  cursor: none;
 }
 @keyframes nn-backdrop-in {
   from { opacity: 0; }
@@ -3622,3 +3843,1214 @@ body.is-search-mode .nn-refine-pill-wrap {
 
 /* Hide the now-redundant h2 tagline — the hero block already carries it */
 #site-tagline { display: none !important; }
+
+/* ------------------------------------------------------------------------- */
+/*  Incremental UI — live source panel (Phase 3 styling)                    */
+/*  The HTML comes from pushLiveSource() in pipeline.js. The classes are    */
+/*  .nn-pipeline-live-source, .nn-pipeline-live-source-snippet,              */
+/*  .nn-pipeline-live-source-pills, and .nn-pill-* variants.                 */
+/* ------------------------------------------------------------------------- */
+
+/* Panel container — the hero card that holds the streaming source list.
+   Hidden by default (home page), shown only when body has .is-search-mode
+   (after the user submits a query). A previous version of this rule had
+   no `display: none` here, which made the panel show on the home page
+   with the stepper + skeleton cards + radar hero — looking like the
+   search was already running. Fix: hide by default, show on search. */
+.nn-pipeline-live-sources {
+  display: none;
+  margin: 14px 0 18px;
+  padding: 16px 18px 18px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.95), rgba(248,250,252,0.85));
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.02),
+              0 12px 32px -16px rgba(15, 23, 42, 0.12);
+  transition: opacity 240ms var(--ease, ease),
+              max-height 240ms var(--ease, ease),
+              padding 240ms var(--ease, ease),
+              margin 240ms var(--ease, ease);
+}
+/* On the home page (no search yet) the panel must stay hidden. We also
+   support the `body.is-search-mode-pipeline` flag (set by pipeline.js
+   `start()`) as a slightly later signal that the SSE stream has started. */
+body.is-search-mode .nn-pipeline-live-sources,
+body.is-search-mode-pipeline .nn-pipeline-live-sources {
+  display: block;
+}
+.nn-pipeline-live-sources.is-empty {
+  opacity: 0.55;
+}
+.nn-pipeline-live-sources.is-finalized {
+  background: linear-gradient(180deg, rgba(240, 253, 244, 0.85), rgba(220, 252, 231, 0.55));
+  border-color: rgba(22, 163, 74, 0.18);
+}
+.nn-pipeline-live-sources-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.nn-pipeline-live-sources-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px 5px 9px;
+  background: rgba(15, 23, 42, 0.04);
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink-1, #111);
+  text-transform: uppercase;
+}
+.nn-pipeline-live-sources.is-finalized .nn-pipeline-live-sources-eyebrow {
+  background: rgba(22, 163, 74, 0.12);
+  color: #047857;
+}
+.nn-pipeline-live-sources-pulse {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: #2563EB;
+  box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55);
+  animation: nn-live-pulse 1.6s ease-out infinite;
+}
+.nn-pipeline-live-sources.is-finalized .nn-pipeline-live-sources-pulse {
+  background: #16A34A;
+  box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.55);
+  animation: none;
+}
+@keyframes nn-live-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55); }
+  70%  { box-shadow: 0 0 0 8px rgba(37, 99, 235, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+}
+.nn-pipeline-live-sources-count {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2, #444);
+  font-variant-numeric: tabular-nums;
+}
+.nn-pipeline-live-sources-list {
+  list-style: none;
+  margin: 0; padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  /* No overflow:hidden / overflow-y:auto here — the hover preview is
+     a position:absolute child that anchors above the card, and we want
+     it to overflow the list bounds so it doesn't get clipped. The list
+     just flows naturally inside the panel. */
+}
+
+/* ---------- 7-stage animated stepper (replaces the legacy
+   "Stage 1/2/3/4/5" skeleton with a horizontal animated bar) ---------- */
+.nn-stage-tracker {
+  list-style: none;
+  margin: 14px 0 8px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0;
+  position: relative;
+}
+.nn-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ink-3, #94a3b8);
+  letter-spacing: 0.02em;
+  transition: color 200ms var(--ease, ease);
+}
+.nn-stage + .nn-stage::before {
+  /* connector line between dots, drawn from the previous stage's right
+     to this stage's left */
+  content: '';
+  position: absolute;
+  top: 13px;             /* centres on the 12px dot + 4px padding-top */
+  left: -50%;
+  width: 100%;
+  height: 2px;
+  background: var(--ink-3, #cbd5e1);
+  z-index: 0;
+  transition: background 320ms var(--ease, ease);
+}
+.nn-stage-dot {
+  position: relative;
+  z-index: 1;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 2px solid var(--ink-3, #cbd5e1);
+  transition: all 280ms var(--ease, ease);
+  position: relative;
+}
+.nn-stage-label {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.nn-stage[data-status="active"] {
+  color: var(--ink-1, #0F172A);
+}
+.nn-stage[data-status="active"] .nn-stage-dot {
+  background: #2563EB;
+  border-color: #2563EB;
+  box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.18),
+              0 0 0 0 rgba(37, 99, 235, 0.45);
+  animation: nn-stage-pulse 1.6s ease-out infinite;
+}
+.nn-stage[data-status="active"] + .nn-stage::before,
+.nn-stage[data-status="done"] + .nn-stage::before {
+  background: #16A34A;
+}
+.nn-stage[data-status="done"] {
+  color: #047857;
+}
+.nn-stage[data-status="done"] .nn-stage-dot {
+  background: #16A34A;
+  border-color: #16A34A;
+}
+.nn-stage[data-status="done"] .nn-stage-dot::after {
+  content: '';
+  position: absolute;
+  top: 2px; left: 3px;
+  width: 4px; height: 7px;
+  border: solid #FFFFFF;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+@keyframes nn-stage-pulse {
+  0%   { box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.18), 0 0 0 0 rgba(37, 99, 235, 0.45); }
+  70%  { box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.08), 0 0 0 10px rgba(37, 99, 235, 0); }
+  100% { box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.18), 0 0 0 0 rgba(37, 99, 235, 0); }
+}
+
+.nn-stage-tracker-current {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 12px;
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2, #475569);
+  background: rgba(248, 250, 252, 0.7);
+  border: 1px solid rgba(15, 23, 42, 0.04);
+  border-radius: 8px;
+  letter-spacing: -0.005em;
+  transition: all 200ms var(--ease, ease);
+}
+.nn-stage-tracker-current.is-active {
+  color: #1D4ED8;
+  background: rgba(37, 99, 235, 0.06);
+  border-color: rgba(37, 99, 235, 0.18);
+}
+.nn-stage-tracker-current.is-done {
+  color: #047857;
+  background: rgba(22, 163, 74, 0.06);
+  border-color: rgba(22, 163, 74, 0.18);
+}
+.nn-stage-tracker-current-pulse {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: #94a3b8;
+  flex: 0 0 auto;
+  transition: background 200ms var(--ease, ease);
+}
+.nn-stage-tracker-current.is-active .nn-stage-tracker-current-pulse {
+  background: #2563EB;
+  box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.45);
+  animation: nn-stage-current-pulse 1.4s ease-out infinite;
+}
+.nn-stage-tracker-current.is-done .nn-stage-tracker-current-pulse {
+  background: #16A34A;
+}
+@keyframes nn-stage-current-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55); }
+  70%  { box-shadow: 0 0 0 6px rgba(37, 99, 235, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+}
+/* Empty-state placeholder: a centred spinner + caption. The list takes
+   priority — once a real <li> is appended, JS sets the parent to
+   .is-has-sources and the placeholder hides itself. */
+.nn-pipeline-live-sources-empty {
+  margin: 18px 4px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 4px 6px;
+  font-size: 12.5px;
+  color: var(--ink-2, #475569);
+  font-weight: 500;
+  letter-spacing: -0.005em;
+}
+.nn-pipeline-live-sources.is-has-sources .nn-pipeline-live-sources-empty {
+  display: none;
+}
+.nn-pipeline-live-sources-empty-caption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.nn-pipeline-live-sources-empty-spinner {
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  border: 2px solid rgba(37, 99, 235, 0.18);
+  border-top-color: rgba(37, 99, 235, 1);
+  animation: nn-live-empty-spin 0.9s linear infinite;
+  flex: 0 0 auto;
+}
+@keyframes nn-live-empty-spin {
+  to { transform: rotate(360deg); }
+}
+/* Animated "..." after the empty-state caption. */
+.nn-pipeline-live-sources-empty-dots {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: 2px;
+}
+.nn-pipeline-live-sources-empty-dots i {
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: #2563EB;
+  opacity: 0.3;
+  animation: nn-empty-dot 1.2s infinite ease-in-out;
+}
+.nn-pipeline-live-sources-empty-dots i:nth-child(2) { animation-delay: 0.15s; }
+.nn-pipeline-live-sources-empty-dots i:nth-child(3) { animation-delay: 0.30s; }
+@keyframes nn-empty-dot {
+  0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
+  30%           { opacity: 1;   transform: translateY(-3px); }
+}
+
+/* Radar / hero illustration: a sweeping scanner that picks up source
+   "blips" as the backend reports them. Provides a strong "live search"
+   visual even when no card has arrived yet. */
+.nn-pipeline-live-sources-hero {
+  display: block;
+  margin: 4px auto 0;
+}
+.nn-radar-sweep {
+  transform-origin: 60px 40px;
+  animation: nn-radar-sweep 2.4s linear infinite;
+}
+.nn-radar-sweep-tip {
+  transform-origin: 60px 40px;
+  animation: nn-radar-sweep 2.4s linear infinite;
+}
+.nn-radar-source-a { animation: nn-radar-ping 2.4s infinite ease-out; }
+.nn-radar-source-b { animation: nn-radar-ping 2.4s infinite ease-out 0.8s; }
+.nn-radar-source-c { animation: nn-radar-ping 2.4s infinite ease-out 1.6s; }
+@keyframes nn-radar-sweep {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+@keyframes nn-radar-ping {
+  0%, 70%, 100% { transform: scale(1);   opacity: 1; }
+  35%           { transform: scale(2.4); opacity: 0; }
+}
+
+/* The stepper dots should look "alive" even before any stage fires —
+   each gets a subtle stagger pulse until the first stage lands. */
+.nn-stage-tracker:not(.is-alive) .nn-stage[data-status="pending"] .nn-stage-dot {
+  animation: nn-stage-pending-pulse 1.8s infinite ease-in-out;
+}
+.nn-stage-tracker:not(.is-alive) .nn-stage[data-status="pending"]:nth-child(1) .nn-stage-dot { animation-delay: 0s; }
+.nn-stage-tracker:not(.is-alive) .nn-stage[data-status="pending"]:nth-child(2) .nn-stage-dot { animation-delay: 0.18s; }
+.nn-stage-tracker:not(.is-alive) .nn-stage[data-status="pending"]:nth-child(3) .nn-stage-dot { animation-delay: 0.36s; }
+.nn-stage-tracker:not(.is-alive) .nn-stage[data-status="pending"]:nth-child(4) .nn-stage-dot { animation-delay: 0.54s; }
+.nn-stage-tracker:not(.is-alive) .nn-stage[data-status="pending"]:nth-child(5) .nn-stage-dot { animation-delay: 0.72s; }
+.nn-stage-tracker:not(.is-alive) .nn-stage[data-status="pending"]:nth-child(6) .nn-stage-dot { animation-delay: 0.90s; }
+.nn-stage-tracker:not(.is-alive) .nn-stage[data-status="pending"]:nth-child(7) .nn-stage-dot { animation-delay: 1.08s; }
+@keyframes nn-stage-pending-pulse {
+  0%, 100% { transform: scale(1);    box-shadow: 0 0 0 0 rgba(148, 163, 184, 0); }
+  50%      { transform: scale(1.15); box-shadow: 0 0 0 4px rgba(148, 163, 184, 0.18); }
+}
+
+/* Shimmer skeleton for the answer tab panes while synthesis is in
+   progress. Gives a real "content is loading" feel instead of an empty
+   section header. Toggled on by adding `.is-loading` to the body. */
+.nn-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 0 12px;
+}
+.nn-skeleton-line,
+.nn-skeleton-box,
+.nn-skeleton-pill {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #E2E8F0;
+}
+.nn-skeleton-line::after,
+.nn-skeleton-box::after,
+.nn-skeleton-pill::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.7), transparent);
+  animation: nn-skel-shimmer 1.4s infinite;
+}
+@keyframes nn-skel-shimmer {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(100%); }
+}
+.nn-skeleton-line { height: 12px; }
+.nn-skeleton-line.is-wide   { width: 100%; }
+.nn-skeleton-line.is-medium { width: 80%; }
+.nn-skeleton-line.is-narrow  { width: 55%; }
+.nn-skeleton-box { height: 64px; border-radius: 10px; }
+.nn-skeleton-pill { width: 90px; height: 22px; border-radius: 999px; }
+
+body.is-search-mode .nn-doc-tab-pane.is-active .nn-doc-tab-content:not(.is-loaded) .nn-doc-skeleton,
+body.is-search-mode .nn-doc-tab-pane.is-active .nn-doc-skeleton {
+  display: flex;
+}
+.nn-doc-skeleton { display: none; }
+
+/* Hide the legacy "Stage 1 / 2 / 3 / 4 / 5" progression list whenever
+   the search-mode flag is on — the live panel is the new in-search
+   indicator. Selector is anchored on body so it works regardless of
+   which wrapper the live panel sits in. */
+body.is-search-mode .nn-pipeline-steps,
+body.is-search-mode .nn-pipeline-hidden-count {
+  display: none !important;
+}
+
+/* Individual source card. */
+.nn-pipeline-live-source {
+  display: flex !important;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.02);
+  transition: background var(--t-fast) var(--ease, ease),
+              border-color var(--t-fast) var(--ease, ease),
+              transform 200ms var(--ease, ease),
+              opacity 240ms var(--ease, ease),
+              box-shadow 200ms var(--ease, ease);
+  opacity: 0;
+  transform: translateY(4px);
+}
+.nn-pipeline-live-source.is-in {
+  opacity: 1;
+  transform: translateY(0);
+}
+.nn-pipeline-live-source:hover {
+  border-color: rgba(37, 99, 235, 0.35);
+  box-shadow: 0 6px 18px -10px rgba(37, 99, 235, 0.45);
+  transform: translateY(-1px);
+}
+.nn-pipeline-live-source.is-irrelevant {
+  opacity: 0.6;
+  background: rgba(248, 250, 252, 0.7);
+}
+.nn-pipeline-live-source.is-irrelevant .nn-pipeline-live-source-title {
+  text-decoration: line-through;
+  text-decoration-color: rgba(15, 23, 42, 0.35);
+}
+.nn-pipeline-live-source.is-relevant {
+  border-color: rgba(22, 163, 74, 0.35);
+  background: linear-gradient(180deg, #ffffff, rgba(220, 252, 231, 0.55));
+}
+
+.nn-pipeline-live-source-avatar {
+  flex: 0 0 auto;
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.15),
+              inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.12);
+}
+.nn-pipeline-live-source.is-irrelevant .nn-pipeline-live-source-avatar {
+  filter: grayscale(0.6);
+  opacity: 0.7;
+}
+
+.nn-pipeline-live-source-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.nn-pipeline-live-source-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--ink-3, #6b7280);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.nn-pipeline-live-source-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nn-pipeline-live-source-num {
+  color: var(--ink-3, #9ca3af);
+  font-variant-numeric: tabular-nums;
+  flex: 0 0 auto;
+}
+.nn-pipeline-live-source-title {
+  font-size: 13.5px;
+  line-height: 1.35;
+  font-weight: 600;
+  color: var(--ink-1, #111);
+  letter-spacing: -0.005em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nn-pipeline-live-source-snippet {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink-2, #475569);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nn-pipeline-live-source-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+.nn-pipeline-live-source-relevance {
+  flex: 0 0 auto;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  margin-top: 7px;
+  background: rgba(15, 23, 42, 0.06);
+  border: 1px dashed rgba(15, 23, 42, 0.18);
+  position: relative;
+}
+.nn-pipeline-live-source.is-relevant .nn-pipeline-live-source-relevance {
+  background: #16A34A;
+  border-color: #16A34A;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+}
+.nn-pipeline-live-source.is-relevant .nn-pipeline-live-source-relevance::after {
+  content: '';
+  position: absolute;
+  left: 6px; top: 3px;
+  width: 5px; height: 9px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.nn-pipeline-live-source.is-irrelevant .nn-pipeline-live-source-relevance {
+  background: transparent;
+  border-color: rgba(15, 23, 42, 0.25);
+}
+.nn-pipeline-live-source.is-irrelevant .nn-pipeline-live-source-relevance::after {
+  content: '';
+  position: absolute;
+  left: 5px; top: 9px;
+  width: 10px; height: 1.5px;
+  background: rgba(15, 23, 42, 0.5);
+  transform: rotate(-45deg);
+}
+
+/* Skeleton source cards: shown only while the live panel is empty
+   so the right column looks alive and structured instead of a blank
+   void while the first source_discovered event is in flight. Each row
+   mirrors the layout of a real card (avatar, name, title, snippet) but
+   uses shimmer placeholders. The whole skeleton block fades out
+   smoothly the moment the first real source lands. */
+.nn-pipeline-live-sources-skeletons {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: opacity 240ms var(--ease, ease),
+              max-height 280ms var(--ease, ease),
+              margin 240ms var(--ease, ease);
+  overflow: hidden;
+}
+.nn-pipeline-live-sources.is-has-sources .nn-pipeline-live-sources-skeletons {
+  opacity: 0;
+  max-height: 0;
+  margin-top: 0;
+  margin-bottom: 0;
+  pointer-events: none;
+}
+.nn-pipeline-live-source-skel {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(15, 23, 42, 0.05);
+  /* Slight stagger so the shimmer rows feel like they're being filled in. */
+  animation: nn-skel-stagger 1.6s ease-out infinite;
+}
+.nn-pipeline-live-source-skel:nth-child(2) { animation-delay: 0.18s; }
+.nn-pipeline-live-source-skel:nth-child(3) { animation-delay: 0.36s; }
+@keyframes nn-skel-stagger {
+  0%, 100% { opacity: 0.55; }
+  50%      { opacity: 0.95; }
+}
+.nn-skel {
+  display: block;
+  background: linear-gradient(90deg,
+    rgba(15, 23, 42, 0.05) 0%,
+    rgba(15, 23, 42, 0.10) 50%,
+    rgba(15, 23, 42, 0.05) 100%);
+  background-size: 200% 100%;
+  animation: nn-skel-shimmer 1.4s ease-in-out infinite;
+  border-radius: 6px;
+}
+.nn-skel-avatar {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+.nn-skel-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+.nn-skel-line {
+  height: 10px;
+  border-radius: 4px;
+}
+.nn-skel-line.is-wide   { width: 92%; }
+.nn-skel-line.is-medium { width: 64%; }
+.nn-skel-line.is-narrow { width: 32%; }
+@keyframes nn-skel-shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ------------------------------------------------------------------------- */
+/*  Summary / Evidence loading skeletons                                     */
+/*  While the backend is still synthesizing the answer or extracting        */
+/*  evidence, the section shows a pulsing header + skeleton lines so the    */
+/*  user has visual feedback that work is in progress. The skeleton lives   */
+/*  as a sibling of .nn-doc-section-body so the two can swap cleanly: the   */
+/*  body stays `hidden` while the skeleton is visible, and revealSummary()  */
+/*  / the evidence-setter hide the skeleton and unhide the body.            */
+/* ------------------------------------------------------------------------- */
+.nn-doc-loading-skel {
+  margin: 4px 0 0;
+  padding: 20px 22px 24px;
+  border-radius: 18px;
+  background:
+    linear-gradient(180deg,
+      rgba(96, 165, 250, 0.07) 0%,
+      rgba(255, 255, 255, 0.94) 36px,
+      rgba(255, 255, 255, 0.94) 100%);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.8) inset,
+    0 24px 48px -24px rgba(15, 23, 42, 0.18),
+    0 4px 12px -4px rgba(96, 165, 250, 0.10);
+  position: relative;
+  overflow: hidden;
+  animation: nn-doc-loading-breath 4s ease-in-out infinite;
+}
+@keyframes nn-doc-loading-breath {
+  0%, 100% {
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.8) inset,
+      0 24px 48px -24px rgba(15, 23, 42, 0.18),
+      0 4px 12px -4px rgba(96, 165, 250, 0.10);
+  }
+  50% {
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.8) inset,
+      0 28px 56px -20px rgba(15, 23, 42, 0.22),
+      0 8px 20px -4px rgba(96, 165, 250, 0.18);
+  }
+}
+/* Brand gradient top stripe — slightly taller than before, with a subtle
+   glow on the right edge. */
+.nn-doc-loading-skel::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #60A5FA 0%, #7C3AED 50%, #EC4899 100%);
+  border-radius: 18px 18px 0 0;
+  opacity: 0.95;
+  box-shadow: 0 2px 12px rgba(124, 58, 237, 0.25);
+}
+/* Soft "scanning" gradient that sweeps across the skeleton while it
+   pulses — gives the eye a sense of motion independent of the line
+   shimmer, so the section feels alive. */
+.nn-doc-loading-skel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg,
+    transparent 0%,
+    transparent 40%,
+    rgba(96, 165, 250, 0.08) 50%,
+    transparent 60%,
+    transparent 100%);
+  background-size: 220% 100%;
+  background-position: 100% 0;
+  animation: nn-doc-loading-scan 3.2s linear infinite;
+  pointer-events: none;
+  border-radius: inherit;
+}
+@keyframes nn-doc-loading-scan {
+  0%   { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+/* Header — left: gradient icon + title + sublabel, right: pulse + step
+   counter. The icon gives the section a visual identity beyond just a
+   label. */
+.nn-doc-loading-skel-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 18px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #0F172A;
+  line-height: 1.3;
+}
+.nn-doc-loading-skel-icon {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #60A5FA, #7C3AED);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #FFFFFF;
+  box-shadow:
+    0 4px 12px -2px rgba(96, 165, 250, 0.5),
+    0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+  position: relative;
+}
+.nn-doc-loading-skel-icon::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, rgba(96, 165, 250, 0.4), rgba(124, 58, 237, 0.4));
+  z-index: -1;
+  opacity: 0.4;
+  filter: blur(6px);
+  animation: nn-doc-loading-pulse-glow 2.4s ease-in-out infinite;
+}
+@keyframes nn-doc-loading-pulse-glow {
+  0%, 100% { opacity: 0.3; transform: scale(1); }
+  50%      { opacity: 0.6; transform: scale(1.08); }
+}
+.nn-doc-loading-skel-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.nn-doc-loading-skel-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.nn-doc-loading-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0F172A;
+  letter-spacing: -0.005em;
+  line-height: 1.3;
+  text-transform: none;
+}
+.nn-doc-loading-sublabel {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #64748B;
+  letter-spacing: 0;
+  line-height: 1.3;
+  text-transform: none;
+}
+.nn-doc-loading-pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #60A5FA, #7C3AED);
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.15);
+  animation: nn-doc-loading-pulse 1.4s ease-in-out infinite;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+@keyframes nn-doc-loading-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.15); }
+  50%      { opacity: 0.5; transform: scale(0.7); box-shadow: 0 0 0 6px rgba(96, 165, 250, 0.08); }
+}
+.nn-doc-loading-step {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #4F46E5;
+  background: rgba(96, 165, 250, 0.10);
+  border: 1px solid rgba(96, 165, 250, 0.18);
+  padding: 4px 9px;
+  border-radius: 999px;
+  line-height: 1;
+  flex: 0 0 auto;
+}
+.nn-doc-loading-skel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-left: 50px; /* indent under the icon for visual rhythm */
+}
+.nn-doc-loading-skel-body .nn-skel-line {
+  height: 12px;
+}
+/* Override the default gray shimmer to a brand-tinted one — the lines
+   should hint at the blue→purple palette instead of pure neutral gray. */
+.nn-doc-loading-skel .nn-skel {
+  background: linear-gradient(90deg,
+    rgba(96, 165, 250, 0.08) 0%,
+    rgba(124, 58, 237, 0.14) 50%,
+    rgba(96, 165, 250, 0.08) 100%);
+  background-size: 200% 100%;
+  animation: nn-skel-shimmer 1.6s ease-in-out infinite;
+  border-radius: 6px;
+  height: 12px;
+}
+.nn-doc-loading-skel-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-left: 50px;
+}
+.nn-doc-loading-skel-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 16px 18px;
+  background:
+    linear-gradient(180deg,
+      rgba(255, 255, 255, 0.7) 0%,
+      rgba(241, 245, 249, 0.55) 100%);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 0 12px 12px 0;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset;
+  position: relative;
+}
+.nn-doc-loading-skel-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, #60A5FA, #7C3AED);
+  border-radius: 0 2px 2px 0;
+}
+.nn-doc-loading-skel-card .nn-skel {
+  background: linear-gradient(90deg,
+    rgba(96, 165, 250, 0.10) 0%,
+    rgba(124, 58, 237, 0.16) 50%,
+    rgba(96, 165, 250, 0.10) 100%);
+  background-size: 200% 100%;
+  animation: nn-skel-shimmer 1.8s ease-in-out infinite;
+  border-radius: 5px;
+  height: 10px;
+}
+
+/* Hover preview popover for live source cards. The card itself stays
+   compact; on hover/focus a small floating panel appears above the
+   card with the full title, full snippet, groundnews pills, and a
+   "Read full article" link. Pointer-driven so it doesn't fight with
+   the relevance dot on the right edge of the card. */
+.nn-pipeline-live-source {
+  position: relative;
+  z-index: 1;
+}
+.nn-pipeline-live-source:hover,
+.nn-pipeline-live-source:focus-within {
+  z-index: 30;
+}
+.nn-pipeline-live-source-preview {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 14px);
+  z-index: 40;
+  background: #FFFFFF;
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  border-radius: 4px;
+  box-shadow:
+    0 1px 0 rgba(15, 23, 42, 0.04),
+    0 4px 6px -2px rgba(15, 23, 42, 0.06),
+    0 16px 32px -8px rgba(15, 23, 42, 0.18),
+    0 0 0 1px rgba(15, 23, 42, 0.04);
+  padding: 0;
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity 220ms cubic-bezier(.2,.7,.2,1),
+              transform 280ms cubic-bezier(.2,.7,.2,1);
+  min-width: 340px;
+  max-width: 440px;
+  overflow: visible;
+  font-family: Georgia, 'Times New Roman', 'Source Serif Pro', serif;
+}
+/* Editorial hairline rule — a single 1px black line at the top, like a
+   print-magazine article opener. Replaces the AI-template gradient
+   stripe that screams "designed by AI". */
+.nn-pipeline-live-source-preview-rule {
+  display: block;
+  height: 1px;
+  background: #0F172A;
+  margin: 0 0 10px;
+}
+/* Small thin triangle pointer — uses a 1px black border instead of a
+   soft shadow, keeps the editorial print aesthetic. */
+.nn-pipeline-live-source-preview::after {
+  content: '';
+  position: absolute;
+  left: 32px;
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  background: #FFFFFF;
+  border-right: 1px solid #0F172A;
+  border-bottom: 1px solid #0F172A;
+  transform: rotate(45deg);
+}
+/* Meta row — type label on the left (small caps, with a thin colored
+   vertical bar instead of a pill), domain link on the right (with
+   external-link icon, no pill). Magazine style. */
+.nn-pipeline-live-source-preview-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 18px 8px;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+  font-size: 10.5px;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: #64748B;
+  font-weight: 600;
+  line-height: 1;
+}
+.nn-pipeline-live-source-preview-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #0F172A;
+  padding-left: 8px;
+  border-left: 2px solid #0F172A;
+}
+.nn-pipeline-live-source-preview-type-dot {
+  display: none;  /* unused: the left border replaces a dot */
+}
+.nn-pipeline-live-source-preview-type-label {
+  letter-spacing: 0.12em;
+  font-weight: 700;
+}
+.nn-pipeline-live-source-preview-domain {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #475569;
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 10.5px;
+  font-family: 'SF Mono', 'JetBrains Mono', ui-monospace, monospace;
+  text-transform: lowercase;
+  letter-spacing: 0;
+}
+.nn-pipeline-live-source-preview-domain svg {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 auto;
+  opacity: 0.55;
+}
+/* Title — large, editorial weight. Serif gives a long-form news feel
+   instead of UI feel. 3-line clamp. */
+.nn-pipeline-live-source-preview-title {
+  font-family: Georgia, 'Times New Roman', 'Source Serif Pro', serif;
+  font-size: 17px;
+  line-height: 1.32;
+  font-weight: 600;
+  color: #0F172A;
+  margin: 0 18px 10px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  letter-spacing: -0.012em;
+}
+/* Blockquote — the snippet as a pull-quote with a real quotation mark
+   decoration. No lavender box, no left border accent bar. Just a big
+   curly opening quote in brand color and tight typography. */
+.nn-pipeline-live-source-preview-snippet {
+  font-family: Georgia, 'Times New Roman', 'Source Serif Pro', serif;
+  font-size: 13.5px;
+  line-height: 1.55;
+  font-style: italic;
+  color: #334155;
+  margin: 0 18px 14px;
+  padding: 0;
+  position: relative;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.nn-pipeline-live-source-preview-quote {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: normal;
+  font-weight: 700;
+  color: #7C3AED;
+  font-size: 36px;
+  line-height: 0;
+  position: relative;
+  top: 12px;
+  margin-right: 3px;
+  vertical-align: -8px;
+}
+/* Footer — italicized source citation (magazine style: "By the Associated
+   Press · 1st of 1 source") with a refined text link CTA, not a pill. */
+.nn-pipeline-live-source-preview-footer {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 18px 12px;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+  font-size: 11.5px;
+  color: #64748B;
+  line-height: 1.3;
+}
+.nn-pipeline-live-source-preview-source {
+  font-weight: 400;
+  color: #64748B;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-feature-settings: 'tnum';
+}
+.nn-pipeline-live-source-preview-source em {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-weight: 500;
+  color: #0F172A;
+  letter-spacing: -0.005em;
+}
+.nn-pipeline-live-source-preview-sep {
+  color: #94A3B8;
+}
+.nn-pipeline-live-source-preview-ord {
+  font-variant-numeric: tabular-nums;
+  color: #94A3B8;
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+}
+/* CTA — underlined text link, not a pill. The arrow translates up-right
+   on hover. No background, no border. */
+.nn-pipeline-live-source-preview-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  background: none;
+  color: #0F172A;
+  font-weight: 600;
+  text-decoration: none;
+  font-size: 11.5px;
+  border: 0;
+  border-bottom: 1px solid #0F172A;
+  border-radius: 0;
+  transition: color 180ms ease, border-color 180ms ease;
+  line-height: 1.2;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+}
+.nn-pipeline-live-source-preview-link:hover {
+  color: #7C3AED;
+  border-color: #7C3AED;
+}
+.nn-pipeline-live-source-preview-link.is-disabled {
+  color: #94A3B8;
+  border-bottom-color: transparent;
+  cursor: not-allowed;
+}
+.nn-pipeline-live-source-preview-link-text {
+  /* keep the text content as a baseline-aligned span */
+}
+.nn-pipeline-live-source-preview-link svg {
+  width: 11px;
+  height: 11px;
+  flex: 0 0 auto;
+  transition: transform 180ms cubic-bezier(.2,.7,.2,1);
+}
+.nn-pipeline-live-source-preview-link:hover svg {
+  transform: translate(2px, -2px);
+}
+.nn-pipeline-live-source:hover .nn-pipeline-live-source-preview,
+.nn-pipeline-live-source:focus-within .nn-pipeline-live-source-preview {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+/* Close (X) button on the Refine modal. The modal is `position: fixed`
+   + `transform: translate(-50%, -50%)` for centering, which means
+   absolute-positioned children of the modal get placed relative to the
+   initial containing block (viewport), not the modal's transformed box.
+   So we position the X with `position: fixed` and let JavaScript set
+   its top/right to track the modal's bounding rect on open + resize. */
+.nn-refine {
+  scroll-margin-top: 60px;
+}
+.nn-refine-close {
+  position: fixed;
+  /* Default position; JS overrides these on open and on resize. */
+  top: 16px;
+  right: 16px;
+  width: 32px;
+  height: 32px;
+  display: none;  /* hidden by default; shown via .is-fixed-open */
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--ink-1, #111);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  border-radius: 10px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+  transition: background var(--t-fast) var(--ease, ease),
+              color var(--t-fast) var(--ease, ease),
+              transform var(--t-fast) var(--ease, ease);
+  z-index: 60;  /* above the modal (z-index: 40) AND above the compact bar (z-index: 50) */
+}
+/* When the modal is open, the compact bar (z-index: 50, height ~50px)
+   covers the top of the viewport. The X at `top: 16px` would be hidden
+   behind it. Push the X down to sit just below the compact bar by
+   default; JS-tracked positioning in index.js can still override this
+   for the modal's exact corner. */
+body.nn-refine-modal-open .nn-refine-close {
+  top: 60px;
+}
+.nn-refine-close:hover {
+  background: #fff;
+  color: #B91C1C;
+  border-color: rgba(220, 38, 38, 0.30);
+  transform: scale(1.06);
+}
+.nn-refine-close:active {
+  transform: scale(0.96);
+}
+.nn-refine-close:focus-visible {
+  outline: 2px solid var(--accent, #2563EB);
+  outline-offset: 2px;
+}
+.nn-refine-close svg {
+  display: block;
+}
+/* Only show the close X when the refine section is open. JS toggles
+   the .is-fixed-open class on <body> when the modal opens so the X
+   floats over the modal regardless of the modal's internal state. */
+body.nn-refine-modal-open .nn-refine-close {
+  display: inline-flex;
+}
+
+/* Backdrop: existing ::before dim is good, but make it clickable to
+   close the modal. The existing CSS already shows the dim via
+   body.is-search-mode.nn-refine-open::before; we just need the
+   body class to be set when the modal opens. */
+body.is-search-mode.nn-refine-open::before {
+  cursor: pointer;  /* hint that clicking the backdrop dismisses */
+}
+
+.nn-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+/* Bias pills: red (right-leaning), blue (left-leaning), gray (center). */
+.nn-pill-bias--right,
+.nn-pill-bias--lean-right,
+.nn-pill-bias--far-right {
+  background: #FEF2F2; color: #B91C1C; border-color: #FECACA;
+}
+.nn-pill-bias--left,
+.nn-pill-bias--lean-left,
+.nn-pill-bias--far-left {
+  background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE;
+}
+.nn-pill-bias--center,
+.nn-pill-bias {
+  background: #F3F4F6; color: #374151; border-color: #E5E7EB;
+}
+/* Factuality pills: green / yellow / red palette. */
+.nn-pill-factuality--very-high {
+  background: #ECFDF5; color: #047857; border-color: #A7F3D0;
+}
+.nn-pill-factuality--high {
+  background: #F0FDF4; color: #15803D; border-color: #BBF7D0;
+}
+.nn-pill-factuality--mixed {
+  background: #FFFBEB; color: #B45309; border-color: #FDE68A;
+}
+.nn-pill-factuality--low,
+.nn-pill-factuality--very-low {
+  background: #FEF2F2; color: #B91C1C; border-color: #FECACA;
+}
+.nn-pill-factuality {
+  background: #F3F4F6; color: #374151; border-color: #E5E7EB;
+}
