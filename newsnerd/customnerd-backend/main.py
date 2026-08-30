@@ -22,6 +22,12 @@ import re
 from collections import Counter
 import unicodedata
 
+# Incremental UI event shapes — see sse_events.py for the full contract.
+# Imported here (not via `from sse_events import *`) so the call sites
+# in this file read as `sse_events.make_source_discovered(art)` and
+# it is obvious where the event shape is defined.
+import sse_events
+
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List, Dict, Any, Optional
@@ -1449,6 +1455,193 @@ async def source_match_count(
         }
     )
 
+
+# --------------------------------------------------------------------------- #
+#  Knowledge-based fallback                                                   #
+# --------------------------------------------------------------------------- #
+# When the news pipeline returns "no relevant articles found" we want the user
+# to still get a useful answer instead of a dead-end empty state. This route
+# uses the same LLM the rest of the system is using to answer from its general
+# knowledge, with a clear "not source-backed" caveat and a list of authoritative
+# sources the user can verify against. Per Prof. Shasha's feedback (2026-08-31):
+# the political-ad-money query returned "no relevant evidence found" while
+# Perplexity was thorough. The right product behavior is: if our news search
+# fails, fall back to a knowledge-mode answer rather than showing an empty pane.
+
+KNOWLEDGE_FALLBACK_PROMPT = '''You are a careful research assistant. The user has asked a research question and our news search returned no recent articles relevant to the topic. Provide a concise, well-structured answer from your general knowledge.
+
+Requirements:
+1. Be specific and factual. Cite the source or era of any data you mention (e.g. "as of 2024", "according to FEC filings", "the most recent Wikipedia entry on this topic").
+2. If the question is about a topic where CURRENT data matters (elections this year, latest stock prices, breaking news), say so explicitly. The user needs to know the answer is not real-time.
+3. Use a short headline (1 line) followed by 3-6 bullet points. Be concrete.
+4. End with a "## Suggested sources" section listing 3-5 specific authoritative URLs the user can check to verify or update the answer. Choose sources that match the question's domain (e.g. government data sites for policy questions, official orgs for science, primary sources for history).
+
+Output ONLY the answer text. No preamble, no apology, no meta-commentary.'''
+
+
+def _build_knowledge_messages(user_query):
+    return [
+        {"role": "system", "content": KNOWLEDGE_FALLBACK_PROMPT},
+        {"role": "user", "content": user_query.strip()},
+    ]
+
+
+def generate_knowledge_answer(user_query):
+    """
+    Synchronous LLM call to answer from general knowledge. Returns a string.
+    Uses the same LLM provider selection as the rest of the system (LLM env
+    var: "openai" or "gemini"). Safe — never raises; returns an empty string
+    on failure so the frontend can show its own error message.
+    """
+    if not (user_query or "").strip():
+        return ""
+    try:
+        load_app_env(override=False)
+        llm_preference = str(os.getenv("LLM", "OpenAI")).strip().strip('"').lower()
+    except Exception:
+        llm_preference = "openai"
+    try:
+        if llm_preference == "gemini":
+            try:
+                from gemini_executions import _retryable_gemini_call
+                prompt = KNOWLEDGE_FALLBACK_PROMPT + "\n\nUser Question: " + user_query.strip()
+                return _retryable_gemini_call(prompt=prompt, temperature=0.3) or ""
+            except Exception:
+                pass
+        # Default to OpenAI (matches the rest of the system)
+        try:
+            from openai_executions import _retryable_openai_call
+            return _retryable_openai_call(
+                messages=_build_knowledge_messages(user_query),
+                temperature=0.3,
+                top_p=1.0,
+            ) or ""
+        except Exception:
+            return ""
+    except Exception:
+        return ""
+
+
+def suggest_authoritative_sources(user_query):
+    """
+    Cheap keyword-based source suggestions. Returns a list of {name, url, why}
+    objects for the frontend to render as clickable links. The list is
+    intentionally short (3-5 entries) and the URLs are well-known authoritative
+    domains — we do NOT fetch them, we just suggest them.
+    """
+    q = str(user_query or "").lower()
+    out = []
+    if any(w in q for w in ("election", "advertising", "campaign", "pac", "super pac",
+                            "money", "finance", "donor", "fec", "spending", "fundrais")):
+        out.extend([
+            {"name": "Federal Election Commission (FEC)", "url": "https://www.fec.gov/data/",
+             "why": "Authoritative US federal campaign finance filings"},
+            {"name": "OpenSecrets", "url": "https://www.opensecrets.org/",
+             "why": "Nonpartisan tracker of money in US politics"},
+            {"name": "FollowTheMoney.org", "url": "https://www.followthemoney.org/",
+             "why": "State-level campaign finance database"},
+        ])
+    if any(w in q for w in ("climate", "global warming", "emissions", "carbon", "ipcc",
+                            "temperature", "greenhouse")):
+        out.extend([
+            {"name": "IPCC", "url": "https://www.ipcc.ch/",
+             "why": "Intergovernmental Panel on Climate Change assessments"},
+            {"name": "NOAA Climate.gov", "url": "https://www.climate.gov/",
+             "why": "US National Oceanic and Atmospheric Administration climate data"},
+            {"name": "NASA Climate", "url": "https://climate.nasa.gov/",
+             "why": "NASA Earth science and climate resources"},
+        ])
+    if any(w in q for w in ("health", "disease", "covid", "vaccine", "medication",
+                            "drug", "treatment", "symptom", "patient", "doctor",
+                            "clinical", "trial")):
+        out.extend([
+            {"name": "PubMed", "url": "https://pubmed.ncbi.nlm.nih.gov/",
+             "why": "Biomedical literature search (NIH)"},
+            {"name": "WHO", "url": "https://www.who.int/",
+             "why": "World Health Organization"},
+            {"name": "Cochrane Library", "url": "https://www.cochranelibrary.com/",
+             "why": "Systematic reviews of health interventions"},
+        ])
+    if any(w in q for w in ("stock", "market", "share", "equity", "bond", "yield",
+                            "treasury", "fed ", "federal reserve", "inflation",
+                            "gdp", "unemployment")):
+        out.extend([
+            {"name": "Federal Reserve Economic Data (FRED)", "url": "https://fred.stlouisfed.org/",
+             "why": "St. Louis Fed economic time-series database"},
+            {"name": "SEC EDGAR", "url": "https://www.sec.gov/edgar",
+             "why": "US Securities and Exchange Commission filings"},
+            {"name": "Bureau of Labor Statistics", "url": "https://www.bls.gov/",
+             "why": "US labor and inflation data"},
+        ])
+    if any(w in q for w in ("law", "court", "ruling", "verdict", "justice", "supreme court",
+                            "statute", "regulation", "legal", "case ")):
+        out.extend([
+            {"name": "Oyez", "url": "https://www.oyez.org/",
+             "why": "US Supreme Court cases with audio and transcripts"},
+            {"name": "Cornell Legal Information Institute", "url": "https://www.law.cornell.edu/",
+             "why": "US statutes and case law reference"},
+        ])
+    if any(w in q for w in ("congress", "bill", "legislat", "senate", "house of representatives",
+                            "vote", "lawmaker", "amendment")):
+        out.extend([
+            {"name": "Congress.gov", "url": "https://www.congress.gov/",
+             "why": "Official US legislative tracking"},
+        ])
+    if any(w in q for w in ("science", "study", "research", "paper", "journal",
+                            "physics", "biology", "chemistry", "astronomy", "space",
+                            "nasa", "particle")):
+        out.extend([
+            {"name": "arXiv", "url": "https://arxiv.org/",
+             "why": "Open-access scientific preprints"},
+            {"name": "PubMed", "url": "https://pubmed.ncbi.nlm.nih.gov/",
+             "why": "Biomedical literature search"},
+        ])
+    # Always include these as general fallbacks
+    if len(out) < 3:
+        out.append({"name": "Wikipedia", "url": "https://en.wikipedia.org/",
+                    "why": "General reference; follow the citations for primary sources"})
+    if len(out) < 3:
+        out.append({"name": "Google Scholar", "url": "https://scholar.google.com/",
+                    "why": "Academic literature search across disciplines"})
+    return out[:6]
+
+
+class KnowledgeAnswerRequest(BaseModel):
+    user_query: str
+
+
+@app.post("/knowledge_answer")
+async def knowledge_answer(request: KnowledgeAnswerRequest):
+    """
+    Fallback when the news pipeline finds no relevant articles. Uses the
+    configured LLM to answer from general knowledge, with a clear caveat
+    and a list of authoritative sources the user can check. Returns
+    JSON, not SSE — this is a one-shot call from the empty-state UI.
+    """
+    query = str(request.user_query or "").strip()
+    if not query:
+        return JSONResponse({"error": "user_query is required"}, status_code=400)
+    try:
+        answer = generate_knowledge_answer(query)
+        sources = suggest_authoritative_sources(query)
+        if not answer:
+            return JSONResponse({
+                "answer": "",
+                "caveat": "We could not generate a knowledge-based answer. The configured LLM (OPENAI_API_KEY / GEMINI_API_KEY) may be missing or rate-limited. Please try again, or use a different question.",
+                "suggested_sources": sources,
+                "is_knowledge_based": True,
+            })
+        return JSONResponse({
+            "answer": answer,
+            "caveat": "This answer is from the model's general knowledge, NOT from current news sources we found. Verify key facts before relying on it. Live news coverage is what NewsNerd is built for — if you need verified current data, check the sources below.",
+            "suggested_sources": sources,
+            "is_knowledge_based": True,
+        })
+    except Exception as e:
+        logging.exception(f"knowledge_answer failed: {e}")
+        return JSONResponse({"error": str(e)}, status_code=500)
+
+
 def safe_process_detailed_combined_logic(input_text, search_db, search_id, id_list, search_doc, source_languages, factuality, presentation_language, recency_days_min, recency_days_max, readership_min_daily, readership_max_daily, file_metadata_list: List[dict], unique_id):
     """
     Safety wrapper so client always receives a final SSE payload even on internal errors.
@@ -1769,6 +1962,21 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
                     seen_article_keys.add(article_key)
                     deduped_articles.append(article)
                 db_articles = deduped_articles
+
+                # Incremental UI: emit one source_discovered event per article
+                # so the live source panel can populate as soon as the search
+                # stage completes. Wrapped in try/except so a serialization
+                # bug here never blocks the rest of the pipeline.
+                for art in db_articles:
+                    try:
+                        dispatch_update(
+                            unique_id,
+                            sse_events.make_source_discovered(art),
+                        )
+                    except Exception as _emit_err:
+                        logging.warning(
+                            f"[sse_events] source_discovered emit failed: {_emit_err}"
+                        )
                 timing_metrics["pipeline_counts"]["retrieved_count"] = len(deduped_articles)
                 timing_metrics["pipeline_counts"]["dropped_duplicate_count"] = max(
                     0, len(aggregated_articles) - len(deduped_articles)
@@ -1892,6 +2100,20 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
             db_articles = []
             organize_diagnostics = {}
         _record_stage("organize_database_articles", organize_articles_start)
+
+        # Incremental UI: emit one source_organized event per article so the
+        # live panel can update each card with the LLM-generated summary.
+        for art in (db_articles or []):
+            try:
+                dispatch_update(
+                    unique_id,
+                    sse_events.make_source_organized(art),
+                )
+            except Exception as _emit_err:
+                logging.warning(
+                    f"[sse_events] source_organized emit failed: {_emit_err}"
+                )
+
         organize_substeps = (organize_diagnostics or {}).get("substeps_seconds", {})
         timing_metrics["stages_seconds"]["organize_parse"] = round(
             float(organize_substeps.get("parse_seconds", 0.0) or 0.0), 3
@@ -1984,6 +2206,30 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
     end_relevance_time = time.perf_counter()
     timing_metrics["stages_seconds"]["relevance_classification"] = round(max(0.0, end_relevance_time - start_relevance_time), 3)
     print(f"Classified {len(relevant_items)} relevant, {len(irrelevant_items)} irrelevant articles.")
+
+    # Incremental UI: emit one source_scored event per classified article,
+    # then one sources_finalized summary. The frontend dims irrelevant
+    # sources in the live panel and prepares the sticky Sources sidebar.
+    for art in (db_articles or []):
+        try:
+            dispatch_update(
+                unique_id,
+                sse_events.make_source_scored(art),
+            )
+        except Exception as _emit_err:
+            logging.warning(
+                f"[sse_events] source_scored emit failed: {_emit_err}"
+            )
+    try:
+        dispatch_update(
+            unique_id,
+            sse_events.make_sources_finalized(relevant_items),
+        )
+    except Exception as _emit_err:
+        logging.warning(
+            f"[sse_events] sources_finalized emit failed: {_emit_err}"
+        )
+
     relevant_items.extend(id_articles)
 
     if len(relevant_items)>0:

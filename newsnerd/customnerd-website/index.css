@@ -2177,6 +2177,138 @@ body.is-search-mode .nn-refine-pill-wrap {
 }
 .nn-doc-empty-refine svg { opacity: 0.8; }
 
+/* Knowledge-fallback button in the empty state. Visually distinct from
+   the "Try again" and "Refine search" buttons: amber accent + a hint
+   icon (info circle) so the user knows this is a different mode. Per
+   Prof. Shasha's 2026-08-31 feedback: when the news search returns
+   "no relevant evidence", the user needs a way out. The knowledge
+   fallback is that way out. */
+.nn-doc-empty-knowledge {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  font-size: 13px; font-weight: 600;
+  color: #92400E;
+  background: rgba(254, 243, 199, 0.55);
+  border: 1px solid rgba(217, 119, 6, 0.30);
+  border-radius: 10px;
+  padding: 8px 14px;
+  cursor: pointer;
+  font-family: inherit;
+  transition:
+              background var(--t-fast) var(--ease),
+              border-color var(--t-fast) var(--ease),
+              transform var(--t-fast) var(--ease);
+}
+.nn-doc-empty-knowledge:hover {
+  background: rgba(254, 243, 199, 0.85);
+  border-color: rgba(217, 119, 6, 0.55);
+  transform: translateY(-1px);
+}
+.nn-doc-empty-knowledge svg { opacity: 0.85; }
+.nn-doc-empty-knowledge:disabled,
+.nn-doc-empty-knowledge.is-loading {
+  opacity: 0.6;
+  cursor: wait;
+  transform: none;
+}
+
+/* Knowledge-based answer surface — used when the news pipeline returns
+   no relevant articles and the user clicks "Get a knowledge-based
+   answer". Visually distinct from the source-backed SUMMARY: amber
+   pill, italic caveat, distinct "Suggested sources" footer. */
+.nn-doc-knowledge {
+  padding: 4px 0 8px;
+  text-align: left;
+}
+.nn-doc-knowledge-head {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px;
+  margin-bottom: 12px;
+}
+.nn-doc-knowledge-pill {
+  display: inline-flex; align-items: center;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #92400E;
+  background: linear-gradient(135deg, rgba(254, 243, 199, 0.85), rgba(253, 230, 138, 0.75));
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  border-radius: 999px;
+  padding: 4px 10px 4px 10px;
+}
+.nn-doc-knowledge-pill::before {
+  content: '';
+  display: inline-block;
+  width: 6px; height: 6px;
+  border-radius: 999px;
+  background: #D97706;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.nn-doc-knowledge-query {
+  font-size: 13px; color: var(--ink-2, #475569);
+  font-style: italic;
+}
+.nn-doc-knowledge-caveat {
+  font-size: 13.5px; line-height: 1.55;
+  color: var(--ink-2, #475569);
+  font-style: italic;
+  margin: 0 0 18px;
+  padding: 10px 14px;
+  background: rgba(254, 243, 199, 0.30);
+  border-left: 3px solid #D97706;
+  border-radius: 4px;
+}
+.nn-doc-knowledge-body {
+  font-size: 15px; line-height: 1.7;
+  color: var(--ink, #0F172A);
+  margin: 0 0 20px;
+}
+.nn-doc-knowledge-body p { margin: 0 0 12px; }
+.nn-doc-knowledge-body h2 {
+  font-size: 13px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-2, #475569);
+  margin: 18px 0 8px;
+}
+.nn-doc-knowledge-body ul {
+  margin: 8px 0 14px; padding-left: 20px;
+  list-style: disc;
+}
+.nn-doc-knowledge-body li { margin: 4px 0; }
+.nn-doc-knowledge-sources {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border, rgba(15, 23, 42, 0.08));
+}
+.nn-doc-knowledge-sources-title {
+  font-size: 11px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-2, #475569);
+  margin: 0 0 10px;
+}
+.nn-doc-knowledge-sources-list {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.nn-doc-knowledge-source-item {
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 8px 12px;
+  background: rgba(241, 245, 249, 0.5);
+  border: 1px solid var(--border, rgba(15, 23, 42, 0.08));
+  border-radius: 8px;
+}
+.nn-doc-knowledge-source-link {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 13.5px; font-weight: 600;
+  color: var(--accent, #2563EB);
+  text-decoration: none;
+  letter-spacing: -0.005em;
+}
+.nn-doc-knowledge-source-link:hover { text-decoration: underline; }
+.nn-doc-knowledge-source-link svg { opacity: 0.7; }
+.nn-doc-knowledge-source-why {
+  font-size: 12px; color: var(--ink-2, #475569);
+  line-height: 1.45;
+}
+
 /* Loading-state layout: pipeline on the left only (the right-side
    live-sources panel was removed — sources now live exclusively in the
    sticky Sources sidebar). */

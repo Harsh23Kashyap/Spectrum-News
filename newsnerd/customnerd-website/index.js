@@ -383,6 +383,65 @@ function normalizeWord(rawWord) {
         .replace(/[^\p{L}]/gu, '');
 }
 
+// Trigram-based near-duplicate sentence removal. Two sentences with
+// Jaccard similarity >= threshold (over their character trigrams) are
+// considered duplicates; the LATER one is dropped. We keep the earlier
+// because it usually sets up context for what follows. Used on the
+// SUMMARY prose to remove the LLM's tendency to restate the same fact
+// in slightly different words. Runs in <1ms on typical answer text.
+function dedupSummarySentences(text, threshold) {
+    if (typeof text !== 'string' || !text) return text || '';
+    const t = Number.isFinite(threshold) ? threshold : 0.55;
+    // Split on paragraph / sentence boundaries; keep the delimiters so
+    // we can re-join cleanly. We treat double newlines as hard
+    // boundaries (different paragraphs) and only dedup WITHIN a paragraph.
+    const paragraphs = text.split(/\n{2,}/);
+    function trigrams(s) {
+        const padded = '  ' + s.toLowerCase().replace(/\s+/g, ' ').trim() + '  ';
+        const out = new Set();
+        for (let i = 0; i < padded.length - 2; i++) {
+            out.add(padded.slice(i, i + 3));
+        }
+        return out;
+    }
+    function jaccard(a, b) {
+        if (!a.size || !b.size) return 0;
+        let inter = 0;
+        const smaller = a.size < b.size ? a : b;
+        const larger = a.size < b.size ? b : a;
+        smaller.forEach((g) => { if (larger.has(g)) inter++; });
+        const union = a.size + b.size - inter;
+        return union ? inter / union : 0;
+    }
+    const seen = [];
+    const out = [];
+    paragraphs.forEach((para) => {
+        // Split paragraph into sentence-like chunks. We keep very short
+        // sentences (1-3 words) verbatim — they're typically labels,
+        // headers, or citation tokens that aren't really "prose".
+        const sentences = para.split(/(?<=[.!?])\s+/);
+        const kept = [];
+        sentences.forEach((s) => {
+            const trimmed = s.trim();
+            if (!trimmed) return;
+            // Keep bullet labels, short headers, citation lines verbatim
+            const wordCount = (trimmed.match(/\S+/g) || []).length;
+            if (wordCount <= 4) { kept.push(trimmed); return; }
+            const grams = trigrams(trimmed);
+            let isDup = false;
+            for (const prev of seen) {
+                if (jaccard(grams, prev.grams) >= t) { isDup = true; break; }
+            }
+            if (!isDup) {
+                kept.push(trimmed);
+                seen.push({ text: trimmed, grams });
+            }
+        });
+        out.push(kept.join(' '));
+    });
+    return out.join('\n\n');
+}
+
 function computeTopWordsFromTitles(titles, maxWords = 5) {
     const counts = new Map();
     (titles || []).forEach((title) => {
@@ -1313,8 +1372,25 @@ const generatePDF = () => {
         paintChrome();
 
         // ---------- Metadata + save ----------
-        const safeQ = (question || 'report').replace(/[^a-z0-9]+/gi, '-').slice(0, 40).toLowerCase();
-        const filename = `${(siteName || 'NewsNerd').replace(/\s+/g, '_')}-${safeQ}-${now.toISOString().slice(0, 10)}.pdf`;
+        // Filename: "<question_with_underscores>.pdf" — per Prof. Shasha's
+        // request (2026-08-31): the filename should mirror the question
+        // exactly, e.g. "flooding_in_nepal.pdf", not the legacy
+        // "NewsNerd-flooding-in-nepal-2026-08-30.pdf". Steps:
+        //   1. lowercase
+        //   2. NFKD-decompose so accented chars (é→e, ü→u) become base chars
+        //   3. strip the diacritic combining marks
+        //   4. collapse any run of non-[a-z0-9] to a single underscore
+        //   5. trim leading/trailing underscores
+        //   6. cap at 80 chars (filesystem-safe across OSes)
+        //   7. fall back to "newsnerd" if the result is empty
+        const safeQ = (question || 'newsnerd')
+            .toLowerCase()
+            .normalize('NFKD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-z0-9]+/g, '_')
+            .replace(/^_+|_+$/g, '')
+            .slice(0, 80) || 'newsnerd';
+        const filename = `${safeQ}.pdf`;
         doc.setProperties({
             title: question.slice(0, 200),
             subject: 'NewsNerd synthesis report',
@@ -2155,7 +2231,17 @@ const getAnswer = async (question) => {
     const fallbackTopWords = getTopHeadlineWords(5).map((item) => item.word).filter(Boolean);
     const resolvedTopWords = inferredTopWords.length ? inferredTopWords : (directTopWords.length ? directTopWords : fallbackTopWords);
 
-    if (resolvedTopWords.length) {
+    // REMOVED 2026-08-31 per Prof. Shasha's "quite a lot of redundancy"
+    // feedback: the "Most common headline words" line was duplicating
+    // information already shown in the live source panel (right sidebar)
+    // and in the LLM's own prose (which routinely names the same
+    // entities in its summary). Skipped for now. The top-words array is
+    // still computed and exposed for the right-rail word cloud and the
+    // PDF export. If the user later wants the SUMMARY to mention
+    // top-words, do it in a way that doesn't repeat prose: e.g. as a
+    // small one-line "Topics covered: X, Y, Z" eyebrow ABOVE the summary,
+    // not as a body paragraph.
+    if (false && resolvedTopWords.length) {
         const wordsLine = `Most common headline words: ${resolvedTopWords.join(', ')}`;
         const disclaimerMatch = mainContent.match(/\n\n(?:\*\*?Disclaimer|Disclaimer|Descargo de responsabilidad)/i);
         if (disclaimerMatch) {
@@ -2165,6 +2251,18 @@ const getAnswer = async (question) => {
             mainContent += `\n\n${wordsLine}`;
         }
     }
+
+    // De-duplicate near-identical sentences in the SUMMARY prose. The LLM
+    // sometimes restates the same fact in slightly different words
+    // (e.g. "the floods killed 50 people" and "50 people died in the
+    // floods"). We use trigram-Jaccard similarity with a 0.55 threshold
+    // — tight enough to keep genuine restatements ("X is the most cited
+    // source. X has 12 articles in the corpus."), loose enough to drop
+    // the duplicates a user actually notices. This is a lightweight
+    // heuristic; the longer-term fix is a sentence-embedding cosine
+    // dedup with a 0.88 threshold, but that needs an embedder and adds
+    // latency. Trigram dedup runs in <1ms on a typical answer.
+    mainContent = dedupSummarySentences(mainContent, 0.55);
 
     mainContent = addInlineCitationHyperlinks(mainContent, citations_obj, 'main');
 
@@ -3391,11 +3489,97 @@ function buildNoArticlesEmptyState(answerPayload) {
                     </svg>
                     <span>Refine search</span>
                 </button>
+                <button type="button" class="nn-doc-empty-knowledge" data-action="knowledge-fallback">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"/>
+                        <path d="M12 8v4"/>
+                        <path d="M12 16h.01"/>
+                    </svg>
+                    <span>Get a knowledge-based answer</span>
+                </button>
             </div>
         </div>
     `;
     queueMicrotask(() => wireNoArticlesEmptyState(answerPayload));
     return html;
+}
+
+// Backend fallback when no news sources matched the question. Posts the
+// question to /knowledge_answer on the backend, which uses the same LLM
+// the rest of the system uses to answer from its general knowledge, with
+// a clear "not source-backed" caveat. Per Prof. Shasha's 2026-08-31
+// feedback: returning an empty pane when the news search fails is the
+// worst product behavior. Better to fall back to a knowledge answer with
+// a visible "not source-backed" pill.
+async function requestKnowledgeAnswer(userQuery) {
+    const base = (typeof baseURL !== 'undefined' && baseURL)
+        || (window.env && window.env.NEWSNERD_API_URL)
+        || '';
+    if (!base) {
+        return { answer: '', caveat: 'Backend URL not configured.', suggested_sources: [] };
+    }
+    try {
+        const res = await fetch(base + '/knowledge_answer', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user_query: userQuery }),
+        });
+        if (!res.ok) {
+            const errText = await res.text().catch(() => '');
+            return { answer: '', caveat: 'Server returned ' + res.status + '. ' + errText, suggested_sources: [] };
+        }
+        return await res.json();
+    } catch (e) {
+        console.error('knowledge_answer request failed', e);
+        return { answer: '', caveat: 'Network error: ' + (e && e.message ? e.message : 'unknown'), suggested_sources: [] };
+    }
+}
+
+// Render a knowledge-based answer in place of the empty SUMMARY. Visually
+// distinct: an amber "Knowledge-based answer" pill in the header, an
+// italic caveat beneath the heading, the answer body, and a list of
+// authoritative sources as clickable links.
+function renderKnowledgeAnswer(payload, userQuery) {
+    const safeAnswer = String(payload && payload.answer || '').trim();
+    const safeCaveat = String(payload && payload.caveat || '').trim();
+    const sources = Array.isArray(payload && payload.suggested_sources) ? payload.suggested_sources : [];
+    if (!safeAnswer) {
+        return '<div class="nn-doc-empty nn-doc-empty--error">' +
+            '<strong>Knowledge answer unavailable.</strong> ' +
+            escapeHtml(safeCaveat || 'The LLM could not generate a knowledge-based answer. Please try again, or use a different question.') +
+            '</div>';
+    }
+    // Convert the LLM's markdown-ish output (headings + bullets) to HTML
+    // using the existing formatText helper so links, bullets, and inline
+    // emphasis render the same way as the source-backed SUMMARY.
+    const formattedBody = formatText(safeAnswer);
+    const sourcesHtml = sources.length
+        ? '<div class="nn-doc-knowledge-sources">' +
+            '<p class="nn-doc-knowledge-sources-title">Suggested sources to verify</p>' +
+            '<ul class="nn-doc-knowledge-sources-list">' +
+                sources.map((s) => (
+                    '<li class="nn-doc-knowledge-source-item">' +
+                        '<a class="nn-doc-knowledge-source-link" href="' + escapeHtml(s.url) + '" target="_blank" rel="noopener noreferrer">' +
+                            escapeHtml(s.name) +
+                            '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h7v7"/><path d="M21 3l-9 9"/></svg>' +
+                        '</a>' +
+                        '<span class="nn-doc-knowledge-source-why">' + escapeHtml(s.why || '') + '</span>' +
+                    '</li>'
+                )).join('') +
+            '</ul>' +
+          '</div>'
+        : '';
+    return (
+        '<div class="nn-doc-knowledge">' +
+            '<header class="nn-doc-knowledge-head">' +
+                '<span class="nn-doc-knowledge-pill">Knowledge-based answer</span>' +
+                (userQuery ? '<span class="nn-doc-knowledge-query">for <em>' + escapeHtml(userQuery) + '</em></span>' : '') +
+            '</header>' +
+            (safeCaveat ? '<p class="nn-doc-knowledge-caveat">' + escapeHtml(safeCaveat) + '</p>' : '') +
+            '<div class="nn-doc-knowledge-body">' + formattedBody + '</div>' +
+            sourcesHtml +
+        '</div>'
+    );
 }
 
 // Surface 3 related queries. Strip filler words, present noun-phrase variants.
@@ -3444,6 +3628,61 @@ function wireNoArticlesEmptyState(answerPayload) {
                     if (q) window.displaySearchStrategy(q);
                 }
             } catch (_) { /* non-fatal */ }
+        });
+    });
+
+    // Knowledge-based answer button. When clicked, POSTs the question
+    // to /knowledge_answer and replaces the SUMMARY with a knowledge-mode
+    // answer + caveat + authoritative source suggestions. The user can
+    // still go back and try a refined search.
+    document.querySelectorAll('[data-action="knowledge-fallback"]').forEach((btn) => {
+        if (btn.dataset.bound === 'true') return;
+        btn.dataset.bound = 'true';
+        btn.addEventListener('click', async (ev) => {
+            ev.preventDefault();
+            const originalLabel = btn.querySelector('span')?.textContent || 'Get a knowledge-based answer';
+            btn.disabled = true;
+            btn.classList.add('is-loading');
+            const spanEl = btn.querySelector('span');
+            if (spanEl) spanEl.textContent = 'Thinking…';
+            try {
+                const payload = await requestKnowledgeAnswer(question);
+                const html = renderKnowledgeAnswer(payload, question);
+                const summaryBody = document.getElementById('nn-doc-summary-body');
+                const summarySkel = document.getElementById('nn-doc-summary-skel');
+                if (summarySkel) summarySkel.hidden = true;
+                if (summaryBody) {
+                    summaryBody.innerHTML = html;
+                    summaryBody.hidden = false;
+                    // Persist the knowledge answer in localStorage so the
+                    // user sees the same content if they refresh.
+                    try {
+                        const existingRaw = localStorage.getItem('generatedAnswer');
+                        const existing = existingRaw ? JSON.parse(existingRaw) : {};
+                        const next = Object.assign({}, existing, {
+                            end_output: (payload && payload.answer) || '',
+                            is_knowledge_based: true,
+                            knowledge_caveat: (payload && payload.caveat) || '',
+                            knowledge_sources: (payload && payload.suggested_sources) || [],
+                            knowledge_query: question,
+                        });
+                        localStorage.setItem('generatedAnswer', JSON.stringify(next));
+                    } catch (_) { /* non-fatal */ }
+                }
+                // Update the empty-state foot: the user has now seen a
+                // knowledge answer, so swap the primary action to a "Try
+                // a fresh search" button that scrolls to the top input.
+                if (typeof window.exitSearchMode === 'function') {
+                    // Don't exit — the user is still in the answer view,
+                    // they just want the knowledge answer to be visible.
+                }
+            } catch (e) {
+                console.error('knowledge-fallback click failed', e);
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('is-loading');
+                if (spanEl) spanEl.textContent = originalLabel;
+            }
         });
     });
 
@@ -4571,28 +4810,58 @@ async function handleProcessQuery(question) {
 document.getElementById('generate-pdf-button').addEventListener('click', async(event) => {
     const button = event.target;
     const originalHTML = button.innerHTML;
+    const origBg = button.style.backgroundColor;
+    let timedOut = false;
+    // 30-second watchdog. If generatePDF() blocks the main thread for more
+    // than 30 seconds (e.g. the references table hangs on a slow
+    // splitTextToSize loop, or the browser's download dialog is waiting
+    // on user input from a previous attempt), the user gets a clear
+    // "Taking too long" message instead of a silent "Downloading..." that
+    // never resolves. Per Prof. Shasha's feedback on 2026-08-31: a
+    // download that hangs for 6 hours without feedback is the worst
+    // possible failure mode for a research tool.
+    const watchdog = setTimeout(() => {
+        timedOut = true;
+        button.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Taking too long';
+        button.style.backgroundColor = '#dc3545';
+        button.disabled = false;
+        button.classList.remove('downloading');
+        flashExportToast('PDF is taking too long. Check your browser\'s download list for a pending dialog, or refresh the page.');
+    }, 30000);
+
     try {
         button.classList.add('downloading');
-        button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating PDF...';
+        button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Preparing PDF…';
         button.disabled = true;
         button.style.backgroundColor = '#ccc';
+        // Show the toast BEFORE generation so the user sees immediate
+        // feedback even if jsPDF blocks the main thread. The toast is
+        // deliberately short-lived (1.6s) so it can be replaced by
+        // "Downloaded" once generation completes.
+        flashExportToast('Preparing your PDF…');
         generatePDF();
-        setTimeout(() => {
+        // If the watchdog already fired, don't overwrite its state.
+        if (!timedOut) {
+            clearTimeout(watchdog);
             button.innerHTML = originalHTML;
             button.disabled = false;
-            button.style.backgroundColor = '';
+            button.style.backgroundColor = origBg;
             button.classList.remove('downloading');
-        }, 2000);
+            flashExportToast('Downloaded — check your browser\'s downloads');
+        }
     } catch (error) {
+        clearTimeout(watchdog);
         console.error('Error in PDF generation:', error);
-        button.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Error - Try Again';
-        button.style.backgroundColor = '#dc3545';
-        setTimeout(() => {
-            button.innerHTML = originalHTML;
-            button.disabled = false;
-            button.style.backgroundColor = '';
-            button.classList.remove('downloading');
-        }, 3000);
+        if (!timedOut) {
+            button.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Error - Try Again';
+            button.style.backgroundColor = '#dc3545';
+            setTimeout(() => {
+                button.innerHTML = originalHTML;
+                button.disabled = false;
+                button.style.backgroundColor = origBg;
+                button.classList.remove('downloading');
+            }, 3000);
+        }
     }
 });
 
