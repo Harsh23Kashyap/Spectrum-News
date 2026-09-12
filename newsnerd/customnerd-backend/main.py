@@ -799,7 +799,11 @@ def _build_adaptive_retrieval_plan(query_text, language_count):
         collect_per_language = 22
         prefilter_keep_per_language = 14
         organize_per_language = 12
-        min_prefilter_score = 1
+        # Require more than one weak snippet hit: a single incidental term
+        # match (score 1) is exactly how off-topic articles leak through for
+        # short/ambiguous queries. A title hit (3) or two term hits (1+1)
+        # still passes.
+        min_prefilter_score = 2
     elif detailed:
         collect_per_language = 12
         prefilter_keep_per_language = 8
@@ -965,14 +969,24 @@ def _fast_prefilter_articles(articles, user_query, adaptive_plan):
         score = _score_article_fast(article, query_terms, exact_phrase)
         scored.append((article, score))
 
+    positive = [pair for pair in scored if pair[1] >= 1]
+    recall_fallback = False
     if short_or_ambiguous:
-        kept = [pair for pair in scored if pair[1] >= 1]
-        if len(kept) < keep_cap:
-            kept = scored
+        kept = [pair for pair in scored if pair[1] >= min_score]
+        if not kept:
+            # Nothing meets the threshold. Fall back to any article with at
+            # least one term overlap (weak evidence beats none), and only to
+            # the raw pool when nothing overlaps at all (e.g. untranslated
+            # multilingual titles) so the pipeline is not starved.
+            kept = positive or scored
+            recall_fallback = True
     else:
         kept = [pair for pair in scored if pair[1] >= min_score]
         if len(kept) < max(6, keep_cap // 2):
-            kept = scored
+            # Top up for recall, but never readmit zero-overlap articles
+            # while better-scoring matches exist.
+            kept = positive or scored
+            recall_fallback = True
 
     kept.sort(
         key=lambda pair: (pair[1], str((pair[0] or {}).get("publishedAt") or "")),
@@ -987,6 +1001,7 @@ def _fast_prefilter_articles(articles, user_query, adaptive_plan):
         "min_score_threshold": min_score,
         "query_terms": query_terms[:12],
         "gate_enabled": True,
+        "recall_fallback_used": recall_fallback,
     }
     return output, stats
 
