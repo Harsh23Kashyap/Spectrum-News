@@ -424,6 +424,7 @@ GENERATION_NT_RSS_URL = "https://news.google.com/rss/search?q=site:generation-nt
 
 FACTUALITY_DEFAULT = "high_or_very_high"
 GENERIC_QUERY_STOPWORDS = {
+    "and", "or", "not",
     "latest", "recent", "today", "news", "update", "updates",
     "ultimas", "ultimos", "reciente", "recientes", "hoy", "noticias",
     "dernier", "derniers", "derniere", "dernieres", "aujourdhui", "nouvelles",
@@ -1573,7 +1574,13 @@ def _collect_english_hybrid_articles(
 def _build_query_terms(query_list):
     terms = set()
     for query in query_list:
-        normalized_query = _normalize_text(query)
+        # Query expansions may contain boolean syntax and negations, e.g.
+        # "(colombia OR colombian) AND (earthquake)" or "query -sports -movie".
+        # Negated terms must not become positive match terms, and the boolean
+        # operators themselves carry no relevance signal.
+        cleaned = re.sub(r"-\S+", " ", str(query or ""))
+        cleaned = cleaned.replace("(", " ").replace(")", " ")
+        normalized_query = _normalize_text(cleaned)
         if not normalized_query:
             continue
         for token in re.findall(r"[^\W_]{3,}", normalized_query, flags=re.UNICODE):
@@ -2297,7 +2304,19 @@ def _prepare_queries_for_source_language(query_list, target_language):
                 continue
             anchor_terms.append(token)
 
-    query_terms = _build_query_terms(translated_queries + raw_queries + anchor_terms)
+    # Gate relevance on the user's original query (and its translation), not
+    # on LLM expansion variants: expansions add noisy positive terms (e.g.
+    # 'sports', 'celebrity') that let irrelevant headlines pass the filter.
+    gating_sources = []
+    if raw_queries:
+        gating_sources.append(raw_queries[0])
+    if translated_queries:
+        gating_sources.append(translated_queries[0])
+    first_anchor_terms = []
+    if raw_queries:
+        first_raw_lower = raw_queries[0].lower()
+        first_anchor_terms = [t for t in anchor_terms if t.lower() in first_raw_lower]
+    query_terms = _build_query_terms(gating_sources + first_anchor_terms)
     return raw_queries, translated_queries, query_terms
 
 

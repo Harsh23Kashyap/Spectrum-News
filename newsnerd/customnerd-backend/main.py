@@ -965,14 +965,16 @@ def _fast_prefilter_articles(articles, user_query, adaptive_plan):
         score = _score_article_fast(article, query_terms, exact_phrase)
         scored.append((article, score))
 
+    pad_floor = max(6, keep_cap // 2)
     if short_or_ambiguous:
         kept = [pair for pair in scored if pair[1] >= 1]
-        if len(kept) < keep_cap:
-            kept = scored
     else:
         kept = [pair for pair in scored if pair[1] >= min_score]
-        if len(kept) < max(6, keep_cap // 2):
-            kept = scored
+    # No padding with non-matching items: zero-overlap headlines must never
+    # reach synthesis. If nothing matches, the pool contributes nothing and
+    # the query-matched collections carry the answer.
+    if not kept:
+        print("PREFILTER: no query-matching articles in pool; contributing 0")
 
     kept.sort(
         key=lambda pair: (pair[1], str((pair[0] or {}).get("publishedAt") or "")),
