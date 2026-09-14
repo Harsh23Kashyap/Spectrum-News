@@ -969,24 +969,17 @@ def _fast_prefilter_articles(articles, user_query, adaptive_plan):
         score = _score_article_fast(article, query_terms, exact_phrase)
         scored.append((article, score))
 
-    positive = [pair for pair in scored if pair[1] >= 1]
     recall_fallback = False
     if short_or_ambiguous:
-        kept = [pair for pair in scored if pair[1] >= min_score]
-        if not kept:
-            # Nothing meets the threshold. Fall back to any article with at
-            # least one term overlap (weak evidence beats none), and only to
-            # the raw pool when nothing overlaps at all (e.g. untranslated
-            # multilingual titles) so the pipeline is not starved.
-            kept = positive or scored
-            recall_fallback = True
+        kept = [pair for pair in scored if pair[1] >= 1]
     else:
         kept = [pair for pair in scored if pair[1] >= min_score]
-        if len(kept) < max(6, keep_cap // 2):
-            # Top up for recall, but never readmit zero-overlap articles
-            # while better-scoring matches exist.
-            kept = positive or scored
-            recall_fallback = True
+
+    # No padding with non-matching items: zero-overlap headlines must never
+    # reach synthesis. If nothing matches, the pool contributes nothing and
+    # the query-matched collections carry the answer.
+    if not kept:
+        print("PREFILTER: no query-matching articles in pool; contributing 0")
 
     kept.sort(
         key=lambda pair: (pair[1], str((pair[0] or {}).get("publishedAt") or "")),
