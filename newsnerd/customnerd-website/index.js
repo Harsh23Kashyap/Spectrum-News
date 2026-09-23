@@ -28,9 +28,7 @@ const resolveApiBaseUrl = () => {
 const baseURL = resolveApiBaseUrl();
 window.NEWSNERD_RESOLVED_API_URL = baseURL;
 const disclaimer = `
-DietNerd is an exploratory tool designed to enrich your conversations with a registered dietitian or registered dietitian nutritionist, who can then review your profile before providing recommendations.
-Please be aware that the insights provided by DietNerd may not fully take into consideration all potential medication interactions or pre-existing conditions.
-To find a local expert near you, use this website: https://www.eatright.org/find-a-nutrition-expert
+NewsNerd is an exploratory news-research tool. Verify important claims against the linked sources and other reliable reporting before relying on an answer.
 `
 
 const ANSWER_STORAGE_KEYS = [
@@ -256,10 +254,16 @@ const formatRawReferences = (rawText) => {
         return '';
     }
 
-    let formattedText = rawText.trim();
+    let formattedText = escapeHtml(rawText.trim());
+
+    // Italicise quoted titles on the escaped text, before links add attribute quotes.
+    formattedText = formattedText.replace(
+        /&quot;(.+?)&quot;/g,
+        '<em>&quot;$1&quot;</em>'
+    );
 
     formattedText = formattedText.replace(
-        /(https?:\/\/[^\s<>"]+)/gi,
+        /(https?:\/\/[^\s<>"]+?)(?=&quot;|&#39;|&lt;|&gt;|[\s<>"]|$)/gi,
         '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>'
     );
 
@@ -281,11 +285,6 @@ const formatRawReferences = (rawText) => {
     }).filter(line => line !== '');
 
     formattedText = processedLines.join('<br><br>');
-
-    formattedText = formattedText.replace(
-        /"([^"]+)"/g,
-        '<em>"$1"</em>'
-    );
 
     formattedText = formattedText.replace(/\s+/g, ' ');
 
@@ -311,13 +310,13 @@ function formatReferencesFromData(citationObj, referencesContent, sectionTitle, 
             if (!citation) return null;
 
             if (typeof citation === 'string') {
-                return `<strong>[${refNum}] ${citation}</strong>`;
+                return `<strong>[${refNum}] ${escapeHtml(citation)}</strong>`;
             }
 
             const title = citation.title_original || citation.title || citation.url || `Reference ${refNum}`;
-            const titleWithScope = withCitationScopeNote(title, citation);
-            const authorOrSource = citation.author_name || citation.source || '';
-            const journalOrSource = citation.journal || citation.source || '';
+            const titleWithScope = escapeHtml(withCitationScopeNote(title, citation));
+            const authorOrSource = escapeHtml(citation.author_name || citation.source || '');
+            const journalOrSource = escapeHtml(citation.journal || citation.source || '');
             const citationToDisplay = `<strong>[${refNum}] ${titleWithScope}</br>${authorOrSource}<br>${journalOrSource}</strong>`;
             return `<a href="reference.html?ref=${refIndex}&group=${encodeURIComponent(referenceGroup)}" target="_blank">${citationToDisplay}</a>`;
         }).filter(Boolean).join('<br><br>');
@@ -652,7 +651,8 @@ const getAnalysisText = (fullText) => {
  * @return {string} The formatted text.
  */
 const formatText = (input, disclaimer) => {
-    let formattedText = String(input || '');
+    // Escape untrusted model/provider text first; only the markdown below becomes HTML.
+    let formattedText = escapeHtml(String(input || ''));
     // Heading: `### text` → <h3 class="nn-doc-h3">text</h3>
     formattedText = formattedText.replace(/^###\s+(.+)$/gm, '<h3 class="nn-doc-h3">$1</h3>');
     // Heading: `## text` → <h2 class="nn-doc-h2">text</h2>
@@ -2473,7 +2473,7 @@ function renderGoogleNewsSection(answerPayload) {
     const googleCitations = Array.isArray(answerPayload?.googleCitationsObj) ? answerPayload.googleCitationsObj : [];
     const googleNeedsPlaceholder = /no relevant articles|not enough information|no articles were available|no configured sources matched|no google news supplemental articles matched/i.test(googleMainContent);
     googleOutputElement.innerHTML = renderContentWithVisuals(
-        decodeHTML(formatText(googleMainContent)),
+        formatText(googleMainContent),
         googleCitations,
         {
             emptyState: googleNeedsPlaceholder,
@@ -2495,7 +2495,7 @@ function renderGoogleNewsSection(answerPayload) {
     if (window.referenceSection && window.referenceSection.visible) {
         googleReferencesElement.classList.remove('hidden');
         googleReferencesElement.style.display = 'block';
-        googleReferencesElement.innerHTML = decodeHTML(formattedGoogleReferences);
+        googleReferencesElement.innerHTML = formattedGoogleReferences;
     } else {
         googleReferencesElement.classList.add('hidden');
         googleReferencesElement.style.display = 'none';
@@ -2680,7 +2680,7 @@ function renderAnswerDocument(answerPayload) {
     // Order matters: formatText runs before addInlineCitationHyperlinks so the
     // citation regex doesn't see asterisks inside `**[N]**` as markdown.
     const mainRaw = stripSynthesisLabel(answerPayload.mainContent || '');
-    const mainFormatted = decodeHTML(formatText(mainRaw));
+    const mainFormatted = formatText(mainRaw);
     const mainWithCitations = addInlineCitationHyperlinks(mainFormatted, citations, 'main');
     const sections = extractDocumentSections(mainWithCitations, citations);
 
@@ -2761,7 +2761,7 @@ function renderAnswerDocument(answerPayload) {
     if (answerPayload.googleMainContent && answerPayload.googleMainContent.trim() && !/^no google news supplemental/i.test(answerPayload.googleMainContent.trim())) {
         const googleClean = stripSynthesisLabel(answerPayload.googleMainContent);
         const googleHtml = renderContentWithVisuals(
-            decodeHTML(formatText(googleClean)),
+            formatText(googleClean),
             Array.isArray(answerPayload.googleCitationsObj) ? answerPayload.googleCitationsObj : [],
             { featuredArticle: answerPayload?.googleFeaturedArticleImage || null }
         );
@@ -4740,7 +4740,7 @@ async function handleProcessQuery(question) {
             const citations = Array.isArray(answerPayload.citationsObj) ? answerPayload.citationsObj : [];
             const needsPlaceholder = /no relevant articles|not enough information|no articles were available|no configured sources matched/i.test(answerPayload.mainContent || '');
             answerElement.innerHTML = renderContentWithVisuals(
-                decodeHTML(formattedAnswer),
+                formattedAnswer,
                 citations,
                 {
                     emptyState: needsPlaceholder,
@@ -4751,7 +4751,7 @@ async function handleProcessQuery(question) {
             if (window.referenceSection.visible) {
                 referencesElement.classList.remove('hidden');
                 referencesElement.style.display = 'block';
-                referencesElement.innerHTML = decodeHTML(formattedReferences);
+                referencesElement.innerHTML = formattedReferences;
             } else {
                 referencesElement.classList.add('hidden');
                 referencesElement.style.display = 'none';
