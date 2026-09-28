@@ -103,225 +103,11 @@ html, body {
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  /* The system cursor is hidden — the JS-driven `.nn-cursor-pointer`
-     below replaces it entirely. Interactive elements get a "clickable"
-     visual cue via `.nn-cursor-pointer.is-over-interactive`. */
-  cursor: none;
-}
-/* Universal `cursor: none` — kills the system cursor on every element
-   (buttons, links, the modal backdrop, inputs, textareas, etc.). The
-   dozens of `cursor: pointer` / `cursor: not-allowed` rules elsewhere
-   in this file would otherwise leak the system arrow back through on
-   hover. The cursor and trail DOM elements themselves are also covered
-   here, but they're `pointer-events: none` so the rule is a no-op for
-   them. The `:not(...)` exemption below is for the touch fallback in
-   the (hover:none)/(pointer:coarse) media query, where we explicitly
-   restore `cursor: auto`. */
-html, body, * {
-  cursor: none !important;
+  /* Keep platform-native pointer and text caret. No custom cursor overlay:
+     text selection, resize handles, touch and assistive pointer settings
+     retain their familiar behavior. */
 }
 
-/* ------------------------------------------------------------------------- */
-/*  Custom cursor + trail                                                    */
-/*  Two DOM elements: `.nn-cursor-pointer` (the brand cursor itself) and    */
-/*  `.nn-cursor-trail` (the soft brand ring that follows behind). Both are   */
-/*  JS-driven via rAF; the system cursor is hidden on `html, body` above.   */
-/*  Both are hidden on touch / coarse-pointer devices.                       */
-/* ------------------------------------------------------------------------- */
-
-/* Brand cursor — the 3D orb + ring (the same design that used to be the
-   data-URL system cursor, now as a JS-tracked DOM element). */
-.nn-cursor-pointer {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 18px;
-  height: 18px;
-  margin-left: -9px;
-  margin-top: -9px;
-  pointer-events: none;
-  z-index: 10000;
-  /* Default to visible — the cursor is the primary visual and should
-     appear the moment the user moves the mouse. JS toggles opacity
-     to 0 only when the mouse leaves the viewport. */
-  opacity: 1;
-  transform: translate3d(-100px, -100px, 0) scale(1);
-  transition:
-    width 220ms cubic-bezier(.2,.7,.2,1),
-    height 220ms cubic-bezier(.2,.7,.2,1),
-    margin 220ms cubic-bezier(.2,.7,.2,1),
-    opacity 240ms ease,
-    transform 220ms cubic-bezier(.2,.7,.2,1);
-  will-change: transform, width, height;
-  /* `mix-blend-mode: difference` makes the cursor automatically invert
-     against whatever's behind it — on a white background the brand
-     purple reads as a complementary yellow-green tint; on a dark
-     background the brand purple reads as itself but more saturated.
-     This guarantees the cursor is always visible regardless of the
-     element it's hovering over, without needing JS to sample the bg. */
-  isolation: isolate;
-  mix-blend-mode: difference;
-}
-.nn-cursor-pointer svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  filter: drop-shadow(0 2px 4px rgba(15, 23, 42, 0.18))
-          drop-shadow(0 0 6px rgba(124, 58, 237, 0.35));
-}
-/* When over an interactive element (a, button, input, [role=button]),
-   the cursor scales up slightly with a brand glow ring to signal the
-   element is clickable. JS adds `.is-over-interactive` on mouseover. */
-.nn-cursor-pointer.is-over-interactive {
-  width: 24px;
-  height: 24px;
-  margin-left: -12px;
-  margin-top: -12px;
-}
-.nn-cursor-pointer.is-over-interactive::before {
-  content: '';
-  position: absolute;
-  inset: -8px;
-  border-radius: 999px;
-  background: radial-gradient(circle at center,
-    rgba(124, 58, 237, 0.12) 0%,
-    transparent 70%);
-  pointer-events: none;
-  z-index: -1;
-  animation: nn-cursor-pointer-soften 1.6s ease-in-out infinite;
-}
-@keyframes nn-cursor-pointer-soften {
-  0%, 100% { opacity: 1; }
-  50%      { opacity: 0.5; }
-}
-/* On mousedown, the cursor compresses slightly. JS adds `.is-down`. */
-.nn-cursor-pointer.is-down {
-  width: 14px;
-  height: 14px;
-  margin-left: -7px;
-  margin-top: -7px;
-}
-
-/* Brand ring — animated decorative element behind the cursor. Same
-   design language as the cursor (3D orb + ring) but in trail form. */
-.nn-cursor-trail {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 22px;
-  height: 22px;
-  margin-left: -11px;
-  margin-top: -11px;
-  border-radius: 999px;
-  border: 1.75px solid #7C3AED;
-  background: radial-gradient(circle at center,
-    rgba(124, 58, 237, 0.10) 0%,
-    rgba(124, 58, 237, 0.04) 50%,
-    transparent 75%);
-  /* Two-layer shadow:
-       1) a 1px white outer rim (high-contrast edge on dark backgrounds);
-       2) a soft brand-purple glow that gives the trail ambient presence
-          on any background.
-     Both layers run through `mix-blend-mode: difference` together with
-     the rest of the element, so on a white background the white rim
-     inverts to a dark ring and the brand halo inverts to a soft
-     complementary glow — together producing a visible circle regardless
-     of what's underneath. On dark backgrounds the white rim stays
-     white and the brand color reads as itself. */
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.85),
-    0 0 10px rgba(124, 58, 237, 0.30);
-  pointer-events: none;
-  z-index: 9998;
-  opacity: 0;
-  transform: scale(0.5) translate3d(0, 0, 0);
-  transition:
-    opacity 320ms cubic-bezier(.2,.7,.2,1),
-    transform 320ms cubic-bezier(.2,.7,.2,1),
-    width 320ms cubic-bezier(.2,.7,.2,1),
-    height 320ms cubic-bezier(.2,.7,.2,1),
-    margin 320ms cubic-bezier(.2,.7,.2,1),
-    border-color 240ms ease,
-    box-shadow 240ms ease;
-  will-change: transform, width, height;
-  /* Same blend mode as the cursor — trail also inverts against the bg
-     so it stays visible alongside the cursor regardless of color. */
-  isolation: isolate;
-  mix-blend-mode: difference;
-}
-/* Idle (no movement for ~140ms) — small, faint, breathing. */
-.nn-cursor-trail.is-idle {
-  width: 14px;
-  height: 14px;
-  margin-left: -7px;
-  margin-top: -7px;
-  border-color: rgba(124, 58, 237, 0.45);
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.65),
-    0 0 6px rgba(124, 58, 237, 0.20);
-  opacity: 0.7;
-  transform: scale(1) translate3d(0, 0, 0);
-  animation: nn-cursor-trail-breathe 3s ease-in-out infinite;
-}
-@keyframes nn-cursor-trail-breathe {
-  0%, 100% { border-color: rgba(124, 58, 237, 0.35); }
-  50%      { border-color: rgba(96, 165, 250, 0.55); }
-}
-/* Moving (active follow) — wider ring with stronger brand color. */
-.nn-cursor-trail.is-moving {
-  width: 28px;
-  height: 28px;
-  margin-left: -14px;
-  margin-top: -14px;
-  border-color: #7C3AED;
-  border-width: 1.75px;
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.85),
-    0 0 12px rgba(124, 58, 237, 0.35);
-  opacity: 0.85;
-  transform: scale(1) translate3d(0, 0, 0);
-}
-/* Click ripple — a third class added on mousedown that briefly expands
-   the ring with a brand glow. Animation runs once, class removed on
-   animation end. */
-.nn-cursor-trail.is-clicking {
-  width: 44px;
-  height: 44px;
-  margin-left: -22px;
-  margin-top: -22px;
-  border-color: rgba(96, 165, 250, 0.8);
-  background: radial-gradient(circle at center,
-    rgba(96, 165, 250, 0.20) 0%,
-    rgba(124, 58, 237, 0.08) 45%,
-    transparent 75%);
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.95),
-    0 0 22px rgba(96, 165, 250, 0.45);
-  opacity: 1;
-  transform: scale(1.15) translate3d(0, 0, 0);
-  transition:
-    width 240ms cubic-bezier(.2,.7,.2,1),
-    height 240ms cubic-bezier(.2,.7,.2,1),
-    margin 240ms cubic-bezier(.2,.7,.2,1),
-    opacity 240ms cubic-bezier(.2,.7,.2,1),
-    transform 240ms cubic-bezier(.2,.7,.2,1),
-    border-color 240ms ease,
-    box-shadow 240ms ease;
-}
-/* Only show the cursor + trail on devices that have a fine pointer
-   (mouse / trackpad), not touch screens. Restore the native cursor
-   for touch users since they need visual feedback for tap targets. */
-@media (hover: none), (pointer: coarse) {
-  .nn-cursor-pointer,
-  .nn-cursor-trail { display: none !important; }
-  html, body, * { cursor: auto !important; }
-}
-/* Respect users who prefer reduced motion — skip the breathing
-   animation on the trail (the cursor itself stays static). */
-@media (prefers-reduced-motion: reduce) {
-  .nn-cursor-trail { animation: none !important; }
-}
 html {
   background: var(--bg);
 }
@@ -5186,3 +4972,604 @@ body.is-search-mode.nn-refine-open::before {
 .nn-pill-factuality {
   background: #F3F4F6; color: #374151; border-color: #E5E7EB;
 }
+
+
+/* Mobile layout: allow complete hero title and preserve a full-width search action. */
+@media(max-width:600px){
+ .nn-hero{min-width:0;padding:16px 8px 20px}
+ .nn-hero-glass{min-width:0;padding:26px 14px 22px;overflow:visible}
+ .nn-hero h1{font-size:clamp(38px,11vw,56px);line-height:1.08;overflow:visible;overflow-wrap:normal;white-space:nowrap}
+ .nn-search{min-width:0;padding:0 8px}
+ .nn-input-wrap{min-width:0;gap:8px;padding:8px 8px 8px 12px}
+ .nn-input-wrap input[type=text]{min-width:0;width:0;flex:1 1 auto;font-size:15px}
+ .nn-input-wrap #submit{flex:0 0 auto;min-width:92px;justify-content:center;padding:0 12px}
+}
+@media(max-width:360px){.nn-hero h1{font-size:38px}.nn-input-wrap #submit{min-width:72px;padding:0 8px}}
+
+/* Consolidation pass: restrained hover/arrival feedback, no ambient motion added. */
+@keyframes nn-nav-rule-in { from { transform: scaleX(0); opacity: .4; } to { transform: scaleX(1); opacity: 1; } }
+.nn-links a.active { position: relative; }
+.nn-links a.active::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: var(--accent); transform-origin: left center; animation: nn-nav-rule-in .38s cubic-bezier(.2,.75,.25,1) both; }
+.nn-hero-glass { transition: border-color .24s ease, box-shadow .24s ease; }
+@media(hover:hover) and (pointer:fine) {
+ .nn-hero-glass:hover { border-color: rgba(37,99,235,.16); box-shadow: 0 2px 6px rgba(20,24,40,.04), 0 16px 42px rgba(20,24,40,.08); }
+ .nn-questions-item:focus-visible { color: var(--accent); outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 7px; }
+}
+@media(prefers-reduced-motion:reduce) {
+ .nn-links a.active::after { animation: none; }
+ .nn-hero-glass { transition: none; }
+}
+/* The source count changes are data, not decoration; draw a single rule
+   when a result section settles, leaving the text readable throughout. */
+@keyframes nn-source-final-rule { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.nn-pipeline-live-sources.is-finalized .nn-pipeline-live-sources-head::after {
+ content: ''; position: absolute; bottom: -8px; left: 0; width: 56px; height: 2px;
+ background: var(--accent); transform-origin: left; animation: nn-source-final-rule .42s ease-out both;
+}
+.nn-pipeline-live-sources-head { position: relative; }
+@media(prefers-reduced-motion:reduce) { .nn-pipeline-live-sources.is-finalized .nn-pipeline-live-sources-head::after { animation: none; } }
+/* Keep rotating copy inside the card at every text phase. */
+.nn-rotator { max-width:100%; min-width:0; justify-content:center; flex-wrap:wrap; }
+.nn-rotator-track { min-width:0; max-width:100%; }
+.nn-rotator-stage { max-width:100%; min-width:0; }
+.nn-rotator-stage > .nn-rotator-word { white-space:normal; overflow-wrap:anywhere; }
+@media(max-width:600px) {
+ .nn-rotator { display:flex; align-items:center; gap:5px; }
+ .nn-rotator-prefix { flex:0 0 auto; }
+ .nn-rotator-track { flex:1 1 130px; text-align:left; }
+}
+@media(max-width:600px) {
+ .nn-rotator { display:grid; grid-template-columns:1fr; justify-items:center; }
+ .nn-rotator-prefix, .nn-rotator-track { flex:none; width:100%; text-align:center; }
+}
+
+/* Temporary test design pass: restrained editorial shell, consistent brand. */
+body {
+  background: radial-gradient(ellipse 900px 460px at 50% -12%, rgba(37,99,235,.085), transparent 68%), #F7F9FC !important;
+  background-attachment: fixed !important;
+  animation: none !important;
+}
+.nn-nav { max-width: 1120px; margin: 0 auto 20px; padding: 14px 8px; border-bottom: 1px solid rgba(35,61,108,.09); }
+.nn-brand { font-size: 16px; letter-spacing: -.025em; }
+.nn-brand-mark { width: 27px; height: 27px; font-size: 16px; font-weight: 750; border-radius: 8px; box-shadow: 0 3px 8px rgba(37,99,235,.18); }
+.nn-links { gap: 24px; }
+.nn-links a { font-size: 13px; }
+.nn-hero-glass { background: rgba(255,255,255,.94); backdrop-filter: none; -webkit-backdrop-filter: none; border: 1px solid #E8EDF6; box-shadow: 0 20px 52px rgba(27,52,99,.06); }
+.nn-hero h1 { letter-spacing: -.055em; }
+.nn-input-wrap { border-color: #E5EAF4; box-shadow: 0 10px 30px rgba(34,65,116,.09); }
+.nn-input-wrap:hover, .nn-input-wrap:focus-within { transform: none; }
+.nn-input-wrap:focus-within { border-color: #8FB4FA; box-shadow: 0 0 0 4px rgba(37,99,235,.1), 0 10px 30px rgba(34,65,116,.09); }
+.nn-questions-eyebrow { font-size: 12px; font-weight: 650; color: #64748B; }
+.nn-questions-item { border-bottom-color: #EDF1F7; }
+.nn-questions-text { font-size: 15.5px; }
+.nn-questions-prefix { color: #6B8CCB; }
+.nn-rotator-caret { animation-duration: 1.5s; }
+body.is-search-mode .nn-compact-bar-inner { border-color: #E6ECF5; }
+@media (max-width: 640px) {
+ .nn-nav { padding: 10px 4px; gap: 10px; }
+ .nn-links { gap: 18px; }
+ .nn-hero-glass { box-shadow: 0 14px 34px rgba(27,52,99,.06); }
+ .nn-questions-text { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+ .nn-brand-mark, .nn-hero-glass, .nn-input-wrap { transition: none !important; animation: none !important; }
+}
+
+/* DietChat-inspired research journey: a quiet progress path, never a cursor. */
+.nn-evidence-route { max-width:680px; margin:0 auto 28px; padding:0 12px; text-align:left; }
+.nn-route-label { display:block; margin-bottom:10px; color:#66758F; font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+.nn-route-steps { position:relative; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; list-style:none; padding:0; margin:0; }
+.nn-route-steps::before { content:""; position:absolute; left:14px; right:14px; top:11px; height:1px; background:#DAE4F1; }
+.nn-route-steps li { position:relative; min-width:0; display:grid; gap:3px; color:#435474; }
+.nn-route-num { display:grid; place-items:center; width:23px; height:23px; background:#EDF3FF; color:#3766BC; border:1px solid #CFDDF4; border-radius:50%; font-size:9px; font-weight:800; }
+.nn-route-steps strong { margin-top:5px; color:#243B62; font-size:12px; font-weight:700; }
+.nn-route-steps small { color:#72809A; font-size:11px; line-height:1.3; }
+@media (prefers-reduced-motion:no-preference) {
+ .nn-route-steps li { animation:nn-route-rise .5s ease-out both; }
+ .nn-route-steps li:nth-child(2) { animation-delay:.09s; } .nn-route-steps li:nth-child(3) { animation-delay:.18s; } .nn-route-steps li:nth-child(4) { animation-delay:.27s; }
+ .nn-route-steps::after { content:""; position:absolute; left:14px; top:11px; height:1px; width:calc(100% - 28px); background:#4D7DD2; transform:scaleX(0); transform-origin:left; animation:nn-route-line 1.1s .12s ease-out forwards; pointer-events:none; }
+}
+@keyframes nn-route-rise { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:none; } }
+@keyframes nn-route-line { to { transform:scaleX(1); } }
+@media(max-width:600px) { .nn-evidence-route { margin-bottom:20px; } .nn-route-steps { gap:5px; } .nn-route-steps small { font-size:10px; } .nn-route-steps strong { font-size:11px; } }
+
+/* Live evidence/summary work cards: progress as a clearly active research surface. */
+.nn-doc-loading-skel:not([hidden]) { background:linear-gradient(130deg,#F9FBFF 0%,#FFFFFF 53%,#F5F8FE 100%); border:1px solid #DCE6F5; box-shadow:0 16px 32px -18px rgba(31,65,132,.3),0 1px 3px rgba(31,65,132,.06); }
+.nn-doc-loading-skel:not([hidden])::before { height:3px; background:linear-gradient(90deg,#3B82F6,#7468D9,#3B82F6); background-size:200% 100%; }
+.nn-doc-loading-skel:not([hidden]) .nn-doc-loading-skel-icon { background:#EBF2FF; border:1px solid #CEDDF7; color:#3468C4; box-shadow:none; }
+.nn-doc-loading-skel:not([hidden]) .nn-doc-loading-label { color:#1C3158; font-size:14px; }
+.nn-doc-loading-skel:not([hidden]) .nn-doc-loading-step { background:#EAF1FF; color:#2B5EAE; border-color:#D6E3F7; }
+.nn-doc-loading-skel:not([hidden]) .nn-skel { background:linear-gradient(95deg,#E9EFF9 18%,#F8FAFE 49%,#E9EFF9 80%); background-size:220% 100%; }
+.nn-doc-loading-skel:not([hidden]) .nn-doc-loading-skel-card { background:#F9FBFE; border-color:#E4EBF6; }
+@media(prefers-reduced-motion:no-preference) {
+ .nn-doc-loading-skel:not([hidden]) { animation:nn-work-arrive .6s cubic-bezier(.16,.9,.25,1) both, nn-work-breathe 3.5s .6s ease-in-out infinite; }
+ .nn-doc-loading-skel:not([hidden])::before { animation:nn-work-travel 2.7s linear infinite; }
+ .nn-doc-loading-skel:not([hidden]) .nn-skel { animation:nn-work-travel 1.8s linear infinite; }
+ .nn-doc-loading-skel:not([hidden]) .nn-doc-loading-skel-card:nth-child(2) { animation:nn-work-card .4s .14s ease-out both; }
+ .nn-doc-loading-skel:not([hidden]) .nn-doc-loading-skel-header { animation:nn-work-card .36s ease-out both; }
+}
+@keyframes nn-work-arrive { from { opacity:0; transform:translateY(16px) scale(.985); } to { opacity:1; transform:none; } }
+@keyframes nn-work-breathe { 50% { box-shadow:0 21px 38px -18px rgba(31,65,132,.35),0 0 0 3px rgba(73,120,215,.035); } }
+@keyframes nn-work-travel { from { background-position:200% 0; } to { background-position:-100% 0; } }
+@keyframes nn-work-card { from { opacity:0; transform:translateY(9px); } to { opacity:1; transform:none; } }
+@media(prefers-reduced-motion:reduce) { .nn-doc-loading-skel, .nn-doc-loading-skel::before, .nn-doc-loading-skel::after, .nn-doc-loading-skel *, .nn-doc-loading-skel *::before, .nn-doc-loading-skel *::after { animation:none!important; transition:none!important; } }
+
+/* Sources as a readable bibliography, not tier-colored dashboard tiles. */
+.nn-doc-source-group { border:0; border-bottom:1px solid #E5EAF2; border-radius:0; box-shadow:none; background:transparent; animation:none; transform:none; }
+.nn-doc-source-group::before { display:none; }
+.nn-doc-source-group:hover { border-color:#D3DEEC; box-shadow:none; transform:none; }
+.nn-doc-source-group-head { display:block; padding:13px 12px; background:transparent; }
+.nn-doc-source-group-head:hover { background:#F4F7FC; }
+.nn-doc-source-group-name { color:#20334F; font-size:13px; font-weight:700; }
+.nn-doc-source-group-caret { width:16px; height:16px; background:transparent; }
+.nn-doc-source-tier, .nn-doc-source-tier[class*="--"] { display:inline; border:0; border-radius:0; background:none; box-shadow:none; color:#6B7890; padding:0; font-size:10px; font-weight:500; }
+.nn-doc-source-tier-dot { display:none; }
+.nn-doc-source-group-refs { gap:3px; }
+.nn-doc-ref-chip { background:none; border:0; box-shadow:none; border-radius:0; padding:0 2px; color:#3268BD; font-size:10px; }
+.nn-doc-ref-chip::before { content:"["; }.nn-doc-ref-chip::after { content:"]"; }
+.nn-doc-source-group-count { color:#64748B; font-size:10px; }
+@media(prefers-reduced-motion:reduce) { .nn-doc-source-group { animation:none!important; transition:none!important; } }
+/* The filter panel is a dialog, above the compact search bar. */
+body.is-search-mode .nn-refine[aria-expanded="true"], body.is-search-mode .nn-refine.is-open { z-index:70; }
+body.is-search-mode.nn-refine-open::before { z-index:65; cursor:default; }
+body.nn-refine-modal-open .nn-refine-close { z-index:75; }
+@media(prefers-reduced-motion:reduce) { body.is-search-mode .nn-refine[aria-expanded="true"], body.is-search-mode.nn-refine-open::before { animation:none!important; } }
+@media(max-width:640px) {
+ body.is-search-mode .nn-compact-nav { display:none; }
+ .nn-stage-tracker { min-width:0; width:100%; }
+ .nn-stage { min-width:0; font-size:8px; letter-spacing:0; overflow-wrap:anywhere; }
+ .nn-refine-body { margin-top:0; }
+ body.is-search-mode .nn-refine[aria-expanded="true"] { width:min(370px,calc(100vw - 20px)); max-height:calc(100dvh - 24px); }
+}
+
+/* Sources expand like a publication index, with small feedback on use. */
+.nn-doc-source-group { transition:background-color .2s ease, border-color .2s ease; }
+.nn-doc-source-group:hover, .nn-doc-source-group:focus-within { background:#F7FAFE; }
+.nn-doc-source-group.is-expanded { background:#FBFCFE; border-bottom-color:#CFDCEC; }
+.nn-doc-source-group.is-expanded .nn-doc-source-group-body { background:transparent; border-top:1px solid #E6ECF4; padding:2px 11px 10px 11px; }
+.nn-doc-source-group-caret { transition:transform .24s cubic-bezier(.2,.85,.25,1), color .2s ease; }
+.nn-doc-source-group.is-expanded .nn-doc-source-group-caret { transform:rotate(180deg); background:none; color:#3268BD; }
+.nn-doc-source-group-head:focus-visible, .nn-doc-source:focus-visible { outline:2px solid #3268BD; outline-offset:-2px; }
+.nn-doc-source { padding:10px 8px; border-radius:5px; transition:background-color .18s ease, padding-left .18s ease; }
+.nn-doc-source:hover { background:#EDF4FD; padding-left:13px; }
+.nn-doc-source-ref { background:transparent!important; box-shadow:none!important; color:#3768AF!important; font-size:11px!important; border-radius:0!important; }
+.nn-doc-source-title { font-size:12px; font-weight:550; color:#263B5A; }
+@media(prefers-reduced-motion:reduce) { .nn-doc-source-group, .nn-doc-source-group *, .nn-doc-source-group *::before, .nn-doc-source-group *::after { animation:none!important; transition:none!important; transform:none!important; } }
+
+/* Discovery is not evidence. Hide rejected articles behind a clear disclosure. */
+.nn-pipeline-live-sources .nn-pipeline-live-source.is-irrelevant { display:none!important; }
+.nn-pipeline-live-sources.show-rejected .nn-pipeline-live-source.is-irrelevant { display:flex!important; opacity:.6; }
+.nn-rejected-toggle { margin:10px 0; padding:5px 0; background:none; border:0; color:#536887; font:600 11px inherit; cursor:pointer; text-align:left; }
+.nn-rejected-toggle:hover { color:#245BB4; text-decoration:underline; text-underline-offset:3px; }
+.nn-rejected-toggle:focus-visible { outline:2px solid #245BB4; outline-offset:2px; }
+
+/* Dropdown portal room: allow menus to escape the expanding filter body. */
+body.is-search-mode .nn-refine[aria-expanded="true"] .nn-refine-body { overflow:visible; max-height:none; }
+.nn-search-cancel { border:1px solid #B8C9E2; border-radius:6px; padding:6px 9px; background:#F8FAFD; color:#244875; font:600 11px/1.2 inherit; cursor:pointer; white-space:nowrap; }
+.nn-search-cancel:hover { background:#E9F1FC; border-color:#7EA3D7; }
+.nn-search-cancel:focus-visible { outline:2px solid #2563EB; outline-offset:2px; }
+.nn-search-cancel[hidden] { display:none; }
+/* Source index: quiet hierarchy, legible bibliographic entries. */
+.nn-doc-source-group-head { padding:15px 14px; }
+.nn-doc-source-group-name { letter-spacing:-.015em; font-size:13px; }
+.nn-doc-source-group-meta { gap:7px; margin-top:3px; }
+.nn-doc-source-group-refs { width:auto; margin:0; gap:2px; }
+.nn-doc-ref-chip { color:#285DA5; font-weight:650; font-size:10px; }
+.nn-doc-source-group-count { color:#61718B; font-size:10px; }
+.nn-doc-source-group.is-expanded { border-left:2px solid #3268BD; }
+.nn-doc-source-group-body { background:#FAFCFF; }
+.nn-doc-source-title { line-height:1.42; }
+.nn-doc-source-group-head:hover, .nn-doc-source-group-head:focus-visible { background:#F2F7FF; }
+/* Progress cards arrive independently and keep a slow, subtle motion while work is active. */
+body.is-search-mode-pipeline .nn-doc-loading-skel:not([hidden]) { animation:nn-work-arrive .75s cubic-bezier(.16,.9,.25,1) both, nn-work-breathe 4.2s .75s ease-in-out infinite; }
+body.is-search-mode-pipeline .nn-doc-loading-skel:nth-of-type(2) { animation-delay:.17s,.92s; }
+body.is-search-mode-pipeline .nn-doc-loading-skel:nth-of-type(3) { animation-delay:.31s,1.06s; }
+@media(prefers-reduced-motion:reduce) { body.is-search-mode-pipeline .nn-doc-loading-skel:not([hidden]) { animation:none!important; } }
+.nn-terminal-back { display:block; margin:22px auto 0; padding:10px 17px; color:#2459A8; background:#F2F7FF; border:1px solid #BBD1F3; border-radius:8px; font:600 12px/1.2 inherit; cursor:pointer; }
+.nn-terminal-back:hover { background:#E6F0FF; }
+.nn-terminal-back:focus-visible { outline:2px solid #2563EB; outline-offset:2px; }
+.nn-doc-source-analysis { font-size:10px; font-weight:700; color:#3268BD; margin-left:auto; }
+
+/* Prevent long citation hover text from extending the mobile document. */
+@media(max-width:640px) { .nn-doc-cite::after { max-width:min(250px,calc(100vw - 44px)); white-space:normal; overflow-wrap:anywhere; left:auto; right:-12px; transform:translateY(4px); } .nn-doc-cite:hover::after, .nn-doc-cite.is-hover::after { transform:translateY(0); } }
+@media(max-width:640px) { .nn-doc-cite::after { display:none; } }
+
+/* Source reading depth: a backend-reported access level, not claim support. */
+.nn-doc-source-depth { display:inline-flex; align-items:center; padding:2px 6px; border:1px solid var(--line, #d6ded6); border-radius:4px; color:var(--ink-3, #52635b); font-size:10px; line-height:1.3; white-space:nowrap; }
+
+.nn-doc-source-foot { flex-wrap:wrap; }
+.nn-doc-source-date { flex:0 0 auto; white-space:nowrap; }
+.nn-doc-source-depth { flex:0 0 auto; }
+
+/* Keep factual pipeline counts readable on a narrow search panel. */
+.nn-pipeline-live-sources-head { flex-wrap:wrap; }
+.nn-pipeline-live-sources-count { flex:0 1 auto; line-height:1.35; text-align:right; }
+@media(max-width:600px) { .nn-pipeline-live-sources-head { align-items:flex-start; gap:5px; } .nn-pipeline-live-sources-count { width:100%; text-align:left; font-size:11px; } }
+
+.nn-doc-cite:focus-visible, .nn-doc-source:focus-visible, .nn-doc-source-group-head:focus-visible { outline:2px solid #2459b8; outline-offset:3px; }
+@media(max-width:620px) { .nn-doc-source { min-height:44px; } .nn-doc-source-group-head { min-height:44px; } .nn-doc-cite { min-width:24px; min-height:28px; display:inline-flex; align-items:center; justify-content:center; } }
+/* Empty-state filter actions remain legible when the answer column narrows. */
+.nn-doc-empty-action { display:flex; flex-direction:column; align-items:flex-start; justify-content:center;
+  gap:3px; min-height:58px; max-width:100%; padding:10px 14px; text-align:left; }
+.nn-doc-empty-action-label { display:block; line-height:1.3; }
+.nn-doc-empty-action-sub { display:block; font-size:12px; color:var(--ink-muted,#64748b); line-height:1.35; }
+@media(max-width:600px) {
+  .nn-doc-empty-foot { gap:10px; }
+  .nn-doc-empty-action { flex:1 1 100%; width:100%; }
+}
+.nn-doc-source-pool { display:inline-flex; align-items:center; color:#52657E; font-size:10px; font-weight:600; white-space:nowrap; }
+@media(max-width:620px) { .nn-doc-source-foot { flex-wrap:wrap; } }
+
+/* Catalog entry: secondary to the answer's actual article citations. */
+.nn-source-catalog-link { align-self:flex-start; font-size:11px; color:var(--ink-2); text-decoration:underline; text-underline-offset:3px; }
+.nn-source-catalog-link:hover,.nn-source-catalog-link:focus-visible { color:var(--accent); }
+
+/* Evidence-led publication chronology, never an inferred event timeline. */
+.nn-chronology-caveat,.nn-chronology-languages { color:var(--ink-2); font-size:13px; line-height:1.55; max-width:72ch; }
+.nn-chronology-caveat { border-left:2px solid #b7822f; padding-left:12px; }
+.nn-chronology-languages { font-variant-numeric:tabular-nums; }
+.nn-chronology-list { list-style:none; margin:18px 0; padding:0; display:grid; gap:0; }
+.nn-chronology-list li { display:grid; grid-template-columns:110px minmax(0,1fr); gap:18px; padding:12px 0; border-top:1px solid var(--border); font-size:13px; line-height:1.55; overflow-wrap:anywhere; }
+.nn-chronology-list time { color:var(--ink-2); font-variant-numeric:tabular-nums; }
+@media(max-width:600px){.nn-chronology-list li { grid-template-columns:1fr; gap:2px; }}
+
+/* NewsNerd editorial type: serif for the research question, sans for UI. */
+.nn-doc-question { font-family: Georgia,'Times New Roman',serif; font-weight:600; font-size:clamp(24px,2.7vw,36px); line-height:1.18; max-width:28ch; overflow-wrap:anywhere; }
+.nn-doc-stats,.nn-doc-sources,.nn-doc-toc,.nn-refine { font-variant-numeric:tabular-nums; }
+.nn-doc-summary-body p { max-width:72ch; }
+.nn-strategy-modal .nn-modal-title { font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Inter','Segoe UI',system-ui,sans-serif; }
+
+.nn-doc-trust-pill--unknown { background:#f1f5f9; color:#475569; border-color:#cbd5e1; }
+.nn-doc-source-group[data-tier="unknown"] { --group-rail:linear-gradient(180deg,#cbd5e1,#64748b); }
+
+/* Keep expanded evidence-accounting text legible at narrow widths. */
+@media (max-width:620px) {
+  .nn-doc-stats-grid { grid-template-columns:minmax(0,1fr); gap:2px; padding:12px 14px; }
+  .nn-doc-stats-grid dt { margin-top:9px; }
+  .nn-doc-stats-grid dt:first-child { margin-top:0; }
+  .nn-doc-stats-grid dd { min-width:0; overflow-wrap:anywhere; line-height:1.45; }
+}
+
+.nn-doc-single-publisher { max-width:68ch; margin:10px 0 8px; padding:9px 12px; border-left:2px solid #b45309; background:#fffbeb; color:#6b4f16; font-size:12px; line-height:1.5; }
+
+/* Citations are navigable on touch and keyboard, not tiny superscript targets. */
+@media(max-width:620px) { .nn-doc-cite { min-width:44px; min-height:44px; height:auto; padding:0 7px; vertical-align:middle; } }
+
+/* Browser-local saved answers: open and delete are separate, full-size targets. */
+#recent-questions {flex-direction:column;align-items:stretch;max-width:680px;padding:0 16px}
+.nn-history-note {font-size:12px;color:var(--ink-2,#64748b);margin:0;text-align:center}
+.nn-history-row {display:flex;gap:8px;align-items:stretch;width:100%}
+.nn-history-row .recent-question-chip {flex:1;min-width:0;min-height:44px;text-align:left;overflow-wrap:anywhere;border-radius:8px}
+.nn-history-delete,.nn-history-clear {min-height:44px;padding:8px 12px;background:transparent;border:1px solid var(--border,#cbd5e1);border-radius:8px;color:var(--ink,#172033);cursor:pointer}
+.nn-history-delete:focus-visible,.nn-history-clear:focus-visible,.recent-question-chip:focus-visible {outline:2px solid #2459b8;outline-offset:2px}
+.nn-history-clear {align-self:center;font-size:12px}
+.nn-history-change {margin:-4px 0 8px;font-size:12px;color:#7c4b0e;line-height:1.5}
+
+.nn-history-confirm {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;width:100%;padding:10px;border:1px solid #e6b461;border-radius:8px;background:#fff9eb;font-size:12px}
+.nn-history-confirm button {min-height:44px;padding:8px 12px;border:1px solid #a66b27;border-radius:8px;background:#fff;color:#624019;cursor:pointer}
+.nn-history-confirm button:focus-visible {outline:2px solid #2459b8;outline-offset:2px}
+.nn-doc-cross-publisher-caveat {max-width:72ch;padding:10px 12px;border-left:2px solid #b7822f;background:#fff9eb;color:#624019;font-size:12px;line-height:1.5}
+
+/* Query workbench: quiet editorial states, not decorative achievement cards.
+   No timed completion bars; labels are driven only by actual pipeline state. */
+body.is-search-mode-pipeline .nn-pipeline-live-sources { background:#fff; border:1px solid #dce4ee; border-radius:12px; box-shadow:0 7px 24px -18px rgba(29,48,78,.28); padding:18px; }
+body.is-search-mode-pipeline .nn-pipeline-live-sources.is-finalized { background:#fff; border-color:#dce4ee; }
+.nn-pipeline-live-sources-eyebrow { background:#eef3f9; color:#2a466d; border-radius:5px; letter-spacing:.075em; font-size:10px; }
+.nn-pipeline-live-sources.is-finalized .nn-pipeline-live-sources-eyebrow { background:#edf5f1; color:#255d4d; }
+.nn-pipeline-live-sources-count { color:#52647c; font-size:11px; }
+.nn-stage-tracker { gap:5px; margin:18px 0 12px; }
+.nn-stage { align-items:flex-start; text-align:left; padding:15px 4px 0; color:#77869a; font-size:10px; }
+.nn-stage + .nn-stage::before { display:none; }
+.nn-stage::before { content:""; position:absolute; left:4px; right:4px; top:0; height:3px; border-radius:3px; background:#e4eaf1; }
+.nn-stage[data-status="done"]::before { background:#769b90; }
+.nn-stage[data-status="active"]::before { background:#315f9c; }
+.nn-stage-dot { display:none; }
+.nn-stage[data-status="done"] { color:#477061; }
+.nn-stage[data-status="active"] { color:#214d88; }
+.nn-stage-tracker-current, .nn-stage-tracker-current.is-active, .nn-stage-tracker-current.is-done { background:#f6f8fb; border:1px solid #e3e9f1; border-radius:6px; color:#344d6d; padding:10px 12px; box-shadow:none; }
+.nn-stage-tracker-current-pulse { width:6px; height:6px; background:#426ca6!important; animation:none!important; box-shadow:none!important; }
+.nn-pipeline-live-source { border:0; border-top:1px solid #e6ebf1; border-radius:0; box-shadow:none; padding:14px 6px; gap:12px; background:#fff; }
+.nn-pipeline-live-source:hover { background:#f8fafc; border-color:#dce5f0; box-shadow:none; transform:none; }
+.nn-pipeline-live-source.is-relevant { background:#fff; border-color:#e6ebf1; }
+.nn-pipeline-live-source.is-relevant:hover { background:#f8fafc; }
+.nn-pipeline-live-source-avatar { width:32px; height:32px; border-radius:6px; background:#eaf0f6!important; color:#375773!important; box-shadow:none; text-shadow:none; font-size:12px; }
+.nn-pipeline-live-source-name { font-size:10px; letter-spacing:.08em; color:#61748d; }
+.nn-pipeline-live-source-title { font-weight:600; color:#1c2e46; font-size:13px; }
+.nn-pipeline-live-source-snippet { color:#617187; font-size:11px; }
+.nn-pipeline-live-source-relevance { width:17px; height:17px; margin-top:9px; border:1px solid #cbd6e2; background:transparent; }
+.nn-pipeline-live-source.is-relevant .nn-pipeline-live-source-relevance { background:#577f70; border-color:#577f70; box-shadow:none; }
+.nn-pipeline-live-source.is-relevant .nn-pipeline-live-source-relevance::after { left:4px; top:2px; }
+.nn-doc-loading-skel:not([hidden]) { padding:20px; background:#fff; border:1px solid #dfe6ef; border-radius:10px; box-shadow:0 5px 18px -16px rgba(25,47,76,.25); }
+.nn-doc-loading-skel:not([hidden])::before, .nn-doc-loading-skel:not([hidden])::after { display:none; }
+.nn-doc-loading-skel:not([hidden]) .nn-doc-loading-skel-icon { width:32px; height:32px; border-radius:6px; color:#3e607f; background:#edf2f7; border:0; }
+.nn-doc-loading-skel-icon::after { display:none; }
+.nn-doc-loading-skel:not([hidden]) .nn-doc-loading-label { color:#1e344f; font-size:14px; }
+.nn-doc-loading-skel:not([hidden]) .nn-doc-loading-sublabel { color:#66778b; }
+.nn-doc-loading-pulse { width:6px; height:6px; background:#416ca7; box-shadow:none; animation:none; }
+.nn-doc-loading-skel:not([hidden]) .nn-doc-loading-step { border:0; background:#eef2f6; color:#51657c; border-radius:4px; font-size:10px; }
+.nn-doc-loading-skel-body { padding-left:46px; gap:9px; }
+.nn-doc-loading-skel .nn-skel, .nn-doc-loading-skel-card .nn-skel { height:9px; background:#e9eef4!important; animation:none!important; border-radius:3px; }
+.nn-doc-loading-skel-cards { padding-left:46px; gap:0; }
+.nn-doc-loading-skel-card, .nn-doc-loading-skel:not([hidden]) .nn-doc-loading-skel-card { border:0; border-top:1px solid #e9edf2; border-radius:0; background:transparent; box-shadow:none; padding:12px 0; }
+.nn-doc-loading-skel-card::before { display:none; }
+body.is-search-mode-pipeline .nn-doc-loading-skel:not([hidden]) { animation:none; }
+.nn-doc-sources { background:#fff; border:1px solid #dfe6ef; border-radius:10px; box-shadow:0 8px 24px -18px rgba(25,47,76,.24); }
+.nn-doc-sources-head { background:#fff; -webkit-mask-image:none; mask-image:none; border-bottom:1px solid #e8edf2; padding:17px 18px 13px; }
+.nn-doc-sources-eyebrow { color:#435b76; }
+.nn-doc-sources-pulse { width:6px; height:6px; background:#547b9b; box-shadow:none; }
+.nn-doc-sources-pulse::before,.nn-doc-sources-pulse::after { display:none; }
+.nn-doc-sources-sub-dot { background:#527699; box-shadow:none; }
+.nn-doc-sources-progressbar { display:none; }
+.nn-sources-progress { padding:8px 14px 18px; }
+.nn-sources-progress::before { display:none; }
+.nn-source-progress-item { margin:0; padding:9px 8px; border-bottom:1px solid #edf0f4; border-radius:3px; font-size:12px; }
+.nn-source-progress-item.is-eligible .nn-source-progress-glyph { width:7px; height:7px; border:0; background:#8198af; box-shadow:none; }
+.nn-source-progress-item.is-eligible .nn-source-progress-glyph::after { display:none; }
+.nn-source-progress-item.is-entering::after { display:none; }
+.nn-source-progress-item.is-entering .nn-source-progress-glyph { animation:none; }
+.nn-source-progress-item.is-entering { animation:nn-quiet-row .25s ease-out forwards; transform:none; }
+@keyframes nn-quiet-row { from { opacity:0; transform:translateY(3px); } to { opacity:1; transform:none; } }
+@media(max-width:620px) { .nn-stage-label { white-space:normal; overflow-wrap:anywhere; line-height:1.2; } .nn-stage { font-size:9px; } .nn-doc-loading-skel-body,.nn-doc-loading-skel-cards { padding-left:0; } .nn-doc-loading-skel-header { flex-wrap:wrap; } }
+@media(prefers-reduced-motion:reduce) { .nn-source-progress-item.is-entering, .nn-pipeline-live-source, .nn-stage, .nn-doc-sources, .nn-doc-loading-skel { animation:none!important; transition:none!important; transform:none!important; } }
+
+/* Saved answers are an optional disclosure, never a wall above the answer. */
+body.is-search-mode .nn-evidence-route, body.is-search-mode-pipeline .nn-evidence-route { display:none!important; }
+#recent-questions:not(.hidden) { max-width:1120px; width:calc(100% - 32px); margin:10px auto 0; padding:0; display:block; }
+.nn-history-disclosure { border:1px solid #dfe6ee; background:#fff; border-radius:8px; color:#334c69; }
+.nn-history-disclosure > summary { cursor:pointer; list-style:none; display:flex; align-items:center; min-height:42px; padding:9px 14px; font-size:12px; font-weight:650; }
+.nn-history-disclosure > summary::-webkit-details-marker { display:none; }
+.nn-history-disclosure > summary::after { content:"+"; margin-left:auto; color:#64809b; font-size:16px; line-height:1; }
+.nn-history-disclosure[open] > summary::after { content:"−"; }
+.nn-history-disclosure > summary:focus-visible { outline:2px solid #2459b8; outline-offset:2px; }
+.nn-history-content { border-top:1px solid #e9edf3; padding:12px 14px; display:flex; flex-direction:column; gap:8px; }
+.nn-history-note { text-align:left; font-size:11px; color:#657589; }
+.nn-history-row .recent-question-chip { background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; box-shadow:none; font-size:12px; }
+.nn-history-row .recent-question-chip:hover { background:#f1f6fb; transform:none; }
+.nn-history-delete, .nn-history-clear { border-radius:6px; font-size:11px; }
+.nn-history-clear { align-self:flex-start; border:0; padding-left:0; color:#60768d; text-decoration:underline; text-underline-offset:3px; }
+@media(max-width:620px) { #recent-questions:not(.hidden) { width:calc(100% - 20px); } .nn-history-row { flex-wrap:nowrap; } }
+/* Seven stages need readable labels on a phone; scroll within the workbench. */
+@media(max-width:620px) {
+  .nn-stage-tracker { display:flex; gap:6px; overflow-x:auto; padding-bottom:7px; scrollbar-width:thin; }
+  .nn-stage { flex:0 0 72px; font-size:10px; }
+  .nn-stage-label { white-space:nowrap; overflow:visible; overflow-wrap:normal; }
+}
+@media(hover:none) { .nn-pipeline-live-source:hover .nn-pipeline-live-source-preview { display:none!important; } }
+@media(max-width:620px) { .nn-pipeline-live-source-preview { display:none!important; } }
+/* Cited sources: compact article index, not tier-coloured scorecards. */
+.nn-doc-sources-list { gap:0; padding:0 16px 18px; -webkit-mask-image:none; mask-image:none; }
+.nn-doc-source-group { border-bottom:1px solid #e7ecf2; border-left:0!important; background:#fff!important; }
+.nn-doc-source-group.is-expanded { border-bottom-color:#d7e1ec; }
+.nn-doc-source-group-head { padding:14px 2px; border:0; background:transparent!important; min-height:52px; }
+.nn-doc-source-group-head:hover { background:#f8fafc!important; }
+.nn-doc-source-group-name { font-size:13px; font-weight:680; color:#243b55; }
+.nn-doc-source-group-meta { color:#6b7b90; }
+.nn-doc-source-tier,.nn-doc-source-tier[class*="--"] { color:#66778a; }
+.nn-doc-source-group-caret,.nn-doc-source-group.is-expanded .nn-doc-source-group-caret { color:#58718c; background:none; }
+.nn-doc-source-avatar { display:none; }
+.nn-doc-source-group.is-expanded .nn-doc-source-group-body { padding:0 2px 8px; background:#fff; border-top:1px solid #e9eef3; }
+.nn-doc-source { padding:12px 2px; min-height:58px; border-bottom:1px solid #edf1f5; border-radius:0; }
+.nn-doc-source:last-child { border-bottom:0; }
+.nn-doc-source:hover { padding-left:2px; background:#f7fafc; }
+.nn-doc-source-title { font-size:12px; font-weight:600; color:#253b55; line-height:1.45; }
+.nn-doc-source-ref { color:#38618e!important; min-width:18px; }
+.nn-doc-source-foot { flex-wrap:wrap; gap:5px 10px; color:#6f8093; }
+.nn-doc-source-depth { border:0; border-radius:3px; background:#f1f4f7; color:#677990; }
+.nn-doc-source-analysis { color:#2d5d9a; font-weight:650; }
+.nn-doc-source-group-head:focus-visible,.nn-doc-source:focus-visible { outline:2px solid #315f9c; outline-offset:-2px; }
+
+/* Audit counts stay available on demand, with numbers and meaning separated. */
+.nn-doc-stats-advanced { margin:12px 0 18px; }
+.nn-doc-stats-advanced summary { min-height:38px; color:#426181; font-size:11px; font-weight:650; letter-spacing:.02em; }
+.nn-doc-stats-advanced summary:focus-visible { outline:2px solid #315f9c; outline-offset:2px; }
+.nn-doc-stats-grid { grid-template-columns:minmax(0,1fr) auto; gap:0 18px; border:1px solid #e5eaf0; border-radius:8px; padding:4px 14px; background:#fff; font-size:11px; }
+.nn-doc-stats-grid dt,.nn-doc-stats-grid dd { border-bottom:1px solid #edf1f5; padding:10px 0; margin:0; line-height:1.4; }
+.nn-doc-stats-grid dt { color:#596d83; }
+.nn-doc-stats-grid dd { color:#233d59; font-weight:650; text-align:right; font-variant-numeric:tabular-nums; }
+.nn-doc-stats-grid dt:last-of-type,.nn-doc-stats-grid dd:last-of-type { border-bottom:0; }
+@media(max-width:620px) { .nn-doc-stats-grid { grid-template-columns:minmax(0,1fr) auto; gap:0 8px; } .nn-doc-stats-grid dt,.nn-doc-stats-grid dd { padding:9px 0; margin:0; font-size:10.5px; } .nn-doc-stats-grid dt { min-width:0; overflow-wrap:anywhere; } .nn-doc-stats-grid dd { max-width:100px; overflow-wrap:anywhere; } }
+/* Saved library belongs to the toolbar, not between the question and answer. */
+.nn-compact-bar-inner { position:relative; }
+.nn-library-slot { position:relative; margin-left:auto; flex:0 0 auto; }
+.nn-library-slot #recent-questions:not(.hidden) { width:auto; max-width:none; margin:0; padding:0; }
+.nn-library-slot .nn-history-disclosure { position:relative; border:0; background:transparent; }
+.nn-library-slot .nn-history-disclosure > summary { border:1px solid #dce5ee; background:#fff; min-height:36px; padding:6px 10px; gap:6px; border-radius:6px; color:#31516f; }
+.nn-library-slot .nn-history-disclosure > summary svg { width:16px; height:16px; flex:none; }
+.nn-library-count { min-width:18px; height:18px; display:grid; place-items:center; border-radius:3px; background:#e9eff5; color:#355575; font-size:10px; }
+.nn-library-slot .nn-history-disclosure > summary::after { display:none; }
+.nn-library-slot .nn-history-content { position:absolute; top:calc(100% + 8px); right:0; width:min(360px,calc(100vw - 32px)); padding:16px; border:1px solid #dce5ee; border-radius:8px; background:#fff; box-shadow:0 14px 35px rgba(26,43,65,.16); z-index:90; }
+.nn-library-slot .nn-history-note { line-height:1.45; margin:0 0 8px; }
+.nn-library-slot .nn-history-row { border-top:1px solid #ebeff3; padding-top:8px; }
+.nn-library-slot .nn-history-row .recent-question-chip { border:0; background:transparent; padding:8px; font-size:12px; font-weight:600; }
+.nn-library-slot .nn-history-row .recent-question-chip:hover { background:#f4f7fa; }
+.nn-library-slot .nn-history-delete { border:0; color:#7d4f4f; font-size:11px; }
+.nn-library-slot .nn-history-clear { margin-top:8px; }
+@media(max-width:620px) {
+ .nn-library-slot { margin-left:auto; }
+ .nn-library-slot .nn-history-disclosure > summary { min-width:40px; justify-content:center; }
+ .nn-library-slot .nn-history-disclosure > summary span:not(.nn-library-count) { display:none; }
+ .nn-library-slot .nn-history-content { right:-2px; }
+}
+/* A reading surface with a clear masthead and the cited index as the quiet second column. */
+.nn-doc-article { border:1px solid #e4eaf1; box-shadow:0 10px 30px -25px rgba(32,52,78,.3); border-radius:8px; padding:32px; }
+.nn-doc-question { font-family:Georgia,serif; font-size:clamp(30px,3.2vw,42px); line-height:1.12; font-weight:600; letter-spacing:-.035em; color:#203750; }
+.nn-doc-header { gap:24px; border-bottom:1px solid #e5ebf2; margin-bottom:24px; padding-bottom:24px; }
+.nn-doc-stats-hero { font-size:13px; }
+.nn-doc-single-publisher,.nn-doc-cross-publisher-caveat { max-width:68ch; border:0; border-left:2px solid #ad8748; background:#faf7ee; color:#675533; border-radius:0; padding:12px 16px; }
+.nn-doc-hero { margin-bottom:32px; }
+.nn-doc-toc { border-bottom:1px solid #e3e9f0; }
+.nn-doc-toc-tab { font-size:13px; font-weight:600; }
+.nn-doc-paragraph { max-width:72ch; line-height:1.72; color:#263c56; }
+@media(max-width:640px) { .nn-doc-article { padding:24px 16px; } .nn-doc-question { font-size:30px; } .nn-doc-header { gap:16px; } }
+/* Keep the saved library in the mobile viewport, including its privacy note. */
+@media(max-width:620px) {
+  .nn-library-slot .nn-history-content { position:fixed; top:72px; left:12px; right:12px; width:auto; max-height:min(70vh,480px); overflow:auto; }
+}
+/* NewsNerd / signal desk. Dark research cover, light evidence sheet, lime action. */
+:root{--bg:#F8F9FC;--surface:#FFFFFF;--surface-hover:#F5F6FA;--ink:#111827;--ink-2:#6B7280;--ink-3:#94A3B8;--border:#E5EAF2;--accent:#2563EB;--accent-hover:#1D4ED8;--accent-bg:#EFF6FF;--accent-border:#BFDBFE;--radius:8px;--radius-sm:5px;--shadow:0 18px 45px -28px rgba(9,25,19,.32)}
+html,body{font-family:'DM Sans',sans-serif!important;color:var(--ink);letter-spacing:-.012em}
+html{background:#F8F9FC}
+body{background:#F8F9FC!important;animation:none!important}
+#container{max-width:1380px;padding:18px 34px 68px}
+.nn-nav{max-width:none;margin:0;padding:15px 12px 22px;border-color:#E3E9F3}
+.nn-brand,.nn-compact-brand{font-family:'DM Sans',sans-serif;font-weight:800;letter-spacing:-.055em}
+.nn-brand-mark,.nn-compact-brand-mark{background:#2563EB!important;color:#111827!important;border-radius:5px!important;box-shadow:none!important}
+.nn-links a{font-weight:700;color:#6B7280}
+.nn-links a.active{color:#111827}
+.nn-links a.active::after{background:#2563EB}
+.nn-home{position:relative;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(280px,.75fr);column-gap:34px;align-items:start;padding-top:26px}
+.nn-hero{grid-column:1;grid-row:1;max-width:none;margin:0;padding:0;text-align:left}
+.nn-hero-glass{position:relative;overflow:hidden;min-height:418px;padding:42px 52px 42px;background:#172641;border:1px solid #293D65;border-radius:11px;box-shadow:0 25px 50px -33px rgba(24,44,82,.65);backdrop-filter:none;-webkit-backdrop-filter:none}
+.nn-hero-glass::before{content:'';position:absolute;inset:auto -22% -82% 29%;height:150%;border-radius:50%;border:1px solid rgba(92,149,238,.22);box-shadow:0 0 0 53px rgba(92,149,238,.025),0 0 0 106px rgba(92,149,238,.022),0 0 0 159px rgba(92,149,238,.018);pointer-events:none}
+.nn-home-kicker{display:inline-flex;align-items:center;gap:10px;position:relative;color:#2563EB;font-size:10px;font-weight:800;letter-spacing:.19em}
+.nn-kicker-dot{width:7px;height:7px;border-radius:50%;background:#2563EB;box-shadow:0 0 17px #2563EB}
+.nn-hero h1{position:relative;margin:32px 0 20px;font:normal clamp(52px,5.35vw,88px)/.98 'Archivo Black',sans-serif!important;letter-spacing:-.07em;color:#F8FAFF;background:none!important;-webkit-text-fill-color:currentColor!important}
+.nn-hero h1 em{font-style:normal;color:#2563EB}
+.nn-hero .nn-lede{position:relative;max-width:440px;color:#C5D4EF;font-size:17px;line-height:1.6;font-weight:500;margin:0 0 26px}
+.nn-rotator{display:none!important}
+.nn-search{grid-column:1;grid-row:2;max-width:none;width:100%;padding:0;margin:-32px 0 0;z-index:3}
+.nn-input-wrap{min-height:76px;border:1px solid #CDD9EE;border-radius:7px;background:#FFFFFF;padding:10px 10px 10px 20px;box-shadow:0 19px 38px -25px rgba(24,44,82,.65)}
+.nn-input-wrap:hover,.nn-input-wrap:focus-within{transform:none}
+.nn-input-wrap:focus-within{border-color:#75A7FF;box-shadow:0 0 0 4px rgba(92,149,238,.32),0 19px 38px -25px rgba(24,44,82,.65)}
+.nn-input-wrap input[type=text]{font-family:'DM Sans',sans-serif;font-weight:600;color:#111827;min-width:0}
+.nn-input-wrap #submit,.nn-submit{background:#2563EB;color:#FFFFFF;border-radius:4px;box-shadow:none;font-weight:800;min-height:52px;border:0}
+.nn-input-wrap #submit:hover:not(:disabled),.nn-submit:hover:not(:disabled){background:#1D4ED8;color:#FFFFFF}
+.nn-evidence-route{grid-column:2;grid-row:1/3;align-self:stretch;margin:0;padding:32px 28px;background:#EAF1FC;border:1px solid #C9D9F1;border-radius:8px}
+.nn-route-label{font-weight:800;letter-spacing:.14em;color:#3E5A83}
+.nn-route-steps{display:grid!important;grid-template-columns:1fr!important;gap:0!important;margin:20px 0 0!important}
+.nn-route-steps li{min-width:0;padding:14px 0!important;border-top:1px solid #CCD8E9;display:grid;grid-template-columns:38px 1fr;gap:2px 12px;text-align:left}
+.nn-route-steps li::after,.nn-route-steps::before,.nn-route-steps::after{display:none!important}
+.nn-route-num{grid-row:1/3;display:grid;place-items:center;border:1px solid #A9BFE1;border-radius:50%;font-weight:800;color:#315A95;width:32px;height:32px}
+.nn-route-steps strong{font-size:15px;color:#213652}
+.nn-route-steps small{grid-column:2;color:#62758F;font-size:12px}
+.nn-questions{grid-column:1;grid-row:3;max-width:none;margin:44px 0 0;padding:0 8px}
+.nn-questions-eyebrow{font-weight:800;text-transform:uppercase;letter-spacing:.12em;font-size:10px;color:#536853}
+.nn-questions-viewport{height:168px;mask-image:none;-webkit-mask-image:none;border-top:1px solid #CFDBEA}
+.nn-questions-item{border-bottom:1px solid #E5EAF2;height:56px}
+.nn-questions-prefix{color:#4F7FC4;font-weight:800}
+.nn-questions-text{font-size:15px;font-weight:700;color:#253954}
+.nn-stats-line{grid-column:2;grid-row:3;margin:47px 0 0;padding:16px;border-top:1px solid #CFDBEA;font-size:12px;color:#62748E;text-align:left}
+body.is-search-mode .nn-home{display:block;padding:0}
+body.is-search-mode .nn-evidence-route{display:none!important}
+body.is-search-mode .nn-compact-bar{background:#172641;padding:8px 22px;border-bottom:1px solid #33476B}
+body.is-search-mode .nn-compact-bar-inner{background:#FFFFFF;border:0;border-radius:5px;box-shadow:none;max-width:1320px}
+body.is-search-mode .nn-compact-progress::before{background:#2563EB}
+.nn-doc{margin-top:38px}
+.nn-doc-article{border:1px solid #D6E1EE;border-radius:5px;background:#FFFFFF;box-shadow:0 30px 70px -55px rgba(24,44,82,.55);padding:42px 48px;max-width:940px}
+.nn-doc-question{font:normal clamp(36px,4vw,58px)/1.08 'Archivo Black',sans-serif;letter-spacing:-.058em;color:#162C4A}
+.nn-doc-header{border-color:#D5E0EC;padding-bottom:28px;margin-bottom:28px}
+.nn-doc-stats-hero{color:#5D6F86}
+.nn-doc-single-publisher,.nn-doc-cross-publisher-caveat{background:#EFF5FF;border-left:3px solid #6D94D7;color:#294773;max-width:68ch}
+.nn-doc-stats-advanced summary{font-weight:800;color:#315B9A}
+.nn-doc-stats-grid{background:#F6F9FD;border-color:#D2E1F4}
+.nn-doc-hero-inner .article-visual-hero-image{max-height:335px}
+.nn-doc-toc{background:#FFFFFF;backdrop-filter:none;-webkit-backdrop-filter:none;border-color:#D5E1EF}
+.nn-doc-toc-tab.is-active{color:#285CB3;border-color:#72A0E9}
+.nn-doc-paragraph{font-family:'DM Sans',sans-serif;font-size:16px;line-height:1.8;color:#26394F}
+.nn-doc-sources{border:1px solid #D5E1EF;border-radius:5px;background:#F0F5FC}
+.nn-doc-sources-head{background:#203558;color:#EFF5FF}
+.nn-doc-source-group,.nn-doc-source-group.is-expanded,.nn-doc-source-group-body{background:#F0F5FC!important}
+.nn-doc-source-group-head:hover{background:#E6EFFB!important}
+.nn-doc-source-group-name{color:#253E63}
+.nn-doc-source-analysis{color:#2862B8}
+.nn-library-slot .nn-history-disclosure>summary{border-radius:4px;background:#F1F6FD;color:#315C94}
+.nn-library-slot .nn-history-content{border-radius:5px;background:#FFFFFF}
+@media(max-width:950px){.nn-home{grid-template-columns:minmax(0,1fr) 240px;gap:18px}.nn-hero-glass{padding:38px 32px}.nn-evidence-route{padding:24px 18px}}
+@media(max-width:700px){#container{padding:12px 18px 48px}.nn-home{display:flex;flex-direction:column;gap:0;padding-top:10px}.nn-hero,.nn-search,.nn-evidence-route,.nn-questions,.nn-stats-line{width:100%}.nn-hero-glass{min-height:350px;padding:34px 24px 55px}.nn-hero h1{font-size:clamp(45px,12vw,64px)!important;white-space:normal;line-height:1.03}.nn-hero .nn-lede{font-size:14px}.nn-search{margin:-34px 0 0}.nn-input-wrap{min-height:64px}.nn-input-wrap #submit{min-width:48px;min-height:46px}.nn-evidence-route{margin:25px 0 0;padding:20px}.nn-route-steps{grid-template-columns:repeat(2,1fr)!important;gap:3px 15px!important}.nn-route-steps li{grid-template-columns:32px 1fr;gap:2px 5px}.nn-route-steps small{font-size:10px}.nn-questions{margin-top:34px;padding:0}.nn-stats-line{margin:24px 0 0}.nn-doc-article{padding:28px 20px}.nn-doc-question{font-size:36px}body.is-search-mode .nn-compact-bar{padding:6px 12px}}
+@media(prefers-reduced-motion:reduce){.nn-hero-glass,.nn-doc-article{animation:none!important}}
+/* Final composition corrections after pixel review. */
+.nn-input-wrap #submit{background:#2563EB!important;color:#FFFFFF!important;border:0!important;box-shadow:none!important}
+.nn-input-wrap #submit:hover:not(:disabled){background:#1D4ED8!important}
+@media(max-width:700px){.nn-home>.nn-hero{order:1}.nn-home>.nn-search{order:2;z-index:3;margin:-34px 0 0}.nn-home>.nn-evidence-route{order:3}.nn-home>.nn-questions{order:4}.nn-home>.nn-stats-line{order:5}}
+
+/* Keep progressive work in one visual language. */
+body.is-search-mode .nn-searching-inner{background:#E4EFFD!important;border-color:#BDD3F4!important;color:#294D80!important;border-radius:4px!important}
+body.is-search-mode-pipeline .nn-pipeline-live-sources{background:#F8FAFF!important;border:1px solid #CFDCF0!important;border-radius:5px!important;box-shadow:none!important}
+.nn-pipeline-live-sources-eyebrow{background:#DAE9FE!important;color:#295A9A!important;border-radius:3px!important}
+.nn-pipeline-live-source{border-bottom-color:#D4DFEC!important}
+.nn-pipeline-live-source:hover{background:#EFF5FD!important}
+.nn-stage[data-status=active] .nn-stage-dot{background:#75A4F2!important;box-shadow:0 0 0 5px rgba(95,149,231,.16)!important}
+.nn-stage[data-status=done] .nn-stage-dot{background:#477BBB!important}
+.nn-doc-sources-head{background:#203453!important;color:#EFF5FF!important}
+.nn-doc-sources-head *{color:inherit!important}
+.nn-doc-source-group-head{background:#F0F5FC!important}
+.nn-doc-source-title{color:#274975!important}
+.nn-doc-toc-tab.is-active{color:#285CB3!important;border-color:#72A0E9!important}
+/* Match the compact bar and run state to the cover; keep pending work honest. */
+body.is-search-mode .nn-compact-brand-mark{background:#2563EB!important;box-shadow:none!important}
+body.is-search-mode .nn-compact-brand-mark svg{filter:grayscale(1) brightness(.3)}
+body.is-search-mode .nn-compact-nav-link.is-active{background:#E9F1FE;color:#2A5AA8}
+body.is-search-mode .nn-compact-nav-link.is-active::after{background:#477FE4}
+.nn-doc-section-title::before{background:#5589DC!important}
+.nn-doc-toc-tab.is-active::after{background:#5589DC!important}
+.nn-pipeline-live-sources-empty,.nn-pipeline-live-sources-hero{color:#436A9F}
+.nn-pipeline-live-sources-empty svg .nn-radar-sweep,.nn-pipeline-live-sources-empty svg circle{stroke:#73A4ED}
+body.is-search-mode-pipeline .nn-pipeline-live-sources.is-empty{min-height:0}
+
+/* Let the reader distinguish cited publisher entries from the progress rail. */
+.nn-doc-sources{background:#F0F5FC!important;border-color:#CBDCF0!important;border-radius:5px!important;box-shadow:none!important}
+.nn-doc-sources .nn-doc-sources-head{background:#203558!important;color:#F2F6FF!important;border-radius:4px 4px 0 0!important}
+.nn-doc-sources .nn-doc-sources-head a{color:#ABD0FF!important}
+.nn-doc-sources-list{background:#F0F5FC!important}
+/* Source-reading state: real events replace placeholders without layout jump. */
+body.is-search-mode-pipeline .nn-pipeline-live-sources:not(.is-empty) .nn-pipeline-live-sources-empty,body.is-search-mode-pipeline .nn-pipeline-live-sources:not(.is-empty) .nn-pipeline-live-sources-skeletons{display:none!important}
+body.is-search-mode .nn-compact-brand-mark{background:#2563EB!important}
+body.is-search-mode .nn-compact-brand-mark svg{filter:none!important}
+/* Reading states use the same blue identity as the prior NewsNerd palette. */
+body.is-search-mode-pipeline .nn-pipeline-live-sources-pulse{background:#5A8FE5!important;box-shadow:0 0 0 0 rgba(92,144,227,.38)!important}
+body.is-search-mode-pipeline .nn-stage-tracker-current,body.is-search-mode-pipeline .nn-stage-tracker-current.is-active,body.is-search-mode-pipeline .nn-stage-tracker-current.is-done{background:#E9F1FC!important;border-color:#BDD3F0!important;color:#315583!important}
+body.is-search-mode-pipeline .nn-stage-tracker-current-pulse{background:#5A8FE5!important}
+body.is-search-mode-pipeline .nn-stage::before{background:#DCE7F5!important}
+body.is-search-mode-pipeline .nn-stage[data-status=done]::before{background:#477BBB!important}
+body.is-search-mode-pipeline .nn-stage[data-status=active]::before{background:#79A8F3!important}
+body.is-search-mode-pipeline .nn-stage[data-status=active]{color:#315F9F!important}
+body.is-search-mode-pipeline .nn-stage[data-status=done]{color:#476F9D!important}
+body.is-search-mode-pipeline .nn-pipeline-live-source{background:#F8FAFF!important;border-top-color:#D5E1F0!important}
+body.is-search-mode-pipeline .nn-pipeline-live-source-title{color:#1D3659!important}
+body.is-search-mode-pipeline .nn-pipeline-live-source-name,body.is-search-mode-pipeline .nn-pipeline-live-source-snippet{color:#62758F!important}
+body.is-search-mode-pipeline .nn-pipeline-live-source-avatar{background:#E7F0FC!important;color:#395F99!important}
+body.is-search-mode-pipeline .nn-pipeline-live-source.is-relevant .nn-pipeline-live-source-relevance{background:#5486DA!important;border-color:#5486DA!important}
+/* Final palette pass: retain the prior light-blue NewsNerd identity, with accessible contrast on navy. */
+.nn-home-kicker{color:#9DC3FF!important}
+.nn-kicker-dot{background:#8AB6FF!important;box-shadow:0 0 16px rgba(138,182,255,.54)!important}
+.nn-hero h1 em{color:#7FACFF!important}
+.nn-questions-eyebrow{color:#526D95!important}
+.nn-doc-cross-publisher-caveat,.nn-doc-single-publisher{border-left-color:#6794DC!important}
+body.is-search-mode-pipeline .nn-pipeline-live-sources-count{color:#475E82!important}
+
+/* Harsh-approved structure, without the heavy dark framing. */
+html,body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif!important}
+.nn-brand,.nn-compact-brand,.nn-home-kicker,.nn-route-label,.nn-questions-eyebrow,.nn-questions-text,.nn-input-wrap input[type=text],.nn-doc-paragraph{font-family:inherit!important}
+.nn-hero-glass{background:linear-gradient(137deg,#FFFFFF 13%,#F0F5FE 67%,#E8F0FC 100%)!important;border:1px solid #D8E4F4!important;box-shadow:0 20px 48px -34px rgba(34,66,112,.22)!important;border-radius:18px!important}
+.nn-hero-glass::before{border-color:rgba(74,129,220,.13)!important;box-shadow:0 0 0 53px rgba(74,129,220,.018),0 0 0 106px rgba(74,129,220,.015),0 0 0 159px rgba(74,129,220,.012)!important}
+.nn-home-kicker{color:#416AA5!important}
+.nn-kicker-dot{background:#5C89D9!important;box-shadow:none!important}
+.nn-hero h1{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Neue',sans-serif!important;font-weight:760!important;letter-spacing:-.065em!important;color:#172B49!important}
+.nn-hero h1 em{color:#2563EB!important}
+.nn-hero .nn-lede{color:#526786!important}
+.nn-input-wrap{border-color:#D4E1F1!important;box-shadow:0 12px 32px -24px rgba(24,54,97,.3)!important;border-radius:12px!important}
+.nn-evidence-route{border-color:#DBE5F3!important;border-radius:16px!important;background:#F0F5FC!important}
+body.is-search-mode .nn-compact-bar{background:rgba(248,250,254,.93)!important;border:0!important;border-bottom:1px solid #DDE7F5!important;box-shadow:none!important;backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%)}
+body.is-search-mode .nn-compact-bar-inner{background:transparent!important;border:0!important;box-shadow:none!important}
+body.is-search-mode .nn-compact-progress{box-shadow:none!important}
+.nn-doc-article{border-radius:16px!important;border-color:#DBE5F2!important;box-shadow:0 15px 36px -30px rgba(31,60,98,.3)!important}
+.nn-doc-question{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Neue',sans-serif!important;font-weight:750!important}
+body.is-search-mode-pipeline .nn-pipeline-live-sources{border-radius:14px!important;background:#FFFFFF!important}
+@media(max-width:700px){.nn-hero-glass{border-radius:16px!important}}
+/* Source index and reader chrome stay light as well. */
+.nn-doc-sources,.nn-doc-sources .nn-doc-sources-head,.nn-doc-sources-head{background:#F2F6FC!important;border-color:#D8E4F2!important;color:#233C5C!important}
+.nn-doc-sources .nn-doc-sources-head{border-bottom:1px solid #D8E4F2!important;border-radius:14px 14px 0 0!important}
+.nn-doc-sources-head *{color:inherit!important}
+.nn-doc-sources .nn-doc-sources-head a{color:#255DB7!important}
+.nn-doc-sources-list,.nn-doc-source-group,.nn-doc-source-group-body{background:#FFFFFF!important}
+.nn-doc-source-group-head{background:#F6F9FD!important}
+.nn-doc-article .nn-doc-paragraph{max-width:72ch}
+.nn-pipeline-live-source,.nn-pipeline-live-source:hover{box-shadow:none!important}
+/* Answer header: title, reading metadata, and citation caution form separate rows. */
+.nn-doc-header-meta{min-width:0;flex:1 1 0}
+.nn-doc-question{margin:0 0 18px!important;line-height:1.16!important;overflow-wrap:anywhere}
+.nn-doc-stats{margin-top:0!important;gap:0!important;min-width:0}
+.nn-doc-stats-hero{margin:0;min-height:20px}
+.nn-doc-single-publisher,.nn-doc-cross-publisher-caveat{display:block;box-sizing:border-box;margin:20px 0 0!important;padding:14px 16px!important;border:1px solid #D7E5F6!important;border-left:3px solid #6794DC!important;border-radius:10px!important;background:#F1F6FD!important;color:#294773!important;line-height:1.55!important}
+.nn-doc-stats-advanced{margin:16px 0 0!important}
+@media(max-width:700px){.nn-doc-question{margin-bottom:18px!important}.nn-doc-single-publisher,.nn-doc-cross-publisher-caveat{margin-top:18px!important}}
