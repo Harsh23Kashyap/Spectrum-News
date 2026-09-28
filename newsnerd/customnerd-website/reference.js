@@ -188,6 +188,7 @@ function parseCitation(citation) {
  * @return {void} This function does not return anything.
  */
 function loadReferenceContent() {
+    localStorage.removeItem('url'); // never reuse a previous publisher link for an invalid reference
     const refIndex = getQueryParameter('ref');
     const referenceGroup = String(getQueryParameter('group') || 'main').trim().toLowerCase();
     const referenceStorageKey = referenceGroup === 'google' ? 'googleReferenceObject' : 'referenceObject';
@@ -384,6 +385,21 @@ window.onload = () => {
     applySiteBranding(); // Apply branding on load
     loadReferenceContent();
     setupRedirectButton();
+    const backToAnswer = document.getElementById('back-answer');
+    if (backToAnswer) backToAnswer.addEventListener('click', (event) => {
+        if (window.opener && !window.opener.closed) {
+            event.preventDefault();
+            window.opener.focus();
+            window.close();
+            return;
+        }
+        try {
+            if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) {
+                event.preventDefault();
+                history.back();
+            }
+        } catch (_) { /* use the index.html fallback */ }
+    });
     initializePageTransitions();
     addButtonAnimations();
 };
