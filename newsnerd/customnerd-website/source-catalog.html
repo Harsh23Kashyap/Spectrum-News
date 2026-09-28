@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Source catalog | NewsNerd</title>
+<link rel="stylesheet" href="index.css?v=20260927_18">
+<style>
+.nn-catalog {max-width:1050px;margin:42px auto 90px;padding:0 26px;color:var(--ink,#172033)}
+.nn-catalog a {color:inherit}.nn-catalog .eyebrow {font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2,#64748b);font-weight:700}
+.nn-catalog h1 {font-size:clamp(32px,5vw,54px);letter-spacing:-.045em;margin:10px 0}.nn-catalog h2 {font-size:19px;letter-spacing:-.02em}
+.nn-catalog p {line-height:1.6;color:var(--ink-2,#475569);max-width:78ch}.nn-catalog .lede {font-size:18px;color:var(--ink,#172033)}
+.nn-catalog .method {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:28px 0}
+.nn-catalog .method section {border:1px solid var(--border,#e2e8f0);border-radius:14px;background:#fff;padding:19px 22px}.nn-catalog .method h2 {margin:0 0 8px}.nn-catalog .method p {margin:0;font-size:14px}
+.nn-catalog .controls {display:flex;gap:12px;flex-wrap:wrap;align-items:end;border-top:1px solid var(--border,#e2e8f0);padding-top:25px}
+.nn-catalog label {display:grid;gap:7px;font-size:12px;font-weight:700;color:var(--ink-2,#475569)}
+.nn-catalog select,.nn-catalog input {border:1px solid var(--border,#cbd5e1);border-radius:8px;padding:10px 12px;background:white;min-width:160px;font:inherit;color:var(--ink,#172033)}
+.nn-catalog .status {font-size:13px;margin:18px 0}.nn-catalog table {border-collapse:collapse;width:100%;font-size:13px;background:#fff}.nn-catalog th {text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-2,#64748b)}
+.nn-catalog th,.nn-catalog td {border-bottom:1px solid var(--border,#e2e8f0);padding:13px 12px;vertical-align:top}.nn-catalog td:first-child {font-weight:650}.nn-catalog .detail {color:var(--ink-2,#64748b);font-size:12px}.nn-catalog .table-wrap {overflow-x:auto}.nn-catalog input:focus-visible,.nn-catalog select:focus-visible,.nn-catalog a:focus-visible {outline:2px solid #2459b8;outline-offset:3px}.nn-catalog select,.nn-catalog input {min-height:44px}
+@media(max-width:700px){.nn-catalog {margin:25px auto;padding:0 16px}.nn-catalog .method {grid-template-columns:1fr}.nn-catalog table {min-width:650px}}
+
+/* Editorial catalog: method disclosures above a compact searchable index. */
+.nn-catalog {max-width:1160px;margin:48px auto 96px;padding:0 32px;color:#20344e}
+.nn-catalog h1 {font-family:Georgia,serif;font-weight:600;font-size:clamp(36px,4vw,56px);letter-spacing:-.045em;line-height:1.08;margin:8px 0 16px}
+.nn-catalog .lede {max-width:68ch;font-size:16px;line-height:1.6;color:#465d77}
+.nn-catalog .eyebrow {color:#497398}
+.nn-catalog .method {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;margin:32px 0 48px;border-top:1px solid #dce5ee}
+.nn-catalog .method details {border:0;border-bottom:1px solid #dce5ee;border-radius:0;background:transparent;padding:0}
+.nn-catalog .method summary {list-style:none;cursor:pointer;min-height:56px;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:650;color:#294564}
+.nn-catalog .method summary::-webkit-details-marker {display:none}
+.nn-catalog .method summary::after {content:'+';font-size:19px;color:#567b9c;font-weight:400}
+.nn-catalog .method details[open] summary::after {content:'−'}
+.nn-catalog .method p {padding:0 16px 24px 0;margin:0;font-size:13px;line-height:1.6;color:#51657a}
+.nn-catalog .catalog-section-title {font-family:Georgia,serif;font-size:25px;font-weight:600;margin:0 0 16px;color:#253d59}
+.nn-catalog .controls {border-top:0;border-bottom:1px solid #dce5ee;padding:0 0 24px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.nn-catalog label {font-size:12px;color:#526980}
+.nn-catalog select,.nn-catalog input {width:100%;min-width:0;background:#fff;border:1px solid #ced9e5;border-radius:6px;color:#243c57}
+.nn-catalog .status {margin:24px 0 16px;font-size:12px;color:#5b7188}
+.nn-catalog .table-wrap {border:1px solid #dce5ee;border-radius:8px;background:#fff}
+.nn-catalog table {background:transparent}
+.nn-catalog thead {background:#f3f6f9}
+.nn-catalog th {color:#526a83;font-weight:700;font-size:10px;letter-spacing:.08em}
+.nn-catalog td {color:#324b66;line-height:1.45}
+.nn-catalog td:first-child {color:#1f3753}
+.nn-catalog tbody tr:hover {background:#f8fafc}
+.nn-catalog .method summary:focus-visible {outline:2px solid #315f9c;outline-offset:-2px}
+@media(max-width:700px) {
+ .nn-catalog {margin:28px auto 64px;padding:0 16px}
+ .nn-catalog .method {grid-template-columns:1fr;margin:24px 0 40px}
+ .nn-catalog .controls {grid-template-columns:1fr;gap:16px}
+ .nn-catalog table {min-width:0}
+ .nn-catalog thead {display:none}
+ .nn-catalog tbody {display:block}
+ .nn-catalog tr {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 16px;padding:16px;border-bottom:1px solid #e7edf3}
+ .nn-catalog tr:last-child {border-bottom:0}
+ .nn-catalog td {display:block;border:0;padding:0;font-size:12px;min-width:0;overflow-wrap:anywhere}
+ .nn-catalog td::before {content:attr(data-label);display:block;margin-bottom:4px;font-size:10px;color:#72869a;text-transform:uppercase;letter-spacing:.07em;font-weight:650}
+ .nn-catalog td:first-child {grid-column:1/-1;font-size:15px}
+ .nn-catalog td:last-child {grid-column:1/-1}
+}
+</style>
+</head>
+<body><div id="container"><header class="nn-nav"><a class="nn-brand" href="index.html" aria-label="NewsNerd home"><span class="nn-brand-mark" aria-hidden="true">N</span><span>NewsNerd</span></a><nav class="nn-links"><a href="index.html">Home</a><a href="about.html">About</a></nav></header>
+<main class="nn-catalog"><div class="eyebrow">Publisher filters / methodology</div><h1>Source catalog</h1><p class="lede">See which publishers are currently in NewsNerd's curated candidate list. A listed publisher is not a source cited in any particular answer.</p>
+<div class="method" aria-label="Methodology notes"><details><summary>Publisher quality</summary><p>NewsNerd assigns factuality labels in its curated source configuration. We do not have an auditable per-publisher rating source or review date to show. These are internal selection labels, not verified independent scores. Judge an answer by its actual linked articles and what they support.</p></details><details><summary>Audience snapshots</summary><p>Daily visits come from a static CSV loaded by the backend at startup, not a live readership feed. Estimates have different providers and dates; some rows are modeled or old. "Not available" does not mean zero readers. The audience filter uses this snapshot.</p></details><details><summary>What the count means</summary><p>The list counts curated candidates after language, quality-label, and audience filters. It does not check whether a feed is reachable now, whether it has an article on the question, or whether the full text is available.</p></details><details><summary>Supplemental coverage</summary><p>Google News supplemental results can come from outside the curated list and do not inherit its publisher quality or audience filters. Individual articles still need the downstream relevance and full-text checks before being used in synthesis.</p></details></div>
+<h2 class="catalog-section-title">Browse publishers</h2><div class="controls"><label>Language<select id="catalog-language"><option value="english">English</option><option value="spanish">Spanish</option><option value="french">French</option><option value="german">German</option><option value="dutch">Dutch</option><option value="portuguese">Portuguese</option><option value="ukrainian">Ukrainian</option><option value="russian">Russian</option><option value="romanian">Romanian</option><option value="italian">Italian</option><option value="turkish">Turkish</option><option value="chinese">Chinese</option><option value="korean">Korean</option><option value="hindi">Hindi</option></select></label><label>Catalog label<select id="catalog-tier"><option value="high_or_very_high">High + very high</option><option value="very_high">Very high</option><option value="high">High</option><option value="mixed">Mixed</option><option value="low">Low</option><option value="very_low">Very low</option><option value="unknown">Unknown</option></select></label><label>Find a publisher<input id="catalog-search" type="search" placeholder="Publisher name"></label></div>
+<p class="status" id="catalog-status" role="status">Loading curated candidates...</p><div class="table-wrap"><table><thead><tr><th>Publisher</th><th>Catalog label</th><th>Daily visits estimate</th><th>Snapshot / provider</th></tr></thead><tbody id="catalog-rows"></tbody></table></div>
+</main></div><script src="source-catalog.js?v=20260927_01"></script></body></html>
