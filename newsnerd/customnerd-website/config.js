@@ -22,7 +22,7 @@ const resolveApiBaseUrl = () => {
         }
     }
 
-    return isLocalHost ? localDefaultApi : "http://44.200.140.10:8000";
+    return isLocalHost ? localDefaultApi : "https://api.worldnewsnerd.org";
 };
 
 const baseURL = resolveApiBaseUrl();

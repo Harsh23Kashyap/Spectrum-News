@@ -6,7 +6,7 @@
     const isLocalApiOverride = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(storedOverride);
 
     // Production default; update if your Render URL differs.
-    const productionDefaultApi = "http://44.200.140.10:8000";
+    const productionDefaultApi = "https://api.worldnewsnerd.org";
 
     if (!isLocalHost && storedOverride) {
         window.localStorage.removeItem("NEWSNERD_API_URL");
