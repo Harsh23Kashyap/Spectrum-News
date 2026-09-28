@@ -969,15 +969,22 @@ def _fast_prefilter_articles(articles, user_query, adaptive_plan):
         score = _score_article_fast(article, query_terms, exact_phrase)
         scored.append((article, score))
 
+    positive = [pair for pair in scored if pair[1] >= 1]
     recall_fallback = False
     if short_or_ambiguous:
-        kept = [pair for pair in scored if pair[1] >= 1]
+        kept = [pair for pair in scored if pair[1] >= min_score]
+        if not kept and positive:
+            kept = positive
+            recall_fallback = True
     else:
         kept = [pair for pair in scored if pair[1] >= min_score]
+        if len(kept) < max(6, keep_cap // 2) and positive:
+            kept = positive
+            recall_fallback = True
 
-    # No padding with non-matching items: zero-overlap headlines must never
-    # reach synthesis. If nothing matches, the pool contributes nothing and
-    # the query-matched collections carry the answer.
+    # Zero-overlap headlines must never reach synthesis. If nothing matches,
+    # the pool contributes nothing and the query-matched collections carry
+    # the answer.
     if not kept:
         print("PREFILTER: no query-matching articles in pool; contributing 0")
 

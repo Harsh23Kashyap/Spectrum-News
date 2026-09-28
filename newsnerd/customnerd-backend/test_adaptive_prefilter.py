@@ -100,11 +100,11 @@ check("fallback still drops zero-overlap articles",
       sum(i.startswith("zero") for i in ids4) == 0)
 check("fallback flagged in stats", stats4["recall_fallback_used"] is True)
 
-# 5) Total vocabulary mismatch (e.g. untranslated multilingual pool): keep the
-#    pool so the pipeline is not starved.
+# 5) Total vocabulary mismatch contributes no evidence. Returning the raw pool
+#    here would reintroduce the zero-overlap relevance defect.
 kept5, stats5 = main._fast_prefilter_articles(pool_with(0, 0, 4), QUERY, plan)
-check("total mismatch keeps the pool (multilingual guard)",
-      len(kept5) == 4 and stats5["recall_fallback_used"] is True)
+check("total mismatch does not readmit zero-overlap articles",
+      kept5 == [] and stats5["recall_fallback_used"] is False)
 
 # 6) Non-short queries: threshold behaviour unchanged, and the recall top-up
 #    no longer readmits zero-overlap articles.
