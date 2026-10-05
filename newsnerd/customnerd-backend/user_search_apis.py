@@ -4905,6 +4905,39 @@ def collect_google_news_articles(
     return final_articles
 
 
+def _add_free_source_articles(articles, query_list, collector_stats, recency_days):
+    """Merge keyless sources (Bing News, Hacker News, GDELT, topic feeds) into the collected articles."""
+    try:
+        import free_news_sources
+        _, translated_queries, _ = _prepare_queries_for_source_language(query_list, "en")
+        queries = translated_queries or [str(q or "").strip() for q in (query_list or [])]
+        items, free_stats = free_news_sources.collect_free_items(queries, _extract_rss_items, recency_days=recency_days)
+    except Exception as exc:
+        logging.warning("[free_sources] skipped: %s", exc)
+        return articles
+    if isinstance(collector_stats, dict):
+        collector_stats["free_sources"] = free_stats
+    extra = []
+    for item in items:
+        title = str(item.get("title_original") or "").strip()
+        url = str(item.get("url") or "").strip()
+        if not title or not url:
+            continue
+        thumb = str(item.get("thumbnail_url") or item.get("image_url") or "").strip()
+        extra.append({
+            "title": title, "title_original": title,
+            "description": str(item.get("description_original") or "").strip(),
+            "description_original": str(item.get("description_original") or "").strip(),
+            "url": url, "publishedAt": item.get("publishedAt", ""),
+            "source": item.get("source", "Free news source"), "source_language": "en",
+            "source_factuality": item.get("source_factuality", "unknown"),
+            "thumbnail_url": thumb, "image_url": thumb, "resolved_thumbnail_url": thumb,
+            "resolved_source_url": str(item.get("resolved_source_url") or url).strip(),
+            "free_source": True,
+        })
+    return list(articles) + extra
+
+
 def collect_articles(
     query_list,
     article_counter=30,
@@ -5049,6 +5082,10 @@ def collect_articles(
         articles = collector_result or []
         collector_stats = _build_collector_stats(articles, articles, articles)
 
+    articles = list(articles or [])
+    if normalized_source == "english":
+        articles = _add_free_source_articles(articles, query_list, collector_stats, normalized_recency_max_days)
+
     allowed_domains = _extract_allowed_domains_from_source_profiles(source_profiles)
     merged_articles = _dedupe_articles(articles or [])
     merged_articles, merged_recency_stats = _filter_articles_by_recency_window(
@@ -5145,3 +5182,4 @@ def collect_articles(
     if include_diagnostics:
         return final_articles, diagnostics
     return final_articles
+

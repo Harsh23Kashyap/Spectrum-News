@@ -922,6 +922,50 @@ def _score_article_fast(article, query_terms, exact_phrase):
     return score
 
 
+def fix_mojibake(text):
+    """Repair UTF-8 text that was decoded as cp1252/latin-1 (e.g. 'Â ' and 'â€™')."""
+    value = str(text or "")
+    if not any(mark in value for mark in ("Â", "Ã", "â€")):
+        return value
+    try:
+        fixed = value.encode("cp1252").decode("utf-8")
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        fixed = value.replace("Â", "")
+    return re.sub(r"[\u00a0\u202f\u2002]+", " ", fixed)
+
+
+def _query_anchor_terms(user_query):
+    """Named entities in the query (capitalised words or acronyms, not the first word).
+    Articles must mention them, so a verb like 'expand' cannot pull in unrelated stories."""
+    words = re.findall(r"[A-Za-z0-9][A-Za-z0-9'-]*", str(user_query or ""))
+    anchors = []
+    for index, word in enumerate(words):
+        clean = word.lower().strip("'-")
+        if len(clean) < 3 or clean in ADAPTIVE_QUERY_STOPWORDS:
+            continue
+        if (index > 0 and word[0].isupper()) or (len(word) >= 2 and word.isupper()):
+            anchors.append(clean)
+    return list(dict.fromkeys(anchors))
+
+
+def _anchor_filter(articles, anchors):
+    """Keep articles that mention every anchor, else any anchor, else nothing."""
+    if not anchors:
+        return list(articles)
+
+    def text_of(article):
+        return " ".join(
+            str((article or {}).get(key) or "")
+            for key in ("title_original", "title", "description_original", "description")
+        ).lower()
+
+    texts = [(article, text_of(article)) for article in articles]
+    every = [a for a, t in texts if all(x in t for x in anchors)]
+    if every:
+        return every
+    return [a for a, t in texts if any(x in t for x in anchors)]
+
+
 def _fast_prefilter_articles(articles, user_query, adaptive_plan):
     pool = list(articles or [])
     if not pool:
@@ -960,6 +1004,13 @@ def _fast_prefilter_articles(articles, user_query, adaptive_plan):
     language_count = max(1, int((adaptive_plan or {}).get("language_count", 1)))
     keep_cap = keep_per_language * language_count
 
+    anchors = _query_anchor_terms(user_query)
+    if anchors:
+        pool = _anchor_filter(pool, anchors)
+        if not pool:
+            return [], {"input_count": len(articles or []), "kept_count": 0,
+                        "dropped_count": len(articles or []), "anchors": anchors, "gate_enabled": True}
+
     scored = []
     for article in pool:
         score = _score_article_fast(article, query_terms, exact_phrase)
@@ -978,7 +1029,13 @@ def _fast_prefilter_articles(articles, user_query, adaptive_plan):
         key=lambda pair: (pair[1], str((pair[0] or {}).get("publishedAt") or "")),
         reverse=True,
     )
-    output = [article for article, _score in kept[: max(1, keep_cap)]]
+    output = []
+    for article, _score in kept[: max(1, keep_cap)]:
+        article = dict(article or {})
+        for key in ("title", "title_original", "description", "description_original"):
+            if article.get(key):
+                article[key] = fix_mojibake(article[key])
+        output.append(article)
     stats = {
         "input_count": len(pool),
         "kept_count": len(output),
@@ -3595,3 +3652,4 @@ if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=8000)
    
    
+
