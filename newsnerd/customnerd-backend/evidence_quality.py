@@ -29,6 +29,28 @@ def _toks(text):
     return [t for t in dict.fromkeys(re.findall(r"[a-z0-9]{4,}", (text or "").lower())) if t not in STOP]
 
 
+def entities(question):
+    """Named things in the question: capitalised words that are not the first word. Returns 5-char stems."""
+    words = re.findall(r"[A-Za-z0-9][A-Za-z0-9'-]*", question or "")
+    out = []
+    for i, w in enumerate(words):
+        if not (w[0].isupper() and len(w) > 3 and w.lower() not in STOP):
+            continue
+        if i == 0 and not (len(words) > 1 and words[1][0].isupper()):  # first word counts only inside a multi-word name
+            continue
+        out.append(w.lower()[:5])
+    return out
+
+
+def mentions_entity(article, question):
+    """True when the question names no entity, or the article mentions at least one of them."""
+    ents = entities(question)
+    if not ents:
+        return True
+    text = ((article.get("title") or "") + " " + (article.get("summary") or "")).lower()
+    return any(e in text for e in ents)
+
+
 def relevance(article, question):
     """Share of distinctive question words (5-char stems) found in title+summary. Title hits count double."""
     q = _toks(question)
@@ -58,6 +80,8 @@ def assess(articles, question, max_age_days=30, min_relevance=0.34, now=None):
                 reason = "low-quality source"
             elif d and now - d > timedelta(days=max_age_days):
                 reason = "stale (%d days old)" % (now - d).days
+            elif not mentions_entity(a, question):
+                reason = "does not mention the named subject"
             elif relevance(a, question) < min_relevance:
                 reason = "weakly related to the question"
             else:

@@ -35,12 +35,19 @@ def augment(question, articles, llm=None, newsapi_key=None):
         extra = extra_sources.focused_filter(extra, question, min_hits=2)
         import evidence_quality
         extra, rejected = evidence_quality.assess(extra, question, max_age_days=max(prof["days"] * 2, 14))
+        base_rejected = []
+        if prof.get("name_check", True):  # base articles must mention the named subject too, else irrelevant filler gets cited
+            kept_base = [a for a in articles if not isinstance(a, dict) or evidence_quality.mentions_entity(a, question)]
+            if kept_base:  # some base articles do cover the subject: leave the base set alone; only an all-miss set is dropped
+                kept_base = list(articles)
+            base_rejected = [dict(title=a.get("title", ""), url=a.get("url", ""), reason="does not mention the named subject") for a in articles if a not in kept_base and isinstance(a, dict)]
+            articles = kept_base
         have = {str(a.get("url", "")).split("?")[0].lower() for a in articles if isinstance(a, dict)}
         new = [dict(a, agentic_source=True) for a in extra if a.get("url", "").split("?")[0].lower() not in have]
         if r["mode"] != "heavy":
             new = new[:3]  # light: a few extra articles, not a wide sweep
         merged = outlet_cap(list(articles) + new, max(prof["diversity"] * 4, 6))
-        report = dict(used=True, category=r["category"], mode=r["mode"], added=len(new), total=len(merged), errors=errs, rejected=rejected[:20], providers=errs)
+        report = dict(used=True, category=r["category"], mode=r["mode"], added=len(new), total=len(merged), errors=errs, rejected=(rejected + base_rejected)[:20], providers=errs)
         return merged, report
     except Exception as e:
         report["error"] = type(e).__name__

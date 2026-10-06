@@ -33,6 +33,15 @@ class T(unittest.TestCase):
         k, r = eq.assess([a, b], Q, now=NOW)
         self.assertEqual(len(k), 1); self.assertIn("duplicate", r[0]["reason"])
 
+    def test_requires_named_subject(self):
+        k, r = eq.assess([art("Greek prime minister vows to act")], "Prime minister of Atlantis resigns", now=NOW)
+        self.assertEqual(len(k), 0); self.assertIn("named subject", r[0]["reason"])
+        k, r = eq.assess([art("Atlantis prime minister resigns")], "Prime minister of Atlantis resigns", now=NOW)
+        self.assertEqual(len(k), 1)
+
+    def test_no_entity_no_check(self):
+        self.assertTrue(eq.mentions_entity(art("anything"), "what happened last night"))
+
     def test_never_raises(self):
         k, r = eq.assess([None], Q, now=NOW)
         self.assertEqual(len(k), 1)
