@@ -1288,6 +1288,24 @@ def _normalize_recency_window_request(recency_days=None, recency_days_min=None, 
         min_value, max_value = max_value, min_value
     return min_value, max_value
 
+@app.post("/reference_chat")
+async def reference_chat(question: str = Form(...)):
+    """Window 2: historical background from free reference documents only. Off unless NEWSNERD_AGENTIC=1."""
+    def _llm(system, user):
+        import openai_executions
+        r = openai_executions.client.chat.completions.create(
+            model="gpt-6-luna",
+            messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+        )
+        return r.choices[0].message.content
+    try:
+        import agentic_engine
+        from fastapi.concurrency import run_in_threadpool
+        return await run_in_threadpool(agentic_engine.reference_answer, question.strip(), _llm)
+    except Exception as e:
+        return {"answer": "Reference window is unavailable.", "sources": [], "used": False, "error": type(e).__name__}
+
+
 @app.post("/process_detailed_combined_query")
 async def process_detailed_combined_query(
     background_tasks: BackgroundTasks,

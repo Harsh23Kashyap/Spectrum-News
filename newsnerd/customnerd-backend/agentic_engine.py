@@ -116,3 +116,36 @@ def reference_block(question, limit=4):
         return "\n".join(lines)
     except Exception:
         return ""
+
+
+REFERENCE_PROMPT = (
+    "You give historical and background context for a current-events question, using ONLY the reference documents below "
+    "(encyclopedia and archive entries). Cite them as [1], [2] by number. Do not report current news; say if the documents do "
+    "not cover something. If the documents are thin or off-topic, say so plainly instead of guessing. Keep it under 180 words."
+)
+
+
+def reference_answer(question, llm, limit=5):
+    """Window 2 as its own chat window: answer a question from reference documents only. Returns dict(answer, sources, used).
+    llm is a callable (system, user) -> str. Never raises; on failure returns an honest note and the sources found."""
+    out = dict(answer="", sources=[], used=False)
+    try:
+        if not enabled():
+            out["answer"] = "Reference window is off."
+            return out
+        docs = [x for x in reference_window(question) if x.get("text")][:limit]
+        out["sources"] = [dict(n=i + 1, title=d.get("title", ""), source=d.get("source", ""), url=d.get("url", "")) for i, d in enumerate(docs)]
+        if not docs:
+            out["answer"] = "No reference documents were found for this question."
+            return out
+        body = "\n\n".join("[%d] %s (%s)\n%s" % (i + 1, d.get("title", ""), d.get("source", ""), str(d.get("text"))[:900]) for i, d in enumerate(docs))
+        try:
+            ans = llm(REFERENCE_PROMPT, "Question: %s\n\nReference documents:\n%s" % (question, body))
+            out["answer"] = _drop_bad_citations((ans or "").strip(), len(docs)) or "The reference documents could not be summarised."
+        except Exception:
+            out["answer"] = "Could not summarise; the reference documents are listed below."
+        out["used"] = True
+        return out
+    except Exception as e:
+        out["answer"] = "Reference window failed (%s)." % type(e).__name__
+        return out
