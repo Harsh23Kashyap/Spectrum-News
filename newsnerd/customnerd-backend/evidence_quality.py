@@ -1,0 +1,75 @@
+"""Evidence-quality gate for ADDED articles (applied before the critic). Pure functions, never raise.
+Each article is kept or rejected with a reason, so a per-answer trace can show what was dropped and why.
+Checks: relevance (distinctive query words), freshness, source quality (low-value domains), near-duplicate stories (wire copies)."""
+import re
+from datetime import datetime, timezone, timedelta
+from email.utils import parsedate_to_datetime
+
+LOW_QUALITY = ("blogspot.", "wordpress.", "medium.com", "pinterest.", "quora.", "reddit.", "facebook.", "x.com", "twitter.", "tiktok.",
+               "youtube.", "slideshare.", "scribd.", "prnewswire", "businesswire", "globenewswire", "einpresswire", "openpr.")
+WIRES = ("ap", "associated press", "reuters", "afp", "pti", "ians", "upi", "bloomberg")
+STOP = set("over about after with from that this have been were will into says said what when where which their they them than then also more most news latest".split())
+
+
+def _parse_date(s):
+    s = (s or "").strip()
+    if not s:
+        return None
+    for f in (lambda x: parsedate_to_datetime(x), lambda x: datetime.fromisoformat(x.replace("Z", "+00:00")),
+              lambda x: datetime.strptime(x[:15], "%Y%m%dT%H%M%S")):
+        try:
+            d = f(s)
+            return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+        except Exception:
+            continue
+    return None
+
+
+def _toks(text):
+    return [t for t in dict.fromkeys(re.findall(r"[a-z0-9]{4,}", (text or "").lower())) if t not in STOP]
+
+
+def relevance(article, question):
+    """Share of distinctive question words (5-char stems) found in title+summary. Title hits count double."""
+    q = _toks(question)
+    if not q:
+        return 0.0
+    title = (article.get("title") or "").lower(); summ = (article.get("summary") or "").lower()
+    hit = sum((2 if t[:5] in title else 1 if t[:5] in summ else 0) for t in q)
+    return min(1.0, hit / (2.0 * len(q)) * 2)
+
+
+def story_key(article):
+    """Near-duplicate key: title minus outlet suffix, lowercased, first 6 distinctive words."""
+    t = re.sub(r"\s[-|]\s[^-|]{2,40}$", "", article.get("title") or "").lower()
+    return " ".join(_toks(t)[:6])
+
+
+def assess(articles, question, max_age_days=30, min_relevance=0.34, now=None):
+    """Returns (kept, rejected). rejected items are dicts with title, url and reason."""
+    kept, rejected, seen = [], [], {}
+    now = now or datetime.now(timezone.utc)
+    try:
+        for a in articles:
+            url = (a.get("url") or ""); host = url.lower()
+            d = _parse_date(a.get("published") or a.get("publishedAt") or a.get("date"))
+            reason = None
+            if any(b in host for b in LOW_QUALITY):
+                reason = "low-quality source"
+            elif d and now - d > timedelta(days=max_age_days):
+                reason = "stale (%d days old)" % (now - d).days
+            elif relevance(a, question) < min_relevance:
+                reason = "weakly related to the question"
+            else:
+                k = story_key(a)
+                if k and k in seen:
+                    reason = "duplicate of an already kept story"
+                elif k:
+                    seen[k] = True
+            if reason:
+                rejected.append(dict(title=a.get("title", ""), url=url, source=a.get("source", ""), reason=reason))
+            else:
+                kept.append(a)
+    except Exception:
+        return list(articles), []
+    return kept, rejected

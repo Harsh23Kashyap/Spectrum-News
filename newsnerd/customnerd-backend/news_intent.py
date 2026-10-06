@@ -1,3 +1,4 @@
+import os
 """Intent routing for news questions. Rules first (free, instant); an optional LLM call can override when rules are unsure."""
 import re
 
@@ -54,7 +55,8 @@ def route(question, llm=None):
         except Exception:
             pass
     prof = dict(PROFILES[cat])
-    return dict(category=cat, secondary=sec, confidence=conf, profile=prof, mode=choose_mode(question, cat))
+    mode = os.environ.get("NEWSNERD_FORCE_MODE") if os.environ.get("NEWSNERD_FORCE_MODE") in ("light", "heavy") else choose_mode(question, cat)  # benchmark override
+    return dict(category=cat, secondary=sec, confidence=conf, profile=prof, mode=mode)
 
 def choose_mode(question, cat):
     """light for short single-fact asks, heavy for disputed or multi-part topics."""

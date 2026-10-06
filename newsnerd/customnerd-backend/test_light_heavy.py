@@ -10,7 +10,7 @@ class LightHeavyTest(unittest.TestCase):
     def _run(self, mode):
         seen = {}
         arts = [dict(title="t%d" % i, url="http://x/%d" % i, source="S") for i in range(5)]
-        ex.fetch_all = lambda q, f, days=14, newsapi_key=None, heavy=True, **k: (seen.update(heavy=heavy) or [dict(title="Faroe fishing quota %d" % i, url="http://n/%d" % i, source="N%d" % i, summary="Faroe fishing quota") for i in range(8)], {})
+        ex.fetch_all = lambda q, f, days=14, newsapi_key=None, heavy=True, **k: (seen.update(heavy=heavy) or [dict(title="Faroe fishing quota %s" % ["talks","court","vote","fleet","ban","deal","fines","boats"][i], url="http://n/%d" % i, source="N%d" % i, summary="Faroe fishing quota") for i in range(8)], {})
         news_intent.route = lambda q, llm=None: dict(category="general", mode=mode, profile=dict(feeds=["world"], days=14, diversity=5))
         out, rep = ae.augment("Faroe fishing quota", [])
         return seen["heavy"], rep["added"]
