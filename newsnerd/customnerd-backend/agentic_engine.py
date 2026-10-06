@@ -43,10 +43,23 @@ def augment(question, articles, llm=None, newsapi_key=None):
         return articles, report
 
 
+_GENERIC = set("history latest recent news arrest arrested over about what happened why how who when after this that with from the and for".split())
+
+
+def reference_query(question):
+    """Short entity-style query for encyclopedias: capitalised words first, then other distinctive words."""
+    import re
+    words = re.findall(r"[A-Za-z0-9][A-Za-z0-9'-]*", question or "")
+    caps = [w for w in words[1:] if w[0].isupper()] + ([words[0]] if words and words[0][0].isupper() and words[0].lower() not in _GENERIC and len(words) > 1 and words[0].lower() not in ("why", "what", "who", "how", "when") else [])
+    rest = [w for w in words if w not in caps and w.lower() not in _GENERIC and len(w) > 3]
+    q = " ".join(dict.fromkeys(caps + rest[:max(0, 3 - len(caps))]))
+    return q or (question or "")
+
+
 def reference_window(question):
     """Window 2: reference documents for historical context. Returns [] on any failure."""
     try:
-        return reference_sources.fetch_reference(question)[0] if enabled() else []
+        return reference_sources.fetch_reference(reference_query(question))[0] if enabled() else []
     except Exception:
         return []
 
@@ -88,3 +101,18 @@ def finalize(answer, articles, question, max_rounds=2):
     except Exception as e:
         report["error"] = type(e).__name__
         return answer, report
+
+
+def reference_block(question, limit=4):
+    """Window 2 as a short text block of reference documents for historical context. '' on any failure or when off."""
+    try:
+        items = [x for x in reference_window(question) if x.get("source") in ("Wikipedia", "Wikidata")][:limit]
+        if not items:
+            return ""
+        lines = ["Background reading (reference documents, separate from the news sources above):"]
+        for a in items:
+            t = " ".join(str(a.get("text") or "").split())[:200]
+            lines.append("- %s (%s)%s %s" % (a.get("title", "").strip(), a.get("source", ""), (": " + t) if t else "", a.get("url", "")))
+        return "\n".join(lines)
+    except Exception:
+        return ""

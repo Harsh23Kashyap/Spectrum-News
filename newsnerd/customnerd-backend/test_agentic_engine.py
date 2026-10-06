@@ -71,4 +71,29 @@ class T(unittest.TestCase):
         finally: es.fetch_all = old
         self.assertEqual(rep["added"], 0)
 
+    def test_reference_block(self):
+        os.environ["NEWSNERD_AGENTIC"] = "1"
+        old = rs.fetch_reference
+        rs.fetch_reference = lambda q: ([dict(title="Okinawa", url="https://w/o", source="Wikipedia", text="Island")], {})
+        try: b = ae.reference_block("q")
+        finally: rs.fetch_reference = old
+        self.assertIn("Background reading", b); self.assertIn("https://w/o", b)
+
+    def test_reference_block_failure_is_empty(self):
+        os.environ["NEWSNERD_AGENTIC"] = "1"
+        old = rs.fetch_reference
+        def boom(q): raise OSError()
+        rs.fetch_reference = boom
+        try: self.assertEqual(ae.reference_block("q"), "")
+        finally: rs.fetch_reference = old
+
+    def test_reference_query_and_filter(self):
+        self.assertEqual(ae.reference_query("Okinawa US military bases history and the latest arrest"), "US Okinawa military")
+        os.environ["NEWSNERD_AGENTIC"] = "1"
+        old = rs.fetch_reference
+        rs.fetch_reference = lambda q: ([dict(title="Gun", url="a", source="Internet Archive", text=""), dict(title="Okinawa", url="w", source="Wikipedia", text="")], {})
+        try: b = ae.reference_block("Okinawa")
+        finally: rs.fetch_reference = old
+        self.assertIn("Okinawa", b); self.assertNotIn("Gun", b)
+
 if __name__ == "__main__": unittest.main()
