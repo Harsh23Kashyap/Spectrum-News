@@ -2672,7 +2672,7 @@ def print_referenced_articles(final_output, json_data):
     # Pre-normalize article fields
     pool = [{
         "article": a,
-        "title_norm": normalize_title(a.get("title", "")),
+        "title_norm": normalize_title(a.get("title") or a.get("title_original") or ""),
         "doi_norm": (a.get("doi", "") or "").lower().strip(),
     } for a in json_data]
 
