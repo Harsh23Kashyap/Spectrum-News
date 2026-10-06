@@ -2378,13 +2378,6 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
             print("Critic skipped:", type(_critic_error).__name__)
         display_english_result = strip_inline_references_block(english_final_result)
         display_english_result = append_coverage_before_disclaimer(display_english_result, build_source_overview(all_relevant_items))
-        try:
-            import agentic_engine
-            _reference_block = agentic_engine.reference_block(input_text)
-            if _reference_block:
-                display_english_result = append_coverage_before_disclaimer(display_english_result, _reference_block)
-        except Exception as _reference_error:
-            print("Reference window skipped:", type(_reference_error).__name__)
         final_translation_start = time.perf_counter()
         if set_translation_context_fn and callable(set_translation_context_fn):
             set_translation_context_fn(
