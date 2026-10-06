@@ -2679,7 +2679,7 @@ def print_referenced_articles(final_output, json_data):
     def extract_title_and_doi(ref: str):
         doi_match = re.search(r"\b10\.\d{4,9}/\S+\b", ref, flags=re.I)
         doi_found = (doi_match.group(0).rstrip('.,);').lower() if doi_match else "")
-        q = re.search(r'"([^"]+)"', ref)
+        q = re.search(r'["“]([^"”]+)["”]', ref)
         if q:
             return q.group(1).strip(), doi_found
         tmp = re.sub(r"^\[\d+\]\s*", "", ref).strip()

@@ -235,10 +235,10 @@ Structure:
 
 Rules: cite with [n] after each claim. Do not add outside facts. Do not invent quotes, names or times. Plain language.
 
-End with:
+End with a References list. Put the article title in straight double quotes (") and do not use curly quotes. The quoted part is the title only, without the outlet name. Format:
 
 References:
-[1] <title, source, date>
+[1] "<title>", <source>, <date>
 and so on for every article cited.'''
 
 DISCLAIMER_TEXT = '''
@@ -252,4 +252,5 @@ Please be aware that the insights provided by WirelessNerd may not fully take in
 '''
 
 QUERY_CONTENTION_ENABLED = False
+
 
