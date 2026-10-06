@@ -1931,6 +1931,15 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
                     if source_language in metrics_by_language
                 ]
 
+                try:
+                    # Agentic engine (off unless NEWSNERD_AGENTIC=1): adds on-topic extra-source articles; never raises.
+                    import agentic_engine
+                    aggregated_articles, _agentic_report = agentic_engine.augment(input_text, aggregated_articles)
+                    if _agentic_report.get("used"):
+                        dispatch_update(unique_id, "Added %d articles from extra sources." % _agentic_report.get("added", 0))
+                except Exception as _agentic_error:
+                    print("Agentic engine skipped:", type(_agentic_error).__name__)
+
                 canonicalize_google_news_url_func = globals().get("_canonicalize_google_news_url")
                 if canonicalize_google_news_url_func and callable(canonicalize_google_news_url_func):
                     canonicalized_aggregated_articles = []
@@ -3598,3 +3607,4 @@ if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=8000)
    
    
+
