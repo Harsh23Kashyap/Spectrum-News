@@ -2350,6 +2350,14 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
         final_synthesis_start = time.perf_counter()
         english_final_result = generate_final_response(all_relevant_items, input_text)
         english_final_result = sanitize_news_disclaimer(english_final_result)
+        try:
+            # Critic loop (only when NEWSNERD_AGENTIC=1): safe deterministic repairs; never raises.
+            import agentic_engine
+            english_final_result, _critic_report = agentic_engine.finalize(english_final_result, all_relevant_items, input_text)
+            if _critic_report.get("used"):
+                print("Critic:", _critic_report.get("mode"), _critic_report.get("trace"))
+        except Exception as _critic_error:
+            print("Critic skipped:", type(_critic_error).__name__)
         display_english_result = strip_inline_references_block(english_final_result)
         display_english_result = append_coverage_before_disclaimer(display_english_result, build_source_overview(all_relevant_items))
         final_translation_start = time.perf_counter()
