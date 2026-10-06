@@ -33,4 +33,16 @@ class T(unittest.TestCase):
     def test_sources(self):
         self.assertEqual(len(dedupe([dict(url="http://a/x?1", title=""), dict(url="http://a/x?2", title="")])), 1)
         self.assertEqual(len(keyword_filter([dict(title="Okinawa marine", summary=""), dict(title="Cats", summary="")], "Okinawa marine arrest")), 1)
+class R(unittest.TestCase):
+    def test_reference_failure_is_contained(self):
+        import reference_sources as rs
+        def boom(q, limit=3): raise OSError("down")
+        old = rs.wikipedia, rs.wikidata, rs.internet_archive
+        rs.wikipedia = boom; rs.wikidata = lambda q, limit=3: [dict(title="t", url="u1", source="Wikidata", kind="fact", text="x")]; rs.internet_archive = boom
+        try:
+            out, errs = rs.fetch_reference("q")
+        finally:
+            rs.wikipedia, rs.wikidata, rs.internet_archive = old
+        self.assertEqual(len(out), 1); self.assertIn("boom", errs)
+
 if __name__ == "__main__": unittest.main()
