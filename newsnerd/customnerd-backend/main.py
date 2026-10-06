@@ -5,6 +5,7 @@ import os
 from env_loader import load_app_env
 load_app_env(override=True)
 
+from news_overview import build_source_overview
 from helper_functions import *
 from fastapi import FastAPI, BackgroundTasks, HTTPException, UploadFile, Query, Form, File
 from fastapi.responses import StreamingResponse, Response
@@ -2341,6 +2342,7 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
         english_final_result = generate_final_response(all_relevant_items, input_text)
         english_final_result = sanitize_news_disclaimer(english_final_result)
         display_english_result = strip_inline_references_block(english_final_result)
+        display_english_result = append_coverage_before_disclaimer(display_english_result, build_source_overview(all_relevant_items))
         final_translation_start = time.perf_counter()
         if set_translation_context_fn and callable(set_translation_context_fn):
             set_translation_context_fn(
@@ -2504,6 +2506,7 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
                 english_google_result = generate_final_response(google_articles_for_synthesis, input_text)
                 english_google_result = sanitize_news_disclaimer(english_google_result)
                 display_google_result = strip_inline_references_block(english_google_result)
+                display_google_result = append_coverage_before_disclaimer(display_google_result, build_source_overview(google_articles_for_synthesis))
                 google_translation_start = time.perf_counter()
                 if set_translation_context_fn and callable(set_translation_context_fn):
                     set_translation_context_fn(

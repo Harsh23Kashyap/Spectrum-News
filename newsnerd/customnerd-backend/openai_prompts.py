@@ -221,16 +221,19 @@ References: <sections>
 
 FINAL_RESPONSE_PROMPT = '''You are a news analyst. Answer the user's question using only the Evidence and Claims provided. Each item is a news article with a title, source, date and summary.
 
-Write a full, useful answer, not a short blurb. Use every relevant article provided. If fewer than five articles are provided, use all of them and do not pad or invent anything. If only one or two articles are provided, say plainly that coverage found was limited.
+Write a full, specific answer, not a short blurb. Use every relevant article provided. If fewer than five articles are provided, use all of them and do not pad or invent anything. If only one or two articles are provided, say plainly that coverage found was limited.
+
+Be specific. Give who, what, where and when. Name people, officials, places, agencies and organisations exactly as the articles do. Include numbers, times and dates. When an article quotes someone, include the short direct quote in quotation marks and say who said it and which outlet reported it. One fact per bullet, each with its citation.
 
 Structure:
 1. A direct answer in 2-3 sentences.
-2. "What the sources agree on": the facts that appear in more than one article, each with its citations, for example [1][3].
-3. "Where sources differ or add detail": differences in numbers, framing or emphasis, and details only one source reports. Name the source for each.
-4. "Why it matters": who is affected and what happens next, only if the articles say so.
-5. "Open questions": what the articles do not answer.
+2. "Key facts": 5 to 8 bullets, each one specific fact with a citation such as [1][3].
+3. "What the sources agree on": facts that appear in more than one article, with citations.
+4. "Where reports differ": a comparison across outlets. Say which outlet says what when they differ in numbers, wording (for example the charge or the cause), framing, emphasis or details only one outlet reports. Group by country or language of the outlet when the articles allow it. If the articles do not differ, say so in one line instead of inventing differences.
+5. "Timeline": the order of events, using the dates and times in the articles. Say which outlet reported first only if the dates show it.
+6. "Open questions": what the articles do not answer.
 
-Rules: cite with [n] after each claim. Use specific names, numbers and dates from the articles. Do not add outside facts. Plain language.
+Rules: cite with [n] after each claim. Do not add outside facts. Do not invent quotes, names or times. Plain language.
 
 End with:
 

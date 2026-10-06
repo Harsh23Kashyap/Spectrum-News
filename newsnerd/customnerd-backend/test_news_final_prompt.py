@@ -21,7 +21,7 @@ class NewsFinalPromptTests(unittest.TestCase):
     def test_asks_for_common_points_and_differences(self):
         text = p.FINAL_RESPONSE_PROMPT
         self.assertIn("What the sources agree on", text)
-        self.assertIn("Where sources differ", text)
+        self.assertIn("Where reports differ", text)
         self.assertIn("Open questions", text)
 
     def test_forbids_outside_facts(self):
