@@ -49,4 +49,26 @@ class T(unittest.TestCase):
         try: self.assertEqual(ae.reference_window("q"), [])
         finally: rs.fetch_reference = old
 
+    def test_finalize_off_returns_input(self):
+        self.assertEqual(ae.finalize("x [9]", [dict(title="a")], "q"), ("x [9]", dict(used=False)))
+
+    def test_finalize_drops_dangling_citation(self):
+        os.environ["NEWSNERD_AGENTIC"] = "1"
+        ans = "The vote failed [1] and [7]. " + "word " * 70
+        out, rep = ae.finalize(ans, [dict(title="a", source="BBC"), dict(title="b", source="CNN")], "senate vote")
+        self.assertNotIn("[7]", out); self.assertIn("[1]", out); self.assertTrue(rep["used"])
+
+    def test_focused_filter_drops_generic_words(self):
+        items = [dict(title="Man arrested over fire %d" % i, summary="") for i in range(40)] + [dict(title="Marine arrested in Okinawa", summary="")]
+        out = es.focused_filter(items, "Marine arrested in Okinawa over death of woman")
+        self.assertEqual([a["title"] for a in out], ["Marine arrested in Okinawa"])
+
+    def test_wikipedia_not_in_window_one(self):
+        os.environ["NEWSNERD_AGENTIC"] = "1"
+        old = es.fetch_all
+        es.fetch_all = lambda *a, **k: ([dict(title="Senate vote fails", url="w", source="Wikipedia", summary="senate vote")], {})
+        try: out, rep = ae.augment("senate vote fails", [])
+        finally: es.fetch_all = old
+        self.assertEqual(rep["added"], 0)
+
 if __name__ == "__main__": unittest.main()

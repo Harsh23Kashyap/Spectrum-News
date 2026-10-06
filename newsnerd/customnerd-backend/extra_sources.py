@@ -1,5 +1,5 @@
 """Extra free news sources, fetched in parallel. Each returns [{title,url,source,published,summary}]. Failures are skipped, never fatal."""
-import json, urllib.parse, urllib.request, xml.etree.ElementTree as ET
+import re, json, urllib.parse, urllib.request, xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 UA = {"User-Agent": "Mozilla/5.0 newsnerd"}
@@ -75,3 +75,18 @@ def dedupe(items):
 def keyword_filter(items, query, min_hits=1):
     toks = [t for t in query.lower().split() if len(t) > 3]
     return [a for a in items if sum(t in (a["title"] + " " + a.get("summary", "")).lower() for t in toks) >= min_hits]
+
+
+STOP = set("over about after with from that this have been were will into says said what when where which their they them than then also more most news latest".split())
+
+def focused_filter(items, query, min_hits=2, generic_share=0.08):
+    """Keep items matching at least `min_hits` distinctive query words. A word is generic (ignored) if it appears in more than
+    `generic_share` of all fetched items, e.g. 'arrested' in a crime-heavy feed. Falls back to [] if the query has no distinctive words."""
+    toks = [t for t in dict.fromkeys(re.findall(r"[a-z0-9]{4,}", query.lower())) if t not in STOP]
+    texts = [(a.get("title", "") + " " + a.get("summary", "")).lower() for a in items]
+    n = max(len(items), 1)
+    rare = [t for t in toks if n < 30 or sum(t[:5] in x for x in texts) / n <= generic_share]
+    if not rare:
+        return []
+    need = min(min_hits, len(rare))
+    return [a for a, x in zip(items, texts) if sum(t[:5] in x for t in rare) >= need]
