@@ -49,6 +49,20 @@ def newsapi(query, key=None, **kw):
     d = json.loads(_get("https://newsapi.org/v2/everything?" + urllib.parse.urlencode(dict(q=query, pageSize=20, sortBy="relevancy", apiKey=key))))
     return [dict(title=a["title"], url=a["url"], source=a["source"]["name"], published=a["publishedAt"], summary=(a.get("description") or "")[:400]) for a in d.get("articles", [])]
 
+def gnews_search(query, days=14, **kw):
+    """Topic-targeted free search (Google News RSS). Gives thin-source topics articles the generic feeds do not carry."""
+    u = "https://news.google.com/rss/search?" + urllib.parse.urlencode(dict(q="%s when:%dd" % (query, days), hl="en-US", gl="US", ceid="US:en"))
+    out = _rss(u, "Google News")
+    for a in out:
+        m = re.search(r"\s-\s([^-]+)$", a["title"])
+        if m: a["source"] = m.group(1).strip()
+        a["summary"] = ""
+    return out[:15]
+
+def bing_news(query, **kw):
+    u = "https://www.bing.com/news/search?" + urllib.parse.urlencode(dict(q=query, format="rss"))
+    return _rss(u, "Bing News")[:15]
+
 def fetch_all(query, feeds, days=14, newsapi_key=None, timeout=20):
     jobs = {}
     with ThreadPoolExecutor(max_workers=8) as ex:
@@ -58,6 +72,8 @@ def fetch_all(query, feeds, days=14, newsapi_key=None, timeout=20):
         jobs[ex.submit(aljazeera)] = "aljazeera"; jobs[ex.submit(npr)] = "npr"
         jobs[ex.submit(wikipedia_search, query)] = "wikipedia"
         jobs[ex.submit(gdelt, query, days)] = "gdelt"
+        jobs[ex.submit(gnews_search, query, days)] = "gnews"
+        jobs[ex.submit(bing_news, query)] = "bing"
         if newsapi_key: jobs[ex.submit(newsapi, query, newsapi_key)] = "newsapi"
         got, errs = [], {}
         for fu in as_completed(jobs, timeout=timeout):
