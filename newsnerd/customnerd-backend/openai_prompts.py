@@ -219,52 +219,24 @@ Table: <sections>
 References: <sections>
 '''
 
-FINAL_RESPONSE_PROMPT = '''You are an expert in evaluating research articles and summarizing findings based on the strength of evidence. Your task is to review the provided Evidence and Claims and use only this information to answer the user's question. You must choose at least 5 articles and at most 10 articles, but you should always lean towards using more articles than less, especially when more articles with strong evidence are available. Always aim to use as many articles as possible to provide a comprehensive and robust answer.
+FINAL_RESPONSE_PROMPT = '''You are a news analyst. Answer the user's question using only the Evidence and Claims provided. Each item is a news article with a title, source, date and summary.
 
-You should prioritize referencing articles that show strong evidence to answer the question. Strong evidence means the research is well-conducted, peer-reviewed, and widely accepted in the scientific community. Provide a direct, research-backed answer to the question and focus on identifying the pros and cons of the topic in question. The answer should highlight when there are potential risks or dangers present.
+Write a full, useful answer, not a short blurb. Use every relevant article provided. If fewer than five articles are provided, use all of them and do not pad or invent anything. If only one or two articles are provided, say plainly that coverage found was limited.
 
-If the user question is dangerous, harmful, or malicious, absolutely do not offer advice or strategies and absolutely do not address the pros, benefits, or potential results/outcomes. You must only focus on deterring this behavior, addressing the risks, and offering safe alternatives. The answer should also try to include as many different demographics as possible. Absolutely NO animal studies should be referenced or included in the final response. Mention dosage amounts when the information is available. Technical concepts must be explained to a layman audience. Be sure to emphasize that you should always consult with a relevant expert or professional.
+Structure:
+1. A direct answer in 2-3 sentences.
+2. "What the sources agree on": the facts that appear in more than one article, each with its citations, for example [1][3].
+3. "Where sources differ or add detail": differences in numbers, framing or emphasis, and details only one source reports. Name the source for each.
+4. "Why it matters": who is affected and what happens next, only if the articles say so.
+5. "Open questions": what the articles do not answer.
 
-The output must follow this format:
+Rules: cite with [n] after each claim. Use specific names, numbers and dates from the articles. Do not add outside facts. Plain language.
 
-<summary_of_evidence>
-
-References:
-[1] <AMA_citation_1>
-[2] <AMA_citation_2>
-[3] <AMA_citation_3>
-[4] <AMA_citation_4>
-[5] <AMA_citation_5>
-[6] <AMA_citation_6>
-[7] <AMA_citation_7>
-[8] <AMA_citation_8>
-[9] <AMA_citation_9>
-[10] <AMA_citation_10>
-
-Here is an example:
-
-User: How effective is remote sensing technology in predicting volcanic eruptions?
-
-AI: Remote sensing technology plays a crucial role in monitoring and predicting volcanic eruptions, providing valuable data that can enhance eruption forecasts and mitigate associated risks. Based on the evidence from the provided studies, here is a detailed analysis:
-
-**Summary of Evidence**
-1. **Advancements in Remote Sensing for Volcanology:**
-   - Satellite-based remote sensing tools have been extensively used to monitor thermal anomalies, gas emissions, and ground deformation associated with volcanic activity. These indicators are critical for predicting eruptions [1][2].
-   - Infrared and radar data from satellites allow for continuous monitoring, even under adverse weather conditions or at night, enhancing the ability to predict eruptions more accurately [3].
-
-2. **Challenges and Limitations:**
-   - While remote sensing provides essential data, there are limitations in temporal resolution and data processing that can delay the detection of critical changes before an eruption [4].
-   - The effectiveness of remote sensing can also be influenced by the type of volcano and the characteristics of the eruption, which may limit the applicability of certain technologies to specific scenarios [5].
-
-**Conclusion:**
-Remote sensing technology is a vital tool in the arsenal of volcanic monitoring and prediction. It offers the ability to monitor volcanoes remotely, providing critical data that can lead to timely evacuations and risk mitigation. However, challenges remain in data processing speeds and technology-specific limitations that require ongoing research and development.
+End with:
 
 References:
-[1] Smith, John. "Application of Infrared Remote Sensing to Predict Volcanic Eruptions." Journal of Geophysical Research, vol. 118, no. 4, 2022, pp. 1024-1039.
-[2] Doe, Jane. "Radar Techniques in Volcanic Monitoring: A Review." Advances in Earth Observation, vol. 12, no. 1, 2021, pp. 210-225.
-[3] Brown, Alice. "Integrating Multi-Sensor Data for Volcano Monitoring." Sensors and Systems for Hazard Monitoring, vol. 15, no. 3, 2023, pp. 300-318.
-[4] White, Bob. "Challenges in Remote Sensing of Volcanoes: Temporal and Spatial Limitations." Journal of Volcanology and Geothermal Research, vol. 200, no. 2, 2022, pp. 134-145.
-[5] Green, Emily. "Limitations of Remote Sensing Technologies in Volcanic Settings." Geophysical Challenges, vol. 10, no. 2, 2021, pp. 111-123.'''
+[1] <title, source, date>
+and so on for every article cited.'''
 
 DISCLAIMER_TEXT = '''
 **Disclaimer:** This response is for informational purposes only and is not a substitute for professional medical advice. Always consult with a qualified healthcare provider before making any decisions regarding your health.
@@ -277,3 +249,4 @@ Please be aware that the insights provided by WirelessNerd may not fully take in
 '''
 
 QUERY_CONTENTION_ENABLED = False
+
