@@ -30,11 +30,13 @@ def augment(question, articles, llm=None, newsapi_key=None):
             return articles, report
         r = news_intent.route(question, llm=llm)
         prof = r["profile"]
-        extra, errs = extra_sources.fetch_all(question, prof["feeds"], days=prof["days"], newsapi_key=newsapi_key)
+        extra, errs = extra_sources.fetch_all(question, prof["feeds"], days=prof["days"], newsapi_key=newsapi_key, heavy=(r["mode"] == "heavy"))
         extra = [x for x in extra if x.get("source") != "Wikipedia"]  # reference pages belong to window 2
         extra = extra_sources.focused_filter(extra, question, min_hits=2)
         have = {str(a.get("url", "")).split("?")[0].lower() for a in articles if isinstance(a, dict)}
         new = [dict(a, agentic_source=True) for a in extra if a.get("url", "").split("?")[0].lower() not in have]
+        if r["mode"] != "heavy":
+            new = new[:3]  # light: a few extra articles, not a wide sweep
         merged = outlet_cap(list(articles) + new, max(prof["diversity"] * 4, 6))
         report = dict(used=True, category=r["category"], mode=r["mode"], added=len(new), total=len(merged), errors=errs)
         return merged, report

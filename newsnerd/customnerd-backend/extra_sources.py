@@ -63,7 +63,7 @@ def bing_news(query, **kw):
     u = "https://www.bing.com/news/search?" + urllib.parse.urlencode(dict(q=query, format="rss"))
     return _rss(u, "Bing News")[:15]
 
-def fetch_all(query, feeds, days=14, newsapi_key=None, timeout=20):
+def fetch_all(query, feeds, days=14, newsapi_key=None, timeout=20, heavy=True):
     jobs = {}
     with ThreadPoolExecutor(max_workers=8) as ex:
         for f in feeds:
@@ -71,9 +71,10 @@ def fetch_all(query, feeds, days=14, newsapi_key=None, timeout=20):
             jobs[ex.submit(guardian_feed, f)] = "guardian:" + f
         jobs[ex.submit(aljazeera)] = "aljazeera"; jobs[ex.submit(npr)] = "npr"
         jobs[ex.submit(wikipedia_search, query)] = "wikipedia"
-        jobs[ex.submit(gdelt, query, days)] = "gdelt"
+        if heavy:  # light mode: fast feeds plus one topic search only
+            jobs[ex.submit(gdelt, query, days)] = "gdelt"
+            jobs[ex.submit(bing_news, query)] = "bing"
         jobs[ex.submit(gnews_search, query, days)] = "gnews"
-        jobs[ex.submit(bing_news, query)] = "bing"
         if newsapi_key: jobs[ex.submit(newsapi, query, newsapi_key)] = "newsapi"
         got, errs = [], {}
         for fu in as_completed(jobs, timeout=timeout):

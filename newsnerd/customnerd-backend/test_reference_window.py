@@ -4,6 +4,9 @@ import agentic_engine as ae
 
 
 class ReferenceAnswerTest(unittest.TestCase):
+    def setUp(self): self._rw = ae.reference_window
+    def tearDown(self): ae.reference_window = self._rw
+
     def test_answer_uses_docs_and_drops_bad_citations(self):
         ae.reference_window = lambda q: [dict(title="T", source="Wikipedia", url="u", text="Some history.")]
         r = ae.reference_answer("q", lambda s, u: "It happened [1] and [7].")
