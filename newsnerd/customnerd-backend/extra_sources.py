@@ -61,7 +61,16 @@ def gnews_search(query, days=14, **kw):
 
 def bing_news(query, **kw):
     u = "https://www.bing.com/news/search?" + urllib.parse.urlencode(dict(q=query, format="rss"))
-    return _rss(u, "Bing News")[:15]
+    items = _rss(u, "Bing News")[:15]
+    try:
+        from fulltext import unwrap_bing
+        for it in items:
+            for k in ("link", "url"):
+                if isinstance(it, dict) and it.get(k):
+                    it[k] = unwrap_bing(it[k])
+    except Exception:
+        pass
+    return items
 
 def fetch_all(query, feeds, days=14, newsapi_key=None, timeout=20, heavy=True):
     jobs = {}
@@ -72,7 +81,7 @@ def fetch_all(query, feeds, days=14, newsapi_key=None, timeout=20, heavy=True):
         jobs[ex.submit(aljazeera)] = "aljazeera"; jobs[ex.submit(npr)] = "npr"
         jobs[ex.submit(wikipedia_search, query)] = "wikipedia"
         import search_providers, sys  # topic search goes through the provider layer (spacing, cache, circuit breaker)
-        jobs[ex.submit(lambda: search_providers.search_all(sys.modules[__name__], query, days, only=None if heavy else ("brave", "gnews"))[0])] = "topic-search"
+        jobs[ex.submit(lambda: search_providers.search_all(sys.modules[__name__], query, days, only=None if heavy else ("brave", "bing", "gnews"))[0])] = "topic-search"
         if newsapi_key: jobs[ex.submit(newsapi, query, newsapi_key)] = "newsapi"
         got, errs = [], {}
         for fu in as_completed(jobs, timeout=timeout):
@@ -105,3 +114,4 @@ def focused_filter(items, query, min_hits=2, generic_share=0.08):
         return []
     need = min(min_hits, len(rare))
     return [a for a, x in zip(items, texts) if sum(t[:5] in x for t in rare) >= need]
+
