@@ -2374,6 +2374,8 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
             english_final_result, _critic_report = agentic_engine.finalize(english_final_result, all_relevant_items, input_text)
             if _critic_report.get("used"):
                 print("Critic:", _critic_report.get("mode"), _critic_report.get("trace"))
+            if _critic_report.get("used") or locals().get("_agentic_report", {}).get("used"):
+                print(agentic_engine.trace_line(input_text, locals().get("_agentic_report"), _critic_report))
         except Exception as _critic_error:
             print("Critic skipped:", type(_critic_error).__name__)
         display_english_result = strip_inline_references_block(english_final_result)

@@ -40,7 +40,7 @@ def augment(question, articles, llm=None, newsapi_key=None):
         if r["mode"] != "heavy":
             new = new[:3]  # light: a few extra articles, not a wide sweep
         merged = outlet_cap(list(articles) + new, max(prof["diversity"] * 4, 6))
-        report = dict(used=True, category=r["category"], mode=r["mode"], added=len(new), total=len(merged), errors=errs, rejected=rejected[:20])
+        report = dict(used=True, category=r["category"], mode=r["mode"], added=len(new), total=len(merged), errors=errs, rejected=rejected[:20], providers=errs)
         return merged, report
     except Exception as e:
         report["error"] = type(e).__name__
@@ -153,3 +153,13 @@ def reference_answer(question, llm, limit=5):
     except Exception as e:
         out["answer"] = "Reference window failed (%s)." % type(e).__name__
         return out
+
+
+def trace_line(question, aug=None, crit=None):
+    """One JSON line per answer: question -> sources added -> rejected docs and reasons -> critic findings. For logs and debugging."""
+    import json
+    aug, crit = aug or {}, crit or {}
+    return "NNTRACE " + json.dumps(dict(
+        q=(question or "")[:200], mode=aug.get("mode") or crit.get("mode"), category=aug.get("category"),
+        providers=aug.get("providers"), added=aug.get("added"), rejected=aug.get("rejected"),
+        critic=crit.get("trace"), error=aug.get("error") or crit.get("error")), default=str)

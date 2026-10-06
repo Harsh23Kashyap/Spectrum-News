@@ -71,10 +71,8 @@ def fetch_all(query, feeds, days=14, newsapi_key=None, timeout=20, heavy=True):
             jobs[ex.submit(guardian_feed, f)] = "guardian:" + f
         jobs[ex.submit(aljazeera)] = "aljazeera"; jobs[ex.submit(npr)] = "npr"
         jobs[ex.submit(wikipedia_search, query)] = "wikipedia"
-        if heavy:  # light mode: fast feeds plus one topic search only
-            jobs[ex.submit(gdelt, query, days)] = "gdelt"
-            jobs[ex.submit(bing_news, query)] = "bing"
-        jobs[ex.submit(gnews_search, query, days)] = "gnews"
+        import search_providers, sys  # topic search goes through the provider layer (spacing, cache, circuit breaker)
+        jobs[ex.submit(lambda: search_providers.search_all(sys.modules[__name__], query, days, only=None if heavy else ("brave", "gnews"))[0])] = "topic-search"
         if newsapi_key: jobs[ex.submit(newsapi, query, newsapi_key)] = "newsapi"
         got, errs = [], {}
         for fu in as_completed(jobs, timeout=timeout):
