@@ -16,6 +16,9 @@ def install():
         selected = kwargs.get('model')
         if selected not in APPROVED:
             raise RuntimeError('Benchmark blocked non-approved API model: ' + str(selected))
+        # Approved reasoning models accept default sampling only.
+        kwargs.pop('temperature', None)
+        kwargs.pop('top_p', None)
         return original(self, *args, **kwargs)
     guarded._cheap_guard = True
     Completions.create = guarded
