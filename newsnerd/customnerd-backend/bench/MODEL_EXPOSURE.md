@@ -8,7 +8,7 @@ Synthesis markers and returned outputs agree on 38 final synthesis blocks: 21 ma
 
 Token proxy for those 38 synthesis blocks:
 - Returned displayed output: about 16,000 tokens. Includes later coverage/disclaimer material, so not exact model completion usage.
-- Input estimate: roughly 70,000-135,000 tokens from lean versus full citation-object representations plus system prompt/question overhead. The exact injected evidence was not captured at the time. Citation objects can contain extra metadata absent from the prompt, while evidence can contain non-cited items missing from this proxy. This is a rough range, not a guaranteed upper/lower bound.
+- Input estimate: roughly 45,000-135,000 tokens from lean versus full citation-object representations plus system prompt/question overhead. The exact injected evidence was not captured at the time. Citation objects can contain extra metadata absent from the prompt, while evidence can contain non-cited items missing from this proxy. This is a rough range, not a guaranteed upper/lower bound.
 
 These numbers exclude input/output token usage for hundreds of query-generation, summary and other upstream calls. No dollar estimate is reported without current provider pricing and an actual usage ledger.
 
