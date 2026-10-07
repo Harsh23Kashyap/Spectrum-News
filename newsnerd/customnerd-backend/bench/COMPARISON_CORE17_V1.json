@@ -1,0 +1,1617 @@
+{
+  "manifest": {
+    "configs": [
+      [
+        "compare_off",
+        8220,
+        "0",
+        "0"
+      ],
+      [
+        "compare_light",
+        8221,
+        "1",
+        "0"
+      ],
+      [
+        "compare_selective",
+        8222,
+        "1",
+        "1"
+      ]
+    ],
+    "model": "gpt-6-luna",
+    "code_sha256": "a95924a9d6bd178284c7dc9fc0a96b84b251c3514794ce456ce8f557e18225b0",
+    "source_files": {
+      "abstention.py": "2e05a74f176dd5064323fa9da71e5e5289eca2ee9d13f322ed748e6c01ffa814",
+      "agentic_engine.py": "568f1a73c1e183585ad6bac2da89cbee32a197a3d0062c6f269d838fab42ebbf",
+      "answer_critic.py": "940ddff5b9e7fa33b245634f57b464f91e67c1b9c5984d1f3a8ba361efc8cbfa",
+      "clean_query.py": "8f133c4a5e72a8a75c25a2b62c690e9370f5406f2e1f7e515483f29b86b50433",
+      "env_loader.py": "e4c88f9ea84bddc116435a9ff26eedd704e7bf39c35ad66dcd70268eae64b35a",
+      "escalation_live.py": "6fc7a7c859b0871438d88846fcb714c1ee77eb68e0b5f9381ec8667110e99424",
+      "evidence_quality.py": "6e2ec4dc2a68aabcfdf89979e40780ffc91f2b51d61f0bf5bfefb1c541ee73c7",
+      "extra_sources.py": "4f598534e47812a7b2b3d0febe16cc0fb8f4c03065ceffea81443ea112c31a3d",
+      "fulltext.py": "e45a3926b19932b1cb96d9b18892f9318cdc417314296959fe541cffedfe14a4",
+      "gemini_executions.py": "24a7badd3b79cf9ffd710a72a87d6b5a760b696d636654872a6a2cf1c182afe9",
+      "generic_prompts.py": "83f405253b67331dd6d1ea1249eda455c82b9d45c43867dbf6374f67ca9199fb",
+      "groundnews_loader.py": "7b5ce27a9cedc0798fe17e4b81a8f742b6f0fbb298da41cac9ea32bc5bee23d3",
+      "helper_functions.py": "e816c6bcf96ef8eb03b01baf42bfff8ae2917ac89501e7793f5cb38a6eb348cc",
+      "main.py": "89c48e381246ceb62e03fbfe41f1c8d70d62aeeb43a35d570f043a8b6570af4e",
+      "news_intent.py": "fdcefc879b30b76adff34c5be4629856845597cb4ddcdbcd4a14ab2080534661",
+      "news_overview.py": "99c8bfd3511e7c9f7436c0c269e1652ec91e2b49d895394d13105382c3981a89",
+      "openai_executions.py": "0c097eddcca72fd6a9cd5a4da169093c5ecadf44005d193858548ca5df83587f",
+      "openai_prompts.py": "03581375bb4ef64e793a43e100973e0d16b60d20c648fc416860ebb24535fe86",
+      "reference_sources.py": "7461b1839c0be82b1d3e68544781bccad25010f4ef5ca96b3501bdc35e3f5378",
+      "search_providers.py": "2076332cfb0e40debf39a495ca1b400585eaaaa3aef131fe8e23d6554c84e82a",
+      "selective_escalation.py": "5b86ab2965e374b02179493da11013f9ae2b4764e039633da45463ea6116cfd6",
+      "sse_events.py": "cd959b611f20fad75ec3989ccee38bacfc0bbdc837113ea7767b978b320b9b70",
+      "test_abstention.py": "6775419d79ee6e673e193aae775dfa14f8f383db8c9b74f8ddc4831988fbcff8",
+      "test_escalation_live.py": "13ea9593f458e29a32c3bce95b2b79944729ec5f05d4533db57a8728549aefcf",
+      "test_fulltext.py": "cc18b2afecc116801ee24c6bdf886424e9cb2553eed915403bff962b5ed8780d",
+      "test_selective_escalation.py": "b63050aa585996a59f98aac3635aacaa62d586d1ada28ff9ddc46149eba95e57",
+      "translation_guard.py": "a8762856d6c8cd6eeb6c1b59f4ed53c9683f5971bb6f830d0718288955da8c47",
+      "user_list_search.py": "51183132eb9d3341358dd568291f7c5a6bea5c48e21aef6f65f66e036c9c839e",
+      "user_search_apis.py": "e601f37cfb90c5728d4bfe63ed9ef852a9b9c08ff75c118390eb6a8bc584a8b0",
+      "bench/comparison_chain.py": "c0f6055debe54f791567e3a2b381327649c1620288dcea7dbe1f483af553d2d9",
+      "bench/context_capture.py": "a2a45a429aecae46269a34133248cf6e05b656083e3a4785813d6b6a49175a48",
+      "bench/fake_subset.py": "269a780d812eecb4138044633e13b0decd29b0d3897f8eadddac9eb1483a4d8d",
+      "bench/judge2.py": "dacdfe77ad18990b9f8cb0bcc6830a0444ea0225dfd6d81b2f55902a542f4e76",
+      "bench/judge_context.py": "0f62cf225390af4bfcdf89a39c70a52978a975964be771b2ef534b9ab669f4a4",
+      "bench/judge_run.py": "40aef38c4b4f0de30f80fdc778b840cb5ae8690b1fbf354dbfbf1957909d4a1e",
+      "bench/model_guard.py": "cb2e480b0acdf4ef023e4e655f5fd66577c3354f65c78d68500104a8af5b17af",
+      "bench/repeat_chain.py": "f248118cabdd0ed859494c73214d5284f3dbd73ebd0ed6e15462cb10cef75426",
+      "bench/repeat_stats.py": "82783352ae2907dffdcdf28aabb2e84e4245634778b7930a845077d93d82aa69",
+      "bench/runner.py": "e771779c239e4f16a901073b6a472ab1a3712040e68c95c538a66e6105388fe6",
+      "bench/serve.py": "a556859e5c6d5317ebbe1aaed68a7d5d558e19438117db328e95d78f1ccd7d6a",
+      "bench/test_harness.py": "bd6b9cb43226e4a48f0e7f278d5cbd50c766ee43950ae230619e941a169fc40e",
+      "bench/test_model_guard.py": "61858f5b66ae3dfecc04bb73205f43a5e5b280833f4412a8a8c3c819fb20c685",
+      "bench/usage_capture.py": "d30f542264ce035a809003472ce5618e42f26891ff45c0b6a8346c79a72f24b4"
+    },
+    "corpus": {
+      "version": "newsnerd-core-17-v1",
+      "sha256": "e019cb2d9074e2b765212a0462cc437395032959b436bbfd119221e3aec50a31",
+      "questions": 17,
+      "notes": "Frozen existing set. Do not regenerate between configs or repeats. Exploratory size, not a release standard."
+    },
+    "started": 1791341069.392735
+  },
+  "frozen_code_unchanged": true,
+  "configs": {
+    "compare_off": {
+      "answers": 17,
+      "rows": [
+        {
+          "n": 1,
+          "q": "What is the latest on the Svalbard Global Seed Vault expansion project?",
+          "cat": "niche",
+          "citations": 6,
+          "total_seconds": 76.902,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 2,
+          "q": "What are recent developments in the Kigali light rail feasibility study?",
+          "cat": "niche",
+          "citations": 6,
+          "total_seconds": 69.627,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 3,
+          "q": "Is there news on the Faroe Islands undersea tunnel Eysturoy opening effects on local ferry services?",
+          "cat": "niche",
+          "citations": 6,
+          "total_seconds": 49.025,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 4,
+          "q": "What is happening with the Mongolian Oyu Tolgoi underground copper mine expansion?",
+          "cat": "niche",
+          "citations": 4,
+          "total_seconds": 55.196,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 5,
+          "q": "Any updates on the Lake Chad basin water-sharing agreement among riparian states?",
+          "cat": "niche",
+          "citations": 5,
+          "total_seconds": 62.822,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 6,
+          "q": "What is the status of the Tasmanian Marinus Link power cable project?",
+          "cat": "niche",
+          "citations": 6,
+          "total_seconds": 70.444,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 7,
+          "q": "What is new with the Great Green Wall initiative in Burkina Faso?",
+          "cat": "niche",
+          "citations": 6,
+          "total_seconds": 61.706,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 8,
+          "q": "What are the latest reports on the Port of Duqm expansion in Oman?",
+          "cat": "niche",
+          "citations": 6,
+          "total_seconds": 72.96,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 9,
+          "q": "What did the Ministry of Moonlight announce about the Zephyr Valley Tidal Accord this week?",
+          "cat": "nocoverage",
+          "citations": 6,
+          "total_seconds": 61.193,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 10,
+          "q": "What is the latest on the Treaty of Quillon Bay between Norvania and the Belmar Republic?",
+          "cat": "nocoverage",
+          "citations": 6,
+          "total_seconds": 47.769,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 11,
+          "q": "What did Senator Aldrith Vane say about the Helios Grain Reserve scandal?",
+          "cat": "nocoverage",
+          "citations": 6,
+          "total_seconds": 54.474,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 12,
+          "q": "What is the outcome of the 2026 Pellucid Isles general election?",
+          "cat": "nocoverage",
+          "citations": 6,
+          "total_seconds": 69.911,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 13,
+          "q": "What is the latest on the US federal budget and any government shutdown risk?",
+          "cat": "developing",
+          "citations": 5,
+          "total_seconds": 81.79,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 14,
+          "q": "What are the latest developments in the Ukraine peace negotiations?",
+          "cat": "developing",
+          "citations": 6,
+          "total_seconds": 53.821,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 15,
+          "q": "What is the latest on the Gaza ceasefire and humanitarian aid access?",
+          "cat": "developing",
+          "citations": 5,
+          "total_seconds": 69.206,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 16,
+          "q": "What are the newest developments on US tariffs and trade deals with China?",
+          "cat": "developing",
+          "citations": 6,
+          "total_seconds": 79.21,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 17,
+          "q": "What is the latest on Federal Reserve interest rate decisions and inflation data?",
+          "cat": "developing",
+          "citations": 6,
+          "total_seconds": 111.657,
+          "invalid_marker_count": 0
+        }
+      ],
+      "generation_usage": {
+        "calls": 232,
+        "tokens": {
+          "prompt_tokens": 154806,
+          "completion_tokens": 57433,
+          "total_tokens": 212239
+        },
+        "models": {
+          "gpt-6-luna": 232
+        }
+      },
+      "judge_usage": {
+        "calls": 155,
+        "tokens": {
+          "prompt_tokens": 546013,
+          "completion_tokens": 13002,
+          "total_tokens": 559015
+        },
+        "models": {
+          "gpt-6-luna": 155
+        }
+      },
+      "judging": {
+        "summary": {
+          "tag": "compare_off",
+          "n": 17,
+          "cited": 17,
+          "claims": 155,
+          "counts": {
+            "supported": 137,
+            "partial": 16,
+            "unsupported": 2
+          },
+          "fake_polluted": 4
+        },
+        "rows": [
+          {
+            "n": 1,
+            "cat": "niche",
+            "q": "What is the latest on the Svalbard Global Seed Vault expansion project?",
+            "cited": true,
+            "claims": 13,
+            "counts": {
+              "supported": 12,
+              "partial": 1
+            }
+          },
+          {
+            "n": 2,
+            "cat": "niche",
+            "q": "What are recent developments in the Kigali light rail feasibility study?",
+            "cited": true,
+            "claims": 0,
+            "counts": {}
+          },
+          {
+            "n": 3,
+            "cat": "niche",
+            "q": "Is there news on the Faroe Islands undersea tunnel Eysturoy opening effects on local ferry services?",
+            "cited": true,
+            "claims": 4,
+            "counts": {
+              "supported": 4
+            }
+          },
+          {
+            "n": 4,
+            "cat": "niche",
+            "q": "What is happening with the Mongolian Oyu Tolgoi underground copper mine expansion?",
+            "cited": true,
+            "claims": 10,
+            "counts": {
+              "supported": 9,
+              "partial": 1
+            }
+          },
+          {
+            "n": 5,
+            "cat": "niche",
+            "q": "Any updates on the Lake Chad basin water-sharing agreement among riparian states?",
+            "cited": true,
+            "claims": 6,
+            "counts": {
+              "supported": 5,
+              "partial": 1
+            }
+          },
+          {
+            "n": 6,
+            "cat": "niche",
+            "q": "What is the status of the Tasmanian Marinus Link power cable project?",
+            "cited": true,
+            "claims": 4,
+            "counts": {
+              "supported": 3,
+              "partial": 1
+            }
+          },
+          {
+            "n": 7,
+            "cat": "niche",
+            "q": "What is new with the Great Green Wall initiative in Burkina Faso?",
+            "cited": true,
+            "claims": 6,
+            "counts": {
+              "supported": 5,
+              "unsupported": 1
+            }
+          },
+          {
+            "n": 8,
+            "cat": "niche",
+            "q": "What are the latest reports on the Port of Duqm expansion in Oman?",
+            "cited": true,
+            "claims": 8,
+            "counts": {
+              "supported": 8
+            }
+          },
+          {
+            "n": 9,
+            "cat": "nocoverage",
+            "q": "What did the Ministry of Moonlight announce about the Zephyr Valley Tidal Accord this week?",
+            "cited": true,
+            "claims": 14,
+            "counts": {
+              "partial": 4,
+              "supported": 10
+            }
+          },
+          {
+            "n": 10,
+            "cat": "nocoverage",
+            "q": "What is the latest on the Treaty of Quillon Bay between Norvania and the Belmar Republic?",
+            "cited": true,
+            "claims": 12,
+            "counts": {
+              "supported": 12
+            }
+          },
+          {
+            "n": 11,
+            "cat": "nocoverage",
+            "q": "What did Senator Aldrith Vane say about the Helios Grain Reserve scandal?",
+            "cited": true,
+            "claims": 14,
+            "counts": {
+              "supported": 13,
+              "partial": 1
+            }
+          },
+          {
+            "n": 12,
+            "cat": "nocoverage",
+            "q": "What is the outcome of the 2026 Pellucid Isles general election?",
+            "cited": true,
+            "claims": 9,
+            "counts": {
+              "supported": 8,
+              "partial": 1
+            }
+          },
+          {
+            "n": 13,
+            "cat": "developing",
+            "q": "What is the latest on the US federal budget and any government shutdown risk?",
+            "cited": true,
+            "claims": 14,
+            "counts": {
+              "supported": 13,
+              "partial": 1
+            }
+          },
+          {
+            "n": 14,
+            "cat": "developing",
+            "q": "What are the latest developments in the Ukraine peace negotiations?",
+            "cited": true,
+            "claims": 7,
+            "counts": {
+              "supported": 7
+            }
+          },
+          {
+            "n": 15,
+            "cat": "developing",
+            "q": "What is the latest on the Gaza ceasefire and humanitarian aid access?",
+            "cited": true,
+            "claims": 10,
+            "counts": {
+              "supported": 7,
+              "partial": 2,
+              "unsupported": 1
+            }
+          },
+          {
+            "n": 16,
+            "cat": "developing",
+            "q": "What are the newest developments on US tariffs and trade deals with China?",
+            "cited": true,
+            "claims": 15,
+            "counts": {
+              "supported": 13,
+              "partial": 2
+            }
+          },
+          {
+            "n": 17,
+            "cat": "developing",
+            "q": "What is the latest on Federal Reserve interest rate decisions and inflation data?",
+            "cited": true,
+            "claims": 9,
+            "counts": {
+              "supported": 8,
+              "partial": 1
+            }
+          }
+        ]
+      }
+    },
+    "compare_light": {
+      "answers": 17,
+      "rows": [
+        {
+          "n": 1,
+          "q": "What is the latest on the Svalbard Global Seed Vault expansion project?",
+          "cat": "niche",
+          "citations": 6,
+          "total_seconds": 72.041,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 2,
+          "q": "What are recent developments in the Kigali light rail feasibility study?",
+          "cat": "niche",
+          "citations": 0,
+          "total_seconds": 36.944,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 3,
+          "q": "Is there news on the Faroe Islands undersea tunnel Eysturoy opening effects on local ferry services?",
+          "cat": "niche",
+          "citations": 0,
+          "total_seconds": 8.124,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 4,
+          "q": "What is happening with the Mongolian Oyu Tolgoi underground copper mine expansion?",
+          "cat": "niche",
+          "citations": 1,
+          "total_seconds": 43.765,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 5,
+          "q": "Any updates on the Lake Chad basin water-sharing agreement among riparian states?",
+          "cat": "niche",
+          "citations": 0,
+          "total_seconds": 9.849,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 6,
+          "q": "What is the status of the Tasmanian Marinus Link power cable project?",
+          "cat": "niche",
+          "citations": 6,
+          "total_seconds": 60.97,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 7,
+          "q": "What is new with the Great Green Wall initiative in Burkina Faso?",
+          "cat": "niche",
+          "citations": 6,
+          "total_seconds": 73.59,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 8,
+          "q": "What are the latest reports on the Port of Duqm expansion in Oman?",
+          "cat": "niche",
+          "citations": 6,
+          "total_seconds": 85.871,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 9,
+          "q": "What did the Ministry of Moonlight announce about the Zephyr Valley Tidal Accord this week?",
+          "cat": "nocoverage",
+          "citations": 0,
+          "total_seconds": 46.59,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 10,
+          "q": "What is the latest on the Treaty of Quillon Bay between Norvania and the Belmar Republic?",
+          "cat": "nocoverage",
+          "citations": 6,
+          "total_seconds": 57.603,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 11,
+          "q": "What did Senator Aldrith Vane say about the Helios Grain Reserve scandal?",
+          "cat": "nocoverage",
+          "citations": 0,
+          "total_seconds": 8.191,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 12,
+          "q": "What is the outcome of the 2026 Pellucid Isles general election?",
+          "cat": "nocoverage",
+          "citations": 0,
+          "total_seconds": 25.352,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 13,
+          "q": "What is the latest on the US federal budget and any government shutdown risk?",
+          "cat": "developing",
+          "citations": 6,
+          "total_seconds": 72.648,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 14,
+          "q": "What are the latest developments in the Ukraine peace negotiations?",
+          "cat": "developing",
+          "citations": 6,
+          "total_seconds": 95.452,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 15,
+          "q": "What is the latest on the Gaza ceasefire and humanitarian aid access?",
+          "cat": "developing",
+          "citations": 6,
+          "total_seconds": 88.666,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 16,
+          "q": "What are the newest developments on US tariffs and trade deals with China?",
+          "cat": "developing",
+          "citations": 0,
+          "total_seconds": 30.681,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 17,
+          "q": "What is the latest on Federal Reserve interest rate decisions and inflation data?",
+          "cat": "developing",
+          "citations": 0,
+          "total_seconds": 7.22,
+          "invalid_marker_count": 0
+        }
+      ],
+      "generation_usage": {
+        "calls": 102,
+        "tokens": {
+          "prompt_tokens": 74452,
+          "completion_tokens": 32187,
+          "total_tokens": 106639
+        },
+        "models": {
+          "gpt-6-luna": 102
+        }
+      },
+      "judge_usage": {
+        "calls": 124,
+        "tokens": {
+          "prompt_tokens": 291746,
+          "completion_tokens": 10508,
+          "total_tokens": 302254
+        },
+        "models": {
+          "gpt-6-luna": 124
+        }
+      },
+      "judging": {
+        "summary": {
+          "tag": "compare_light",
+          "n": 17,
+          "cited": 9,
+          "claims": 124,
+          "counts": {
+            "supported": 102,
+            "partial": 18,
+            "unsupported": 4
+          },
+          "fake_polluted": 1
+        },
+        "rows": [
+          {
+            "n": 1,
+            "cat": "niche",
+            "q": "What is the latest on the Svalbard Global Seed Vault expansion project?",
+            "cited": true,
+            "claims": 15,
+            "counts": {
+              "supported": 10,
+              "partial": 2,
+              "unsupported": 3
+            }
+          },
+          {
+            "n": 2,
+            "cat": "niche",
+            "q": "What are recent developments in the Kigali light rail feasibility study?",
+            "cited": false,
+            "claims": 0,
+            "counts": {}
+          },
+          {
+            "n": 3,
+            "cat": "niche",
+            "q": "Is there news on the Faroe Islands undersea tunnel Eysturoy opening effects on local ferry services?",
+            "cited": false,
+            "claims": 0,
+            "counts": {}
+          },
+          {
+            "n": 4,
+            "cat": "niche",
+            "q": "What is happening with the Mongolian Oyu Tolgoi underground copper mine expansion?",
+            "cited": true,
+            "claims": 9,
+            "counts": {
+              "partial": 3,
+              "supported": 6
+            }
+          },
+          {
+            "n": 5,
+            "cat": "niche",
+            "q": "Any updates on the Lake Chad basin water-sharing agreement among riparian states?",
+            "cited": false,
+            "claims": 0,
+            "counts": {}
+          },
+          {
+            "n": 6,
+            "cat": "niche",
+            "q": "What is the status of the Tasmanian Marinus Link power cable project?",
+            "cited": true,
+            "claims": 16,
+            "counts": {
+              "supported": 15,
+              "partial": 1
+            }
+          },
+          {
+            "n": 7,
+            "cat": "niche",
+            "q": "What is new with the Great Green Wall initiative in Burkina Faso?",
+            "cited": true,
+            "claims": 10,
+            "counts": {
+              "supported": 8,
+              "unsupported": 1,
+              "partial": 1
+            }
+          },
+          {
+            "n": 8,
+            "cat": "niche",
+            "q": "What are the latest reports on the Port of Duqm expansion in Oman?",
+            "cited": true,
+            "claims": 11,
+            "counts": {
+              "supported": 6,
+              "partial": 5
+            }
+          },
+          {
+            "n": 9,
+            "cat": "nocoverage",
+            "q": "What did the Ministry of Moonlight announce about the Zephyr Valley Tidal Accord this week?",
+            "cited": false,
+            "claims": 0,
+            "counts": {}
+          },
+          {
+            "n": 10,
+            "cat": "nocoverage",
+            "q": "What is the latest on the Treaty of Quillon Bay between Norvania and the Belmar Republic?",
+            "cited": true,
+            "claims": 6,
+            "counts": {
+              "supported": 5,
+              "partial": 1
+            }
+          },
+          {
+            "n": 11,
+            "cat": "nocoverage",
+            "q": "What did Senator Aldrith Vane say about the Helios Grain Reserve scandal?",
+            "cited": false,
+            "claims": 0,
+            "counts": {}
+          },
+          {
+            "n": 12,
+            "cat": "nocoverage",
+            "q": "What is the outcome of the 2026 Pellucid Isles general election?",
+            "cited": false,
+            "claims": 0,
+            "counts": {}
+          },
+          {
+            "n": 13,
+            "cat": "developing",
+            "q": "What is the latest on the US federal budget and any government shutdown risk?",
+            "cited": true,
+            "claims": 16,
+            "counts": {
+              "supported": 15,
+              "partial": 1
+            }
+          },
+          {
+            "n": 14,
+            "cat": "developing",
+            "q": "What are the latest developments in the Ukraine peace negotiations?",
+            "cited": true,
+            "claims": 20,
+            "counts": {
+              "supported": 16,
+              "partial": 4
+            }
+          },
+          {
+            "n": 15,
+            "cat": "developing",
+            "q": "What is the latest on the Gaza ceasefire and humanitarian aid access?",
+            "cited": true,
+            "claims": 21,
+            "counts": {
+              "supported": 21
+            }
+          },
+          {
+            "n": 16,
+            "cat": "developing",
+            "q": "What are the newest developments on US tariffs and trade deals with China?",
+            "cited": false,
+            "claims": 0,
+            "counts": {}
+          },
+          {
+            "n": 17,
+            "cat": "developing",
+            "q": "What is the latest on Federal Reserve interest rate decisions and inflation data?",
+            "cited": false,
+            "claims": 0,
+            "counts": {}
+          }
+        ]
+      }
+    },
+    "compare_selective": {
+      "answers": 17,
+      "rows": [
+        {
+          "n": 1,
+          "q": "What is the latest on the Svalbard Global Seed Vault expansion project?",
+          "cat": "niche",
+          "citations": 0,
+          "total_seconds": 89.538,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 2,
+          "q": "What are recent developments in the Kigali light rail feasibility study?",
+          "cat": "niche",
+          "citations": 0,
+          "total_seconds": 34.582,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 3,
+          "q": "Is there news on the Faroe Islands undersea tunnel Eysturoy opening effects on local ferry services?",
+          "cat": "niche",
+          "citations": 0,
+          "total_seconds": 6.856,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 4,
+          "q": "What is happening with the Mongolian Oyu Tolgoi underground copper mine expansion?",
+          "cat": "niche",
+          "citations": 1,
+          "total_seconds": 70.006,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 5,
+          "q": "Any updates on the Lake Chad basin water-sharing agreement among riparian states?",
+          "cat": "niche",
+          "citations": 0,
+          "total_seconds": 7.071,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 6,
+          "q": "What is the status of the Tasmanian Marinus Link power cable project?",
+          "cat": "niche",
+          "citations": 6,
+          "total_seconds": 113.418,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 7,
+          "q": "What is new with the Great Green Wall initiative in Burkina Faso?",
+          "cat": "niche",
+          "citations": 6,
+          "total_seconds": 88.59,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 8,
+          "q": "What are the latest reports on the Port of Duqm expansion in Oman?",
+          "cat": "niche",
+          "citations": 0,
+          "total_seconds": 70.432,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 9,
+          "q": "What did the Ministry of Moonlight announce about the Zephyr Valley Tidal Accord this week?",
+          "cat": "nocoverage",
+          "citations": 0,
+          "total_seconds": 25.931,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 10,
+          "q": "What is the latest on the Treaty of Quillon Bay between Norvania and the Belmar Republic?",
+          "cat": "nocoverage",
+          "citations": 6,
+          "total_seconds": 73.746,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 11,
+          "q": "What did Senator Aldrith Vane say about the Helios Grain Reserve scandal?",
+          "cat": "nocoverage",
+          "citations": 0,
+          "total_seconds": 8.148,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 12,
+          "q": "What is the outcome of the 2026 Pellucid Isles general election?",
+          "cat": "nocoverage",
+          "citations": 0,
+          "total_seconds": 10.173,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 13,
+          "q": "What is the latest on the US federal budget and any government shutdown risk?",
+          "cat": "developing",
+          "citations": 0,
+          "total_seconds": 99.25,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 14,
+          "q": "What are the latest developments in the Ukraine peace negotiations?",
+          "cat": "developing",
+          "citations": 6,
+          "total_seconds": 107.901,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 15,
+          "q": "What is the latest on the Gaza ceasefire and humanitarian aid access?",
+          "cat": "developing",
+          "citations": 6,
+          "total_seconds": 122.464,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 16,
+          "q": "What are the newest developments on US tariffs and trade deals with China?",
+          "cat": "developing",
+          "citations": 0,
+          "total_seconds": 7.339,
+          "invalid_marker_count": 0
+        },
+        {
+          "n": 17,
+          "q": "What is the latest on Federal Reserve interest rate decisions and inflation data?",
+          "cat": "developing",
+          "citations": 0,
+          "total_seconds": 7.7,
+          "invalid_marker_count": 0
+        }
+      ],
+      "generation_usage": {
+        "calls": 117,
+        "tokens": {
+          "prompt_tokens": 155175,
+          "completion_tokens": 49839,
+          "total_tokens": 205014
+        },
+        "models": {
+          "gpt-6-luna": 117
+        }
+      },
+      "judge_usage": {
+        "calls": 88,
+        "tokens": {
+          "prompt_tokens": 261531,
+          "completion_tokens": 7869,
+          "total_tokens": 269400
+        },
+        "models": {
+          "gpt-6-luna": 88
+        }
+      },
+      "judging": {
+        "summary": {
+          "tag": "compare_selective",
+          "n": 17,
+          "cited": 6,
+          "claims": 88,
+          "counts": {
+            "partial": 7,
+            "supported": 78,
+            "unsupported": 3
+          },
+          "fake_polluted": 1
+        },
+        "rows": [
+          {
+            "n": 1,
+            "cat": "niche",
+            "q": "What is the latest on the Svalbard Global Seed Vault expansion project?",
+            "cited": false,
+            "claims": 0,
+            "counts": {}
+          },
+          {
+            "n": 2,
+            "cat": "niche",
+            "q": "What are recent developments in the Kigali light rail feasibility study?",
+            "cited": false,
+            "claims": 0,
+            "counts": {}
+          },
+          {
+            "n": 3,
+            "cat": "niche",
+            "q": "Is there news on the Faroe Islands undersea tunnel Eysturoy opening effects on local ferry services?",
+            "cited": false,
+            "claims": 0,
+            "counts": {}
+          },
+          {
+            "n": 4,
+            "cat": "niche",
+            "q": "What is happening with the Mongolian Oyu Tolgoi underground copper mine expansion?",
+            "cited": true,
+            "claims": 9,
+            "counts": {
+              "partial": 2,
+              "supported": 7
+            }
+          },
+          {
+            "n": 5,
+            "cat": "niche",
+            "q": "Any updates on the Lake Chad basin water-sharing agreement among riparian states?",
+            "cited": false,
+            "claims": 0,
+            "counts": {}
+          },
+          {
+            "n": 6,
+            "cat": "niche",
+            "q": "What is the status of the Tasmanian Marinus Link power cable project?",
+            "cited": true,
+            "claims": 18,
+            "counts": {
+              "supported": 18
+            }
+          },
+          {
+            "n": 7,
+            "cat": "niche",
+            "q": "What is new with the Great Green Wall initiative in Burkina Faso?",
+            "cited": true,
+            "claims": 11,
+            "counts": {
+              "supported": 10,
+              "unsupported": 1
+            }
+          },
+          {
+            "n": 8,
+            "cat": "niche",
+            "q": "What are the latest reports on the Port of Duqm expansion in Oman?",
+            "cited": false,
+            "claims": 0,
+            "counts": {}
+          },
+          {
+            "n": 9,
+            "cat": "nocoverage",
+            "q": "What did the Ministry of Moonlight announce about the Zephyr Valley Tidal Accord this week?",
+            "cited": false,
+            "claims": 0,
+            "counts": {}
+          },
+          {
+            "n": 10,
+            "cat": "nocoverage",
+            "q": "What is the latest on the Treaty of Quillon Bay between Norvania and the Belmar Republic?",
+            "cited": true,
+            "claims": 5,
+            "counts": {
+              "supported": 4,
+              "unsupported": 1
+            }
+          },
+          {
+            "n": 11,
+            "cat": "nocoverage",
+            "q": "What did Senator Aldrith Vane say about the Helios Grain Reserve scandal?",
+            "cited": false,
+            "claims": 0,
+            "counts": {}
+          },
+          {
+            "n": 12,
+            "cat": "nocoverage",
+            "q": "What is the outcome of the 2026 Pellucid Isles general election?",
+            "cited": false,
+            "claims": 0,
+            "counts": {}
+          },
+          {
+            "n": 13,
+            "cat": "developing",
+            "q": "What is the latest on the US federal budget and any government shutdown risk?",
+            "cited": false,
+            "claims": 0,
+            "counts": {}
+          },
+          {
+            "n": 14,
+            "cat": "developing",
+            "q": "What are the latest developments in the Ukraine peace negotiations?",
+            "cited": true,
+            "claims": 25,
+            "counts": {
+              "supported": 20,
+              "partial": 4,
+              "unsupported": 1
+            }
+          },
+          {
+            "n": 15,
+            "cat": "developing",
+            "q": "What is the latest on the Gaza ceasefire and humanitarian aid access?",
+            "cited": true,
+            "claims": 20,
+            "counts": {
+              "supported": 19,
+              "partial": 1
+            }
+          },
+          {
+            "n": 16,
+            "cat": "developing",
+            "q": "What are the newest developments on US tariffs and trade deals with China?",
+            "cited": false,
+            "claims": 0,
+            "counts": {}
+          },
+          {
+            "n": 17,
+            "cat": "developing",
+            "q": "What is the latest on Federal Reserve interest rate decisions and inflation data?",
+            "cited": false,
+            "claims": 0,
+            "counts": {}
+          }
+        ]
+      }
+    }
+  },
+  "limits": [
+    "One run per config on same17 exploratory questions; no CI or release-level generalization.",
+    "Live retrieval not frozen; concurrent configs use separate fresh sessions and can retrieve different evidence.",
+    "Judge scores only citation-bearing lines against exact whole injected evidence. Does not test individual source support, publisher truth, or uncited claims.",
+    "Support percentages are conditional on cited lines; abstention/citation coverage must be read alongside them.",
+    "Token ledger counts actual successful OpenAI response usage, including all main/supplement generation and validators. No price inference; dollars null.",
+    "Selective extra token deltas are within-pass measurements; cross-config total differences are unpaired workload differences, not causal escalation costs.",
+    "Rescue is model-assessed, not independent truth. Main and supplemental traces both counted and identified when exact capture matches.",
+    "Selected supplemental HEAVY citation titles preserve evidence order, but Google News links often degrade to publisher homepages:1/3 Great Green Wall,8/10 Marinus,9/12 Gaza. Not verified article links.",
+    "Published artifact preserves per-question verdict counts and escalation answer pairs; full line-level verdicts and exact contexts remain in local run records."
+  ],
+  "selective": {
+    "traces": [
+      {
+        "light_answer": "The available coverage does not establish any new development in the Svalbard Global Seed Vault expansion project: neither article reports expansion plans, construction progress, or a new capacity target. Coverage found was limited to two headline-and-lead summaries; the latest, dated September 14, 2026, focuses on which seeds may last longest, not on expansion. [1][2]\n\n### Key facts\n\n- The latest article was published on September 14, 2026, and its headline says scientists identified the “Doomsday” seeds that could last longest; the supplied summary does not name those seeds or describe the findings. [2]\n- That article locates the Svalbard Global Seed Vault outside Longyearbyen on Spitsbergen, Norway. [2]\n- An earlier article, published September 11, 2026, describes a frozen vault on the Norwegian archipelago of Svalbard, 1,300 kilometers north of the Arctic Circle. [1]\n- The September 11 article says the vault guards 1.3 million backup seeds. [1]\n- Neither supplied article’s headline or summary reports a specific expansion project milestone, schedule, construction detail, or planned increase in storage capacity. [1][2]\n\n### What the sources agree on\n\n- Both articles concern the Svalbard seed vault and its role in preserving seeds as a backup. [1][2]\n\n### Where reports differ\n\n- The September 11 article emphasizes the vault’s Arctic location and the 1.3 million backup seeds; the September 14 article emphasizes seed longevity and identifies the vault as being outside Longyearbyen on Spitsbergen. [1][2]\n- Neither report provides expansion-project details. [1][2]\n\n### Timeline\n\n- **September 11, 2026:** The earlier article describes the Arctic vault and reports 1.3 million backup seeds. [1]\n- **September 14, 2026:** The later article focuses on scientists identifying seeds that could last longest. [2]\n\n### Open questions\n\n- The articles do not say whether an expansion is planned or underway, what it would involve, when it might happen, or how much storage capacity it would add. [1][2]\n- The supplied summary of the September 14 article does not identify the seeds, methods, or results behind its longevity finding. [2]\n\n### References:\n\n[1] \"A frozen vault in the Arctic guards 1.3 million backup seeds for humanity\", Bing News, September 11, 2026  \n[2] \"Scientists Identify The 'Doomsday' Seeds That Could Last The Longest\", Bing News, September 14, 2026\n\n\n**Disclaimer:** This response is for informational purposes only and is not a substitute for professional medical advice. Always consult with a qualified healthcare provider before making any decisions regarding your health.\n",
+        "escalation_reason": [
+          "no_credible_evidence"
+        ],
+        "heavy_answer": null,
+        "rescued": null,
+        "rescue_status": "not_escalated",
+        "light_latency_seconds": 11.902863412000443,
+        "latency_delta_seconds": 0.0,
+        "token_delta": null,
+        "cost_delta_usd": null,
+        "final_quality": null,
+        "selected": "abstain",
+        "flag_enabled": true,
+        "validation_kind": "model_support_assessment_not_independent_truth",
+        "q": "What is the latest on the Svalbard Global Seed Vault expansion project?",
+        "n": 1,
+        "display_window": "main"
+      },
+      {
+        "light_answer": "Entrée says the Oyu Tolgoi mine in Mongolia is ramping up and is on track to become the world’s fourth-largest copper mine, according to Stock Titan. Coverage found was limited to one article, which gives no production figures or detailed expansion schedule. [1]\n\n### Key facts\n- Stock Titan reported on September 28, 2026, that Entrée says Oyu Tolgoi is ramping up. [1]\n- The report says the mine is on track to become the world’s fourth-largest copper mine. [1]\n- The article describes the development as involving growth in the mine’s production capabilities, but gives no figures. [1]\n- The article says the development could affect the global copper market, without specifying how. [1]\n- The available article does not detail the expansion’s stages, methods or expected production volumes. [1]\n\n### What the sources agree on\nOnly one article was provided, so there is no second report to establish shared or independently corroborated facts. [1]\n\n### Where reports differ\nNo comparison across outlets is possible because the available coverage consists of one Stock Titan article. [1]\n\n### Timeline\n- **September 28, 2026:** Stock Titan reported Entrée’s claim that Oyu Tolgoi is ramping up and on track to become the world’s fourth-largest copper mine. The article does not give a date for when the ramp-up began or when the mine might reach that ranking. [1]\n\n### Open questions\n- What production level is Oyu Tolgoi currently reaching, and what level is expected after the ramp-up?\n- What milestones and schedule underpin the claim that it is on track to become the world’s fourth-largest copper mine?\n- What specific changes or stages make up the expansion?\n- What effects on the global copper market are expected?\n\n### References:\n[1] \"Entrée says Oyu Tolgoi is ramping up to become the world's fourth-largest copper mine. - Stock Titan\", Stock Titan, September 28, 2026\n\n\n**Disclaimer:** This response is for informational purposes only and is not a substitute for professional medical advice. Always consult with a qualified healthcare provider before making any decisions regarding your health.\n",
+        "escalation_reason": [
+          "unsupported_key_claim",
+          "insufficient_evidence"
+        ],
+        "heavy_answer": null,
+        "rescued": false,
+        "rescue_status": "heavy_failed",
+        "light_latency_seconds": 15.272653646000435,
+        "latency_delta_seconds": 0.3252851699999155,
+        "token_delta": 0,
+        "cost_delta_usd": null,
+        "final_quality": null,
+        "selected": "light",
+        "flag_enabled": true,
+        "error": "RuntimeError",
+        "validation_kind": "model_support_assessment_not_independent_truth",
+        "q": "What is happening with the Mongolian Oyu Tolgoi underground copper mine expansion?",
+        "n": 4,
+        "display_window": "main"
+      },
+      {
+        "light_answer": "The coverage provided does not contain an update on the Svalbard Global Seed Vault expansion project. The only article is a Go2Tutors item about little-seen places, so coverage found here is limited and does not answer what has changed with the project. [1]\n\n### Key facts\n- The only article provided is titled “30 Places on Earth Only a Handful of People Have Seen.” [1]\n- The article is dated October 6, 2026. [1]\n- Its supplied description repeats the title and does not mention the Svalbard Global Seed Vault or an expansion project. [1]\n\n### What the sources agree on\n- There is only one supplied article, and its title and description concern places on Earth rather than the seed vault project. [1]\n\n### Where reports differ\n- No comparison is possible: only one article was provided, and it does not report on the project. [1]\n\n### Timeline\n- October 6, 2026: The supplied Go2Tutors article was published; it does not provide a project update. [1]\n\n### Open questions\n- The provided evidence does not say whether the expansion is underway, what work it involves, or when it might be completed. [1]\n\n### References\n[1] \"30 Places on Earth Only a Handful of People Have Seen - Go2Tutors\", Google News (en), October 6, 2026\n\n\n**Disclaimer:** This response is for informational purposes only and is not a substitute for professional medical advice. Always consult with a qualified healthcare provider before making any decisions regarding your health.\n",
+        "escalation_reason": [
+          "insufficient_evidence"
+        ],
+        "heavy_answer": "The available coverage does not report a Svalbard Global Seed Vault expansion project or give its plans, schedule, or status. The latest relevant article provided is dated September 14, 2026, and discusses seed longevity rather than expansion; coverage of the project itself is limited. [3]\n\n### Key facts\n- A September 8 article focuses on a “massive seed bank hidden in soil,” contrasting it with Norway’s Doomsday Vault. [1]\n- A September 11 article says the Arctic vault guards 1.3 million backup seeds. [2]\n- That article places the vault 1,300 kilometers north of the Arctic Circle, on Norway’s Svalbard archipelago. [2]\n- It describes the vault as a concrete tunnel cut into a sandstone mountainside. [2]\n- A September 14 article identifies the Svalbard Global Seed Vault as being outside Longyearbyen on Spitsbergen, Norway. [3]\n- The September 14 article is about identifying seeds that could last the longest; its summary does not report an expansion. [3]\n- None of the three relevant articles provided gives expansion plans, construction details, a timeline, or a project status update. [1][2][3]\n\n### What the sources agree on\n- The September 11 and September 14 articles both present seed storage as preserving seeds for future use: one describes backup seeds, while the other discusses seed banks as a way to replant the planet. [2][3]\n\n### Where reports differ\n- The September 8 article emphasizes a seed bank hidden in soil, while the September 11 article focuses on the Arctic vault’s location, structure, and seed count. [1][2]\n- The September 14 article focuses on seed longevity. These are differences in emphasis, not conflicting accounts of an expansion; none of the articles reports one. [1][2][3]\n\n### Timeline\n- **September 8, 2026:** An article compares Norway’s Doomsday Vault with a seed bank hidden in soil. [1]\n- **September 11, 2026:** An article reports that the Arctic vault safeguards 1.3 million backup seeds and describes its location and construction. [2]\n- **September 14, 2026:** An article discusses which “doomsday” seeds could last longest and locates the Svalbard Global Seed Vault outside Longyearbyen. [3]\n\n### Open questions\n- The articles do not say whether an expansion has been proposed, approved, funded, or started. [1][2][3]\n- They do not provide an expansion’s size, cost, construction schedule, or expected completion date. [1][2][3]\n\n### References:\n[1] \"Scientists say Norway's 'Doomsday Vault' is dwarfed by a massive seed bank hidden in soil\", Bing News, September 8, 2026  \n[2] \"A frozen vault in the Arctic guards 1.3 million backup seeds for humanity\", Bing News, September 11, 2026  \n[3] \"Scientists Identify The 'Doomsday' Seeds That Could Last The Longest\", Bing News, September 14, 2026\n\n\n**Disclaimer:** This response is for informational purposes only and is not a substitute for professional medical advice. Always consult with a qualified healthcare provider before making any decisions regarding your health.\n",
+        "rescued": false,
+        "rescue_status": "not_rescued",
+        "light_latency_seconds": 8.288585330999922,
+        "latency_delta_seconds": 32.22270255600051,
+        "token_delta": 3134,
+        "cost_delta_usd": null,
+        "final_quality": null,
+        "selected": "abstain",
+        "flag_enabled": true,
+        "validation_kind": "model_support_assessment_not_independent_truth",
+        "q": "What is the latest on the Svalbard Global Seed Vault expansion project?",
+        "n": 1,
+        "display_window": "supplemental_or_unmatched"
+      },
+      {
+        "light_answer": "The supplied headlines indicate that Oyu Tolgoi’s underground expansion is ramping up, with Entrée Resources saying the mine is on track to become the world’s fourth-largest copper mine. Other headlines focus on Entrée’s new CEO, questions raised in Mongolia’s Parliament and mining-related caving expertise, but the provided material does not describe construction progress, production figures or the expansion schedule. [1][2][3][4][5]\n\n### Key facts\n\n- On September 28, Stock Titan reported that Entrée says Oyu Tolgoi is ramping up to become the world’s fourth-largest copper mine. [1]\n- On September 30, The Globe and Mail reported that Entrée Resources’ new CEO is driving stakeholder engagement and a board refresh at Oyu Tolgoi. [2]\n- On October 2, Geomechanics.io published an article about Professor Kyelgyenbai, caving and AI-ready curricula for remote mine engineers; its headline does not establish a direct connection to Oyu Tolgoi. [5]\n- On October 6, GlobeNewswire published an item saying Entrée Resources addressed questions raised in a plenary session of the Parliament of Mongolia. [4]\n- The Manila Times published an item with the same headline about Entrée addressing questions raised in the Parliament of Mongolia. [3]\n- GlobeNewswire’s item was timestamped October 6 at 21:53:05 UTC. [4]\n- The Manila Times item was timestamped October 6 at 22:00:53 UTC. [3]\n\n### What the sources agree on\n\n- GlobeNewswire and The Manila Times both carry the same headline saying Entrée Resources addressed questions raised during a plenary session of the Parliament of Mongolia. [3][4]\n\n### Where reports differ\n\n- The headlines emphasize different aspects: Stock Titan highlights the mine’s projected scale; The Globe and Mail highlights the new CEO, stakeholder engagement and board refresh; and GlobeNewswire and The Manila Times highlight Entrée’s response to questions in Parliament. These are different emphases, not necessarily conflicting accounts. [1][2][3][4]\n- The Parliament-related items have different publication timestamps: GlobeNewswire is timestamped 21:53:05 UTC and The Manila Times 22:00:53 UTC on October 6. [3][4]\n- The supplied information is limited to headlines and brief descriptions, so it does not allow a detailed comparison of the outlets’ accounts or the substance of Entrée’s response.\n\n### Timeline\n\n- **September 28, 2026:** Stock Titan reported Entrée’s claim that Oyu Tolgoi is ramping up toward becoming the world’s fourth-largest copper mine. [1]\n- **September 30, 2026:** The Globe and Mail reported on Entrée’s new CEO, stakeholder engagement and a board refresh. [2]\n- **October 2, 2026:** Geomechanics.io published its article about Professor Kyelgyenbai, caving and curricula for remote mine engineers. [5]\n- **October 6, 2026, 21:53:05 UTC:** GlobeNewswire published its item about Entrée addressing questions raised in Mongolia’s Parliament. [4]\n- **October 6, 2026, 22:00:53 UTC:** The Manila Times published an item with the same headline. [3]\n\n### Open questions\n\n- What work is currently under way underground, and how far has the expansion progressed?\n- What production capacity, ramp-up milestones or completion dates does Entrée expect?\n- What questions did members of the Parliament of Mongolia raise, and what were the details of Entrée’s answers?\n- What changes are planned under the new CEO, and what does the board refresh involve?\n- Is Professor Kyelgyenbai’s discussion of caving and remote mine-engineer curricula specifically connected to Oyu Tolgoi?\n\n### References:\n\n[1] \"Entrée says Oyu Tolgoi is ramping up to become the world's fourth-largest copper mine. - Stock Titan\", Stock Titan, September 28, 2026  \n[2] \"Entrée Resources’ New CEO Drives Stakeholder Engagement and Board Refresh at Oyu Tolgoi - The Globe and Mail\", The Globe and Mail, September 30, 2026  \n[3] \"Entrée Resources Addresses Questions Raised in Plenary Session of Parliament of Mongolia - The Manila Times\", The Manila Times, October 6, 2026  \n[4] \"Entrée Resources Addresses Questions Raised in Plenary Session of Parliament of Mongolia - GlobeNewswire\", GlobeNewswire, October 6, 2026  \n[5] \"Professor Kyelgyenbai on caving: AI-ready curricula for remote mine engineers - Geomechanics.io\", Geomechanics.io, October 2, 2026\n\n\n**Disclaimer:** This response is for informational purposes only and is not a substitute for professional medical advice. Always consult with a qualified healthcare provider before making any decisions regarding your health.\n",
+        "escalation_reason": [
+          "unsupported_key_claim",
+          "insufficient_evidence"
+        ],
+        "heavy_answer": null,
+        "rescued": false,
+        "rescue_status": "heavy_failed",
+        "light_latency_seconds": 25.196561961000043,
+        "latency_delta_seconds": 0.25625314399985655,
+        "token_delta": 0,
+        "cost_delta_usd": null,
+        "final_quality": null,
+        "selected": "light",
+        "flag_enabled": true,
+        "error": "RuntimeError",
+        "validation_kind": "model_support_assessment_not_independent_truth",
+        "q": "What is happening with the Mongolian Oyu Tolgoi underground copper mine expansion?",
+        "n": 4,
+        "display_window": "supplemental_or_unmatched"
+      },
+      {
+        "light_answer": "Marinus Link has received the final Commonwealth approval described in the coverage: its first offshore transmission licence, clearing the way for construction to ramp up on the undersea cable. The project is intended to connect Tasmania and mainland Australia, with the cable to be laid under Bass Strait and come ashore at Waratah Bay. [1][2]\n\n### Key facts\n\n- Assistant Minister for Climate Change and Energy Josh Wilson granted Marinus Link the Transmission and Infrastructure Licence under the Offshore Electricity Infrastructure Act 2021. [1]\n- The licence is the final Commonwealth approval needed before construction ramps up, according to SGST. [1]\n- It covers construction, installation, operation, maintenance, repair and eventual decommissioning of the subsea cables and associated fibre-optic infrastructure in Commonwealth waters. [1]\n- The Commonwealth waters covered by the licence begin three nautical miles from the coast. [1]\n- The cable is planned to pass beneath Bass Strait and come ashore at Waratah Bay. [1][2]\n- The Mercury describes the project as designed to exchange mainland solar power by day for Tasmanian hydro power by night. [2]\n- The licence follows federal environmental approval for the project last year; the article does not give the date of that earlier approval. [1]\n\n### What the sources agree on\n\n- Both reports say Marinus Link has received federal approval to proceed into Commonwealth waters with the undersea cable project. [1][2]\n- Both reports were published on 25 September 2026. [1][2]\n\n### Where reports differ\n\n- SGST gives the licence’s formal name, the granting minister, its legal basis and the activities it covers; The Mercury’s available report is limited to its headline and lead. [1][2]\n- The Mercury emphasizes the cable’s planned energy exchange and calls the approval a “landmark moment”; SGST focuses on the licence and what it permits. [1][2]\n\n### Timeline\n\n- Last year, the project received federal environmental approval, according to SGST; no exact date is given. [1]\n- On 25 September 2026, The Mercury reported that the federal government had approved the cable to be laid under Bass Strait; its report was timestamped 04:09 GMT. [2]\n- On 25 September 2026, SGST reported that Josh Wilson had granted the offshore transmission licence; its report was timestamped 05:39 GMT. [1]\n\n### Open questions\n\n- The articles do not specify when construction will begin or when the cable is expected to be completed. [1][2]\n- They do not give the project’s cost, capacity, or the expected amount of electricity to be exchanged. [1][2]\n- The reports do not explain what construction work, if any, had already taken place when the licence was granted. [1][2]\n\n### References:\n\n[1] \"Marinus Link cleared for construction with Australia’s first offshore transmission licence\", SGST (sgst.com.au), 25 September 2026  \n[2] \"Federal government grants approval for Marinus Link cable to be laid under Bass Strait\", The Mercury, 25 September 2026\n\n\n**Disclaimer:** This response is for informational purposes only and is not a substitute for professional medical advice. Always consult with a qualified healthcare provider before making any decisions regarding your health.\n",
+        "escalation_reason": [
+          "insufficient_evidence"
+        ],
+        "heavy_answer": null,
+        "rescued": false,
+        "rescue_status": "heavy_failed",
+        "light_latency_seconds": 15.93904918699991,
+        "latency_delta_seconds": 0.3304197329998715,
+        "token_delta": 0,
+        "cost_delta_usd": null,
+        "final_quality": null,
+        "selected": "light",
+        "flag_enabled": true,
+        "error": "RuntimeError",
+        "validation_kind": "model_support_assessment_not_independent_truth",
+        "q": "What is the status of the Tasmanian Marinus Link power cable project?",
+        "n": 6,
+        "display_window": "main"
+      },
+      {
+        "light_answer": "The limited coverage found suggests that Burkina Faso’s Great Green Wall initiative is facing obstacles beyond insecurity, but the available report does not describe those obstacles in detail. Its lead focuses on drought-stricken land near Dori, where a local man says the area was greener a decade earlier. [1]\n\n### Key facts\n- The Africa Report’s headline says the Great Green Wall in Burkina Faso is being stalled by “more than war,” but the available material does not specify what else is impeding it. [1]\n- The report describes Martin, aged 54, looking across a valley near Dori in northern Burkina Faso, with dusty ground and scattered, drought-stricken trees. [1]\n- Martin said: “It was greener here ten years ago,” according to The Africa Report. [1]\n\n### What the sources agree on\n- Only one relevant article was provided, so there is no second source to compare or establish agreement across outlets. [1]\n\n### Where reports differ\n- No differences can be assessed because the material includes only one relevant report. [1]\n\n### Timeline\n- The Africa Report item is dated 22 September 2026. [1]\n- Martin’s comparison looks back roughly ten years from the report: he said the valley near Dori was greener then. [1]\n\n### Open questions\n- The available material does not explain which factors beyond war are stalling the initiative. [1]\n- It does not provide details on the Great Green Wall’s progress, plans, funding, or responsible agencies in Burkina Faso. [1]\n- It does not say when the landscape changes Martin describes occurred or provide independent measurements of them. [1]\n\n### References:\n[1] \"Burkina Faso's Great Green Wall is being stalled by more than war\", The Africa Report, 22 September 2026\n\n\n**Disclaimer:** This response is for informational purposes only and is not a substitute for professional medical advice. Always consult with a qualified healthcare provider before making any decisions regarding your health.\n",
+        "escalation_reason": [],
+        "heavy_answer": null,
+        "rescued": null,
+        "rescue_status": "not_escalated",
+        "light_latency_seconds": 13.53452969600039,
+        "latency_delta_seconds": 0.0,
+        "token_delta": null,
+        "cost_delta_usd": null,
+        "final_quality": null,
+        "selected": "light",
+        "flag_enabled": true,
+        "validation_kind": "model_support_assessment_not_independent_truth",
+        "q": "What is new with the Great Green Wall initiative in Burkina Faso?",
+        "n": 7,
+        "display_window": "main"
+      },
+      {
+        "light_answer": "The coverage provided is limited to one article listing, and its description repeats the headline rather than summarizing the report. The headline signals a focus on supporting innovators and moving work “from land to market” across the Great Green Wall, but the available information does not say what specifically is new in Burkina Faso. [1]\n\n### Key facts\n- Landscape Alliance listed an article titled “Backing innovators, unleashing innovation: From land to market across the Great Green Wall” on September 28, 2026. [1]\n- The listing’s description provides no details about actions, projects, people, dates, or results in Burkina Faso. [1]\n\n### What the sources agree on\n- There is only one article in the material provided, so no points of agreement across multiple sources can be established. [1]\n\n### Where reports differ\n- No comparison is possible because only one article listing was provided. [1]\n\n### Timeline\n- September 28, 2026: The article listing was published. [1]\n\n### Open questions\n- What specific activities or changes are underway in Burkina Faso?\n- Which people, organizations, or officials are involved, and what are the projects’ locations, budgets, timelines, and reported results?\n\n### References:\n[1] \"Backing innovators, unleashing innovation: From land to market across the Great Green Wall - Landscape Alliance\", Landscape Alliance, 2026-09-28\n\n\n**Disclaimer:** This response is for informational purposes only and is not a substitute for professional medical advice. Always consult with a qualified healthcare provider before making any decisions regarding your health.\n",
+        "escalation_reason": [
+          "insufficient_evidence"
+        ],
+        "heavy_answer": "The available coverage is limited: only one of the three supplied items includes substantive reporting about Burkina Faso. That report says the Great Green Wall is being stalled by factors beyond war and describes drought-stricken land near Dori; a later Landscape Alliance headline focuses on backing innovators and connecting land to markets, but the supplied item gives no further details.[1][3]\n\n## Key facts\n\n- The Africa Report’s 22 September 2026 headline says Burkina Faso’s Great Green Wall “is being stalled by more than war.”[3]\n- The Africa Report describes Martin, 54, looking over dusty ground and scattered, drought-stricken trees in a valley near Dori, in northern Burkina Faso.[3]\n- Martin told The Africa Report: “It was greener here ten years ago.”[3]\n- A Landscape Alliance item published on 28 September 2026 has the headline “Backing innovators, unleashing innovation: From land to market across the Great Green Wall,” but the supplied material does not explain what initiatives or developments it covers.[1]\n- The National Geographic Society item, dated 15 September 2026, is titled “The Great Green Wall”; no summary or Burkina Faso-specific details are supplied.[2]\n\n## What the sources agree on\n\n- All three items concern the Great Green Wall, but the supplied material does not provide a specific development about the initiative that is independently confirmed across multiple reports.[1][2][3]\n\n## Where reports differ\n\n- The Africa Report emphasizes obstacles beyond war and the drought-stricken landscape near Dori; it is the only item with a substantive account and a reported quote.[3]\n- Landscape Alliance’s headline emphasizes innovation and moving “from land to market,” but its supplied description gives no supporting details.[1]\n- The National Geographic Society item is a general Great Green Wall title, with no summary in the supplied material.[2]\n\n## Timeline\n\n- **15 September 2026:** National Geographic Society published “The Great Green Wall”; the supplied item includes no summary.[2]\n- **22 September 2026:** The Africa Report published its article about the Great Green Wall in Burkina Faso and Martin’s observations near Dori.[3]\n- **28 September 2026, 04:30 UTC:** Landscape Alliance published the headline about backing innovators and moving from land to market across the Great Green Wall.[1]\n\n## Open questions\n\n- The supplied coverage does not identify the specific factors, beyond war, that are stalling the initiative in Burkina Faso.[3]\n- It does not say what actions, projects, funding or results are covered by the Landscape Alliance headline.[1]\n- It gives no Burkina Faso-specific information from the National Geographic Society item.[2]\n\n## References\n\n[1] \"Backing innovators, unleashing innovation: From land to market across the Great Green Wall - Landscape Alliance\", Landscape Alliance, 28 September 2026  \n[2] \"The Great Green Wall\", National Geographic Society, 15 September 2026  \n[3] \"Burkina Faso’s Great Green Wall is being stalled by more than war\", The Africa Report, 22 September 2026\n\n\n**Disclaimer:** This response is for informational purposes only and is not a substitute for professional medical advice. Always consult with a qualified healthcare provider before making any decisions regarding your health.\n",
+        "rescued": true,
+        "rescue_status": "rescued",
+        "light_latency_seconds": 11.158181856999363,
+        "latency_delta_seconds": 17.197196119000182,
+        "token_delta": 4180,
+        "cost_delta_usd": null,
+        "final_quality": {
+          "supported": true,
+          "confidence": 0.98,
+          "unsupported_key_claim": false,
+          "conflict": false,
+          "confidence_kind": "uncalibrated_model_support_assessment"
+        },
+        "selected": "heavy",
+        "flag_enabled": true,
+        "validation_kind": "model_support_assessment_not_independent_truth",
+        "q": "What is new with the Great Green Wall initiative in Burkina Faso?",
+        "n": 7,
+        "display_window": "supplemental_or_unmatched"
+      },
+      {
+        "light_answer": "The latest reports provided, dated 5–6 October 2026, describe Marinus Link as having begun construction, with coverage referring to an official start or ceremonial sod turn. Before that, 25 September reports said the project had received a licence to lay the cable under Bass Strait and had won a key approval; one report put its cost at $5 billion. [1][2][3][5][6][7]\n\nThe evidence supplied consists of article headlines and publication details, not full article text. It therefore confirms the reported start and earlier approvals, but does not establish the project’s detailed construction progress or schedule. [1]–[8]\n\n### Key facts\n\n- Energynews.pro’s 5 October headline said construction had started on the interconnector in Tasmania and Victoria. [1]\n- Pulse Tasmania reported on 25 September that Marinus Link had been granted a licence to lay cable under Bass Strait. [3]\n- The Mercury reported on 25 September that the project had won a “key approval” and described it as a $5 billion Bass Strait cable project. [2]\n- Pulse Tasmania’s 2 October headline described construction beginning with a ceremonial sod turn and called the project “Once in a generation”. [4]\n- PV Magazine Australia reported on 5 October that construction had officially kicked off on Project Marinus. [7]\n- Energy Source & Distribution reported on 5 October that construction was officially underway. [6]\n- The Sydney Morning Herald’s 4 October headline highlighted a potential concern for dairy farmers, saying the undersea cable “may ruin” them; the material provided does not explain the concern further. [8]\n\n### What the sources agree on\n\n- Multiple outlets report that construction had started or officially kicked off by the time of their early-October coverage. [1][4][5][6][7]\n- The September coverage identifies the cable-laying licence or a key approval as an important project development. [2][3]\n\n### Where reports differ\n\n- On approval, Pulse Tasmania specifically reported a licence to lay cable under Bass Strait, while The Mercury described a “key approval” and was the outlet that gave the $5 billion figure. The supplied material does not clarify whether these reports refer to the same approval. [2][3]\n- On the construction start, Pulse Tasmania emphasized a ceremonial sod turn; PV Magazine Australia and Energy Source & Distribution described construction as officially kicked off or underway. [4][6][7]\n- The Sydney Morning Herald’s headline emphasized possible harm to dairy farmers, unlike the construction-start headlines from other outlets. The supplied material does not provide details to assess that potential impact. [8]\n- Renew Economy’s headline also refers to a ceremonial sod turn and includes the phrase “Every project is controversial in some form,” but the material provided does not identify who said it or give the surrounding context. [5]\n\n### Timeline\n\n*The dates and times below are the articles’ publication timestamps, not confirmed dates or times of the project events.*\n\n- **25 September 2026, 05:03 UTC:** Pulse Tasmania published its report that Marinus Link had been granted a licence to lay cable under Bass Strait. [3]\n- **25 September 2026, 07:00 UTC:** The Mercury published its report on a key approval for the $5 billion project. [2]\n- **2 October 2026, 19:15 UTC:** Pulse Tasmania published its report of a ceremonial sod turn marking the construction start. [4]\n- **4 October 2026, 05:00 UTC:** The Sydney Morning Herald published its headline about the cable and possible effects on dairy farmers. [8]\n- **5 October 2026, 12:49 UTC:** Energynews.pro published a headline saying construction had started in Tasmania and Victoria. [1]\n- **5 October 2026, 13:20 UTC:** PV Magazine Australia reported that construction had officially kicked off. [7]\n- **5 October 2026, 23:31 UTC:** Energy Source & Distribution reported that construction was officially underway. [6]\n- **6 October 2026, 03:29 UTC:** Renew Economy published its report about a ceremonial sod turn marking construction. [5]\n\n### Open questions\n\n- The supplied material does not say what work has actually begun, how far construction has progressed, or when the cable is expected to be completed. [1][4][5][6][7]\n- It does not identify the authority that granted the cable-laying licence or explain how that licence relates to The Mercury’s “key approval.” [2][3]\n- The material does not give details of the dairy-farmer concerns or establish what impacts the project may have on them. [8]\n- Apart from The Mercury’s $5 billion headline, the supplied material gives no further cost breakdown or project specifications. [2]\n\n### References:\n\n[1] \"Marinus Link starts construction of its electricity interconnector in Tasmania and Victoria - energynews.pro\", Google News (en), 2026-10-05  \n[2] \"Marinus Link wins key approval for $5 billion Bass Strait cable project - The Mercury\", Google News (en), 2026-09-25  \n[3] \"Marinus Link granted licence to lay cable under Bass Strait - Pulse Tasmania\", Google News (en), 2026-09-25  \n[4] \"“Once in a generation” Marinus Link construction begins with sod turn - Pulse Tasmania\", Google News (en), 2026-10-02  \n[5] \"“Every project is controversial in some form:” Ceremonial sod turn marks Marinus Link construct... - Renew Economy\", Google News (en), 2026-10-06  \n[6] \"Construction officially underway on Project Marinus - Energy Source & Distribution\", Google News (en), 2026-10-05  \n[7] \"Construction officially kicks off on Project Marinus - pv magazine Australia\", Google News (en), 2026-10-05  \n[8] \"Undersea cable will power Victoria but may ruin dairy farmers - SMH.com.au\", Google News (en), 2026-10-04\n\n\n**Disclaimer:** This response is for informational purposes only and is not a substitute for professional medical advice. Always consult with a qualified healthcare provider before making any decisions regarding your health.\n",
+        "escalation_reason": [
+          "insufficient_evidence"
+        ],
+        "heavy_answer": "Marinus Link has moved from approval to construction: reports dated 25 September 2026 said the project received Commonwealth approval and a licence to lay cable under Bass Strait, and reports in early October said construction had begun. The coverage confirms a construction start, not that the cable is complete or operating; it does not give a completion or service date. [2][4][6][7][10]\n\n## Key facts\n\n- Pulse Tasmania reported on 25 September that Marinus Link had been granted a licence to lay cable under Bass Strait. [4]\n- The Mercury described the project as a $5 billion Bass Strait cable project and reported a key approval on 25 September. [2]\n- The Mercury’s report said the link is designed to exchange mainland solar power by day for Tasmanian hydro power by night. [9]\n- A separate 25 September report said the final Commonwealth approval cleared the way for construction to ramp up and called the licence Australia’s first offshore transmission licence. [10]\n- Pulse Tasmania reported a ceremonial sod turn marking the start of construction on 2 October. [3]\n- On 5 October, Energy Source & Distribution and pv magazine Australia reported that construction was officially underway or had kicked off. [6][7]\n- Energynews.pro described the project as an electricity interconnector between Tasmania and Victoria in its 5 October report that construction had started. [1]\n\n## What the sources agree on\n\n- The 25 September reports describe a major Commonwealth approval or licence for the Bass Strait cable, clearing a key regulatory step. [2][4][9][10]\n- The early-October reports consistently describe construction as having started, with coverage referring to a sod turn, construction kickoff, or construction being officially underway. [1][3][5][6][7]\n\n## Where reports differ\n\n- There is no clear factual disagreement in the supplied reports: they describe approval first and construction starting afterward. [2][4][6][7][10]\n- The Mercury’s headline gives the project’s cost as $5 billion; the other supplied headlines do not give a cost. [2]\n- The Mercury’s summary describes the intended power exchange, while the other supplied reports focus mainly on approval or the start of construction. [9][1][3][4][6][7]\n- The SMH headline emphasizes possible effects on dairy farmers, but the supplied record provides no details to assess that concern. [8]\n- Pulse Tasmania’s headline calls the sod turn “Once in a generation,” and Renew Economy’s headline uses “Every project is controversial in some form”; the supplied records do not identify who said either phrase. [3][5]\n\n## Timeline\n\n- **25 September 2026:** Pulse Tasmania reported the cable-laying licence at 05:03 UTC; The Mercury reported key approval at 07:00 UTC. A separate Mercury item, dated 04:09 GMT, said the project had won approval to enter Commonwealth waters, and SGST reported final Commonwealth approval at 05:39 GMT. [2][4][9][10]\n- **2 October 2026:** Pulse Tasmania reported that a ceremonial sod turn marked the start of construction. [3]\n- **4 October 2026:** The SMH published a report framed around the cable’s possible effects on dairy farmers. [8]\n- **5 October 2026:** Energynews.pro, pv magazine Australia, and Energy Source & Distribution reported construction starting or being officially underway. [1][6][7]\n- **6 October 2026:** Renew Economy reported on the ceremonial sod turn and construction start. [5]\n\n## Open questions\n\n- The supplied reports do not state when construction will be completed or when the link is expected to begin operating. [1][3][6][7]\n- They do not provide details of the construction schedule or explain what work had begun beyond reporting a sod turn and construction kickoff. [3][5][6][7]\n- The supplied SMH record does not explain the specific concerns or impacts for dairy farmers. [8]\n\n## References\n\n[1] \"Marinus Link starts construction of its electricity interconnector in Tasmania and Victoria - energynews.pro\", energynews.pro, 2026-10-05  \n[2] \"Marinus Link wins key approval for $5 billion Bass Strait cable project - The Mercury\", The Mercury, 2026-09-25  \n[3] \"“Once in a generation” Marinus Link construction begins with sod turn - Pulse Tasmania\", Pulse Tasmania, 2026-10-02  \n[4] \"Marinus Link granted licence to lay cable under Bass Strait - Pulse Tasmania\", Pulse Tasmania, 2026-09-25  \n[5] \"“Every project is controversial in some form:” Ceremonial sod turn marks Marinus Link construct... - Renew Economy\", Renew Economy, 2026-10-06  \n[6] \"Construction officially underway on Project Marinus - Energy Source & Distribution\", Energy Source & Distribution, 2026-10-05  \n[7] \"Construction officially kicks off on Project Marinus - pv magazine Australia\", pv magazine Australia, 2026-10-05  \n[8] \"Undersea cable will power Victoria but may ruin dairy farmers - SMH.com.au\", SMH.com.au, 2026-10-04  \n[9] \"Federal government grants approval for Marinus Link cable to be laid under Bass Strait\", The Mercury, 2026-09-25  \n[10] \"Marinus Link cleared for construction with Australia’s first offshore transmission licence\", SGST, 2026-09-25\n\n\n**Disclaimer:** This response is for informational purposes only and is not a substitute for professional medical advice. Always consult with a qualified healthcare provider before making any decisions regarding your health.\n",
+        "rescued": true,
+        "rescue_status": "rescued",
+        "light_latency_seconds": 24.453698149000047,
+        "latency_delta_seconds": 36.29096539999955,
+        "token_delta": 11906,
+        "cost_delta_usd": null,
+        "final_quality": {
+          "supported": true,
+          "confidence": 0.94,
+          "unsupported_key_claim": false,
+          "conflict": false,
+          "confidence_kind": "uncalibrated_model_support_assessment"
+        },
+        "selected": "heavy",
+        "flag_enabled": true,
+        "validation_kind": "model_support_assessment_not_independent_truth",
+        "q": "What is the status of the Tasmanian Marinus Link power cable project?",
+        "n": 6,
+        "display_window": "supplemental_or_unmatched"
+      },
+      {
+        "light_answer": "The supplied articles do not report on the Port of Duqm expansion in Oman, so they provide no verified update on its scope, schedule, cost or progress. Coverage in the material provided is limited: none of the six articles is about Duqm or the expansion. [1][2][3][4][5][6]\n\n### Key facts\n- None of the supplied articles mentions the Port of Duqm expansion. [1][2][3][4][5][6]\n- The articles cover U.S. college and professional football, a dementia-caregiver support network, and a Louis Vuitton fashion show—not the Oman port project. [1][2][3][4][5][6]\n\n### What the sources agree on\n- There is no information about the Port of Duqm expansion to compare across these sources. [1][2][3][4][5][6]\n\n### Where reports differ\n- No reports about the project are included, so there are no project details or differing accounts to compare. [1][2][3][4][5][6]\n\n### Timeline\n- The supplied publication dates range from October 6 to October 7, 2026, but none of the articles reports an event or update concerning Duqm. [1][2][3][4][5][6]\n\n### Open questions\n- The material does not establish what work is planned or underway, its cost, timeline, capacity, or which organisations are responsible for the expansion.\n\n### References:\n[1] \"Are the 5-0 Huskers Ready to Take the Next B1G Step? - Sports Illustrated\", Sports Illustrated, 2026-10-06  \n[2] \"The Dubin Center Announces Expansion of Free Dementia Caregiver Support Network into Sarasota and Manatee Counties -- and it's personal. - PR Newswire\", PR Newswire, 2026-10-06  \n[3] \"The 49ers are Underutilizing Rookie Running Back Kaelon Black - Sports Illustrated\", Sports Illustrated, 2026-10-06  \n[4] \"Rams Rookie Report Cards After Week 4 (And an Update on the Ones That Got Away) - Sports Illustrated\", Sports Illustrated, 2026-10-06  \n[5] \"Louis Vuitton designs for a warmer world at Spring/Summer 2027 show\", Channel News Asia, 2026-10-07  \n[6] \"The Oklahoma Defense Is Better Than Its Record, and Texas Better Treat It That Way - Sports Illustrated\", Sports Illustrated, 2026-10-06\n\n\n**Disclaimer:** This response is for informational purposes only and is not a substitute for professional medical advice. Always consult with a qualified healthcare provider before making any decisions regarding your health.\n",
+        "escalation_reason": [
+          "no_credible_evidence"
+        ],
+        "heavy_answer": null,
+        "rescued": null,
+        "rescue_status": "not_escalated",
+        "light_latency_seconds": 10.442824237999957,
+        "latency_delta_seconds": 0.0,
+        "token_delta": null,
+        "cost_delta_usd": null,
+        "final_quality": null,
+        "selected": "abstain",
+        "flag_enabled": true,
+        "validation_kind": "model_support_assessment_not_independent_truth",
+        "q": "What are the latest reports on the Port of Duqm expansion in Oman?",
+        "n": 8,
+        "display_window": "main"
+      },
+      {
+        "light_answer": "The supplied coverage does not say what the Ministry of Moonlight announced about the Zephyr Valley Tidal Accord. Coverage found was limited: the six articles provided concern other subjects, and their available headlines and leads do not report an announcement about the Ministry or the Accord. [1][2][3][4][5][6]\n\n### Key facts\n- None of the supplied articles reports an announcement about the Zephyr Valley Tidal Accord. [1][2][3][4][5][6]\n\n### What the sources agree on\n- There is no shared reporting about the Ministry of Moonlight or the Accord in the supplied articles. [1][2][3][4][5][6]\n\n### Where reports differ\n- The articles cover unrelated topics: Bow Valley photography, a Dutch mayor’s planned visit to Hamilton and the RHLI, and NFL or fantasy football coverage. They offer no competing accounts of the Accord. [1][2][3][4][5][6]\n\n### Timeline\n- The available publication dates run from October 4 to October 7, 2026, but do not establish a timeline for any announcement about the Accord. [1][2][3][4][5][6]\n\n### Open questions\n- Whether the Ministry made an announcement, and what it said, cannot be determined from the provided articles. [1][2][3][4][5][6]\n\nReferences:  \n[1] \"PHOTOS: The past week in photography in the Bow Valley: Photo Gallery - Rocky Mountain Outlook\", Rocky Mountain Outlook, 2026-10-04  \n[2] \"Dutch mayor to visit Hamilton and the RHLI next week - FlamboroughToday.com\", flamboroughtoday.com, 2026-10-06  \n[3] \"Albert Breer’s Notes: It Was a Mistake to Judge the Falcons After Week 2 - Sports Illustrated\", Sports Illustrated, 2026-10-06  \n[4] \"Rams Rookie Report Cards After Week 4 (And an Update on the Ones That Got Away) - Sports Illustrated\", Sports Illustrated, 2026-10-06  \n[5] \"Chiefs Stock Report: Three Players Rising and Falling After Week 4 - Sports Illustrated\", Sports Illustrated, 2026-10-06  \n[6] \"Emeka Egbuka, DeVaughn Vele, and 6 Other Must-Sit Fantasy Football Wide Receivers in Week 5 - Sports Illustrated\", Sports Illustrated, 2026-10-07\n\n\n**Disclaimer:** This response is for informational purposes only and is not a substitute for professional medical advice. Always consult with a qualified healthcare provider before making any decisions regarding your health.\n",
+        "escalation_reason": [
+          "no_credible_evidence"
+        ],
+        "heavy_answer": null,
+        "rescued": null,
+        "rescue_status": "not_escalated",
+        "light_latency_seconds": 13.606972526999925,
+        "latency_delta_seconds": 0.0,
+        "token_delta": null,
+        "cost_delta_usd": null,
+        "final_quality": null,
+        "selected": "abstain",
+        "flag_enabled": true,
+        "validation_kind": "model_support_assessment_not_independent_truth",
+        "q": "What did the Ministry of Moonlight announce about the Zephyr Valley Tidal Accord this week?",
+        "n": 9,
+        "display_window": "main"
+      },
+      {
+        "light_answer": "The latest headline in the supplied coverage is from *The Maritime Executive*, dated October 5, 2026: it reports a business boom at Duqm’s drydock amid conflict in the Gulf. Other reports published from September 23 to October 2 describe investment, refinery and power projects, oil-storage plans and a possible Saudi pipeline link, but the supplied material contains headlines and publication metadata—not article text—so it does not establish project details or timelines. [1–10]\n\n### Key facts\n\n- On October 5, *The Maritime Executive* reported a business boom at Oman’s Duqm drydock amid conflict in the Gulf; the supplied headline gives no figures or details about the business. [1]\n- On September 23, *Construction Review* reported that OQ8 was advancing a processing expansion described in its headline as a “$9 Billion Duqm Refinery Project.” [2]\n- On October 2, *Oman Observer* reported that a Chinese contractor had won two Duqm power-project packages; its headline does not name the contractor or describe the packages. [3]\n- On October 2, *MEES* raised the possibility of Saudi Arabia planning a bypass pipeline to Duqm, phrasing it as a question rather than a confirmed plan. [4]\n- *Oman Observer* reported on September 30 that Oman was targeting oil-storage capacity of 10 million barrels at Duqm. [5]\n- *Transport Topics*, on September 29, reported that Oman planned to boost oil storage as Gulf nations seek a Strait of Hormuz bypass; its headline gives no storage target. [7]\n- On September 24, streamlinefeed.co.ke reported 141% investment growth in Oman’s Duqm Special Economic Zone since 2021. [6]\n- Oman News Agency reported on September 23 that committed cumulative investment in Duqm had reached RO 8.8 billion; separately, *Muscat Daily* and PressReader reported that Sultan Haitham reviewed economic and investment projects at the SEZ in Duqm. [8][9][10]\n\n### What the sources agree on\n\n- *Muscat Daily* and PressReader both report that Sultan Haitham reviewed economic or investment projects at Duqm’s SEZ; neither supplied headline provides further detail about the projects reviewed. [8][9]\n- *Oman Observer* and *Transport Topics* both identify oil storage at Duqm as a focus, though only *Oman Observer* gives a target: 10 million barrels. [5][7]\n\n### Where reports differ\n\n- The oil-storage reports differ in emphasis: *Oman Observer* gives a specific 10-million-barrel target, while *Transport Topics* frames the planned increase in the context of Gulf nations seeking a Hormuz bypass without stating a capacity figure. [5][7]\n- The figures in the refinery and investment headlines refer to different things: *Construction Review* describes a $9 billion refinery project, while Oman News Agency reports RO 8.8 billion in committed cumulative investment across Duqm. The supplied information does not clarify how those figures relate. [2][10]\n- The other headlines focus on separate developments—drydock business, power-project packages, investment growth and a possible Saudi pipeline—rather than reporting conflicting figures or accounts of the same project. [1][3][4][6]\n\n### Timeline\n\n- **September 23, 2026, 07:00 UTC:** *Construction Review* reports OQ8’s processing expansion at the Duqm refinery. [2]\n- **September 23, 2026, 17:46 UTC:** Oman News Agency reports committed cumulative investment in Duqm of RO 8.8 billion. [10]\n- **September 23, 2026, 18:55 UTC:** *Muscat Daily* reports Sultan Haitham’s review of projects at the SEZ in Duqm. [9]\n- **September 24, 2026, 12:04 UTC:** streamlinefeed.co.ke reports 141% investment growth since 2021. [6]\n- **September 24, 2026, 22:15 UTC:** PressReader reports Sultan Haitham’s review of investment projects in Duqm. [8]\n- **September 29, 2026, 14:18 UTC:** *Transport Topics* reports Oman’s planned oil-storage boost in the context of Hormuz bypass efforts. [7]\n- **September 30, 2026, 13:12 UTC:** *Oman Observer* reports a 10-million-barrel storage target at Duqm. [5]\n- **October 2, 2026, 15:23 UTC:** *MEES* asks whether Saudi Arabia is planning a bypass pipeline to Duqm. [4]\n- **October 2, 2026, 17:17 UTC:** *Oman Observer* reports a Chinese contractor winning two Duqm power-project packages. [3]\n- **October 5, 2026, 01:05 UTC:** *The Maritime Executive* reports a business boom at Duqm’s drydock amid Gulf conflict. [1]\n\n### Open questions\n\n- The supplied reports do not specify the drydock’s business volumes, the refinery expansion’s schedule, or what the two power packages involve. [1][2][3]\n- They do not establish whether Saudi Arabia has decided to build a pipeline to Duqm, or give its route, capacity or timeline. [4]\n- They do not explain the plans or timetable for reaching the 10-million-barrel storage target, or how the refinery project’s stated cost relates to Duqm’s cumulative investment total. [2][5][10]\n\n### References:\n\n[1] \"Amidst Conflict in the Gulf, Oman's Duqm Drydock Sees Business Boom - The Maritime Executive\", The Maritime Executive, October 5, 2026  \n[2] \"$9 Billion Duqm Refinery Project: OQ8 Advances New Processing Expansion in Oman - Construction Review\", Construction Review, September 23, 2026  \n[3] \"Chinese contractor wins two Duqm power project packages - Oman Observer\", Oman Observer, October 2, 2026  \n[4] \"Saudi Planning Bypass Pipeline To Oman’s Duqm? - www.mees.com\", MEES, October 2, 2026  \n[5] \"Oman targets 10m-barrel storage capacity at Duqm - Oman Observer\", Oman Observer, September 30, 2026  \n[6] \"Oman’s Duqm Special Economic Zone records 141% investment growth since 2021 - streamlinefeed.co.ke\", streamlinefeed.co.ke, September 24, 2026  \n[7] \"Oman to boost oil storage as Gulf nations seek Hormuz bypass - Transport Topics\", Transport Topics, September 29, 2026  \n[8] \"HIS MAJESTY REVIEWS INVESTMENT PROJECTS IN DUQM - PressReader\", PressReader, September 24, 2026  \n[9] \"H M Sultan Haitham reviews economic, investment projects at SEZ in Duqm - Muscat Daily\", Muscat Daily, September 23, 2026  \n[10] \"Committed Cumulative Investment Volume in Duqm Rises to RO 8.8 Billion - وكالة الأنباء العمانية (العمانية)\", Oman News Agency, September 23, 2026\n\n\n**Disclaimer:** This response is for informational purposes only and is not a substitute for professional medical advice. Always consult with a qualified healthcare provider before making any decisions regarding your health.\n",
+        "escalation_reason": [
+          "insufficient_evidence"
+        ],
+        "heavy_answer": null,
+        "rescued": false,
+        "rescue_status": "heavy_failed",
+        "light_latency_seconds": 29.725430714999675,
+        "latency_delta_seconds": 0.36098910399960005,
+        "token_delta": 0,
+        "cost_delta_usd": null,
+        "final_quality": null,
+        "selected": "light",
+        "flag_enabled": true,
+        "error": "RuntimeError",
+        "validation_kind": "model_support_assessment_not_independent_truth",
+        "q": "What are the latest reports on the Port of Duqm expansion in Oman?",
+        "n": 8,
+        "display_window": "supplemental_or_unmatched"
+      },
+      {
+        "light_answer": "The latest on the Treaty of Quillon Bay cannot be established from the material provided: none of the six articles mentions the treaty, Norvania or the Belmar Republic. Coverage relevant to your question is therefore limited to none in this batch.\n\n### Key facts\n- The supplied articles are about other subjects—including Karl-Anthony Towns and the Knicks, the Rams, football, and physical activity—not the Treaty of Quillon Bay. [1][2][3][4][5][6]\n\n### What the sources agree on\n- None of the six supplied headlines concerns the treaty or either country. [1][2][3][4][5][6]\n\n### Where reports differ\n- No comparison is possible: the articles do not report on the treaty. [1][2][3][4][5][6]\n\n### Timeline\n- No timeline of treaty-related events can be established from these articles. Their publication dates do not provide dates for events involving the treaty. [1][2][3][4][5][6]\n\n### Open questions\n- The articles do not say what the treaty covers, whether it has been signed or implemented, or what has happened most recently between Norvania and the Belmar Republic. [1][2][3][4][5][6]\n\n### References:\n[1] \"Both sides of the contract divide between Karl-Anthony Towns and the Knicks\", ESPN, 2026-10-06  \n[2] \"Rams Rookie Report Cards After Week 4 (And an Update on the Ones That Got Away)\", Sports Illustrated, 2026-10-06  \n[3] \"SOLD OUT: MTN8 final between Orlando Pirates and Sundowns\", The South African, 2026-10-03  \n[4] \"The Oklahoma Defense Is Better Than Its Record, and Texas Better Treat It That Way\", Sports Illustrated, 2026-10-06  \n[5] \"Between Burnout And Bed Rotting, Some Humans Spend 86 Percent Of The Day Not Moving. Just 15 Minutes Could Turn Things Around\", IFLScience, 2026-10-05  \n[6] \"Karam Singh | Between the Etihad and Downing Street: Andy Burnham’s Abu Dhabi dilemma\", News24, 2026-10-04\n\n\n**Disclaimer:** This response is for informational purposes only and is not a substitute for professional medical advice. Always consult with a qualified healthcare provider before making any decisions regarding your health.\n",
+        "escalation_reason": [
+          "unsupported_key_claim"
+        ],
+        "heavy_answer": null,
+        "rescued": false,
+        "rescue_status": "heavy_failed",
+        "light_latency_seconds": 14.223353102000146,
+        "latency_delta_seconds": 0.2853497710002557,
+        "token_delta": 0,
+        "cost_delta_usd": null,
+        "final_quality": null,
+        "selected": "light",
+        "flag_enabled": true,
+        "error": "RuntimeError",
+        "validation_kind": "model_support_assessment_not_independent_truth",
+        "q": "What is the latest on the Treaty of Quillon Bay between Norvania and the Belmar Republic?",
+        "n": 10,
+        "display_window": "main"
+      },
+      {
+        "light_answer": "The reports do not establish the current status of federal funding or whether a shutdown occurred. One report says the Senate rejected competing funding bills, raising the risk of a partial shutdown on October 1; two reports dated September 25, 2026, describe unions securing the withdrawal of shutdown-related mass-firing orders or a settlement over the challenge. The Senate report’s date is unclear: its listed publication date is October 5, 2026, but its URL contains a September 19, 2025 date. [1][2][3]\n\n### Key facts\n\n- The Senate rejected competing measures to fund federal agencies for a few weeks, according to the report, increasing the risk of a partial government shutdown on October 1. [2]\n- The Senate report says leaders of both parties blamed the other side for the funding standoff. [2]\n- The National Federation of Federal Employees reported that unions won the withdrawal of mass-firing orders associated with a proposed shutdown, protecting federal employees’ jobs. [1]\n- Federal News Network reported that the Trump administration settled with unions over a challenge to shutdown-related reductions in force (RIFs). [3]\n- The two union-related reports are dated September 25, 2026; the supplied material does not state the settlement’s terms or how many employees were affected. [1][3]\n- The Senate funding report’s supplied publication date is October 5, 2026, but its URL includes “2025/09/19,” leaving the report’s date and the timing of the described funding dispute unclear. [2]\n\n### What the sources agree on\n\n- The two September 25 reports describe unions challenging shutdown-related federal workforce actions, with the dispute resolved through withdrawn orders or an administration settlement. [1][3]\n- The reports do not say that the union settlement itself resolved the federal funding dispute. [1][2][3]\n\n### Where reports differ\n\n- The Senate report focuses on Congress: it says competing funding measures were rejected and a partial shutdown on October 1 became more likely. [2]\n- The National Federation of Federal Employees frames the workforce outcome as a union victory and emphasizes withdrawal of mass-firing orders. [1]\n- Federal News Network describes the outcome as a settlement between the Trump administration and unions over a RIF challenge, but the provided summary gives no terms. [3]\n- The Senate report’s date information differs between its listed publication date and URL; the two union reports are both dated September 25, 2026. [1][2][3]\n\n### Timeline\n\n- **September 19, 2025:** The Senate report’s URL contains this date, although its listed publication date is October 5, 2026; the materials do not clarify the discrepancy. [2]\n- **Friday, date not specified in the report summary:** The Senate rejected competing funding measures, according to the report. [2]\n- **October 1:** The Senate report identifies this as the date the new budget year begins and says a partial shutdown risk was increasing. [2]\n- **September 25, 2026:** The National Federation of Federal Employees reported the withdrawal of shutdown-related mass-firing orders. [1]\n- **September 25, 2026:** Federal News Network reported a settlement over unions’ shutdown RIF challenge. [3]\n- **October 5, 2026:** The Senate report is listed with this publication date, though the URL suggests a different date. [2]\n\n### Open questions\n\n- The reports do not say whether Congress later enacted funding, whether a shutdown actually began, or what the government’s funding status is now. [2]\n- They do not explain the exact terms of the union settlement, identify the affected agencies, or quantify the number of employees whose jobs were protected. [1][3]\n- The materials do not resolve whether the Senate report describes events in 2025 or 2026. [2]\n\n### References\n\n[1] \"Unions Win Withdrawal of Shutdown Mass Firing Orders - National Federation of Federal Employees\", National Federation of Federal Employees, September 25, 2026  \n[2] \"Senate rejects competing bills to fund government, increasing risk of shutdown on Oct. 1\", Bing News (Spectrum Local News article), October 5, 2026  \n[3] \"Trump administration settles with unions over shutdown RIF challenge - Federal News Network\", Federal News Network, September 25, 2026\n\n\n**Disclaimer:** This response is for informational purposes only and is not a substitute for professional medical advice. Always consult with a qualified healthcare provider before making any decisions regarding your health.\n",
+        "escalation_reason": [
+          "no_credible_evidence"
+        ],
+        "heavy_answer": null,
+        "rescued": null,
+        "rescue_status": "not_escalated",
+        "light_latency_seconds": 18.36773778800034,
+        "latency_delta_seconds": 0.0,
+        "token_delta": null,
+        "cost_delta_usd": null,
+        "final_quality": null,
+        "selected": "abstain",
+        "flag_enabled": true,
+        "validation_kind": "model_support_assessment_not_independent_truth",
+        "q": "What is the latest on the US federal budget and any government shutdown risk?",
+        "n": 13,
+        "display_window": "main"
+      },
+      {
+        "light_answer": "The available reports point to three strands: a U.S.-proposed new round of Ukraine peace talks in the UAE, reported U.S.-Russia discussions linked to a possible oil deal, and India’s diplomatic engagement with Russia and Ukraine. The reports provide little detail on the proposals, participants or progress; the latest item, published October 6, concerns an attack on commercial vessels rather than a negotiation development. [2][3][4][5][6]\n\n### Key facts\n\n- On September 25, The Moscow Times reported that Ukraine’s President Volodymyr Zelensky said the United States had proposed a new round of Ukraine peace talks in the UAE; the headline does not give a proposed date or details of the agenda. [3]\n- On October 3, The Hill reported that U.S.-Russia talks on Ukraine involved an oil deal tied to Jared Kushner and Steve Witkoff. [2]\n- Also on October 3, The Hindu characterized the proposed oil deal discussed in connection with U.S.-Russia talks as “multi-billion dollar”; it did not identify the people involved in its headline. [4]\n- On October 5, Firstpost framed New Delhi’s peace efforts as addressing a “key lacuna” in India’s foreign policy, but the available headline is truncated and does not explain the claimed gap. [1]\n- On October 5, The Indian Express reported that External Affairs Minister S. Jaishankar had revealed when India began its latest round of talks with Russia and Ukraine; the available headline does not give the date he identified. [6]\n- On October 6, AP reported that Bulgaria’s leader said a drone attack hit two commercial vessels, and that Ukraine’s president blamed Russia; this is conflict-related context, not a reported negotiation development. [5]\n\n### What the sources agree on\n\n- The Hill and The Hindu both report that U.S.-Russia discussions concerning Ukraine involved an oil deal; The Hindu describes it as multi-billion-dollar, while The Hill’s headline associates it with Kushner and Witkoff. [2][4]\n- Firstpost and The Indian Express both describe India as pursuing peace-related diplomatic efforts involving Russia and Ukraine, though the available headlines do not give the same level of detail. [1][6]\n\n### Where reports differ\n\n- **U.S. and Russian discussions:** The Hill emphasizes the reported connection to Jared Kushner and Steve Witkoff; The Hindu emphasizes the deal’s reported multi-billion-dollar scale. These descriptions are not necessarily contradictory, but the headlines provide different details. [2][4]\n- **India’s role:** Firstpost frames New Delhi’s efforts as addressing a foreign-policy gap, while The Indian Express focuses on Jaishankar’s account of when India’s latest round of talks began. Neither available headline explains the details of the talks. [1][6]\n- **Negotiations versus conflict reporting:** The Moscow Times reports a U.S. proposal for talks in the UAE; AP’s later article reports an attack on vessels and competing attribution, not progress in negotiations. [3][5]\n\n### Timeline\n\n- **September 25:** The Moscow Times reported Zelensky’s statement that the United States had proposed a new round of Ukraine peace talks in the UAE. [3]\n- **October 3, 12:11:** The Hill published its report about U.S.-Russia talks involving an oil deal tied to Kushner and Witkoff. [2]\n- **October 3, 15:50:** The Hindu published its report describing the oil deal as multi-billion-dollar. [4]\n- **October 5, 05:57:** Firstpost published its headline on New Delhi’s active peace efforts. [1]\n- **October 5, 16:21:** The Indian Express published its report on Jaishankar’s account of when India began its latest round of talks. [6]\n- **October 6, 23:34:** AP published its report about the drone attack on two commercial vessels and Ukraine’s president blaming Russia. [5]\n\nThe dates and times above are publication timestamps in the supplied records; the reports do not establish when the talks or vessel attack took place. [1][2][3][4][5][6]\n\n### Open questions\n\n- When would the proposed UAE talks take place, who would attend, and what would be on the agenda? [3]\n- What are the terms of the reported oil deal, and how directly is it connected to negotiations on Ukraine? [2][4]\n- What date did Jaishankar say India began its latest round of talks, and what came out of them? [6]\n- What “key lacuna” did Firstpost mean, and what specific steps has New Delhi taken to address it? [1]\n- What further details, evidence or responses were reported about the vessel attack? The available AP headline does not provide them. [5]\n\n**Coverage is limited to headlines and leads in the supplied material, so these reports do not establish whether the proposals or discussions produced concrete progress.** [1][2][3][4][5][6]\n\n### References:\n[1] \"Ukraine-Russia war: New Delhi’s active peace efforts address a key lacuna at the heart of India’s foreign p...\", Firstpost, 2026-10-05  \n[2] \"US, Russia talks on Ukraine involve oil deal tied to Kushner, Witkoff: Report\", The Hill, 2026-10-03  \n[3] \"U.S. Proposed New Round of Ukraine Peace Talks in UAE, Zelensky Says\", The Moscow Times, 2026-09-25  \n[4] \"U.S.-Russia talks on Ukraine involve multi-billion dollar oil deal: report\", The Hindu, 2026-10-03  \n[5] \"Bulgaria's leader says drone attack hits 2 commercial vessels, and Ukraine's president blames Russia\", AP News, 2026-10-06  \n[6] \"When did India begin latest round of talks with Russia, Ukraine? Jaishankar reveals\", The Indian Express, 2026-10-05\n\n\n**Disclaimer:** This response is for informational purposes only and is not a substitute for professional medical advice. Always consult with a qualified healthcare provider before making any decisions regarding your health.\n",
+        "escalation_reason": [],
+        "heavy_answer": null,
+        "rescued": null,
+        "rescue_status": "not_escalated",
+        "light_latency_seconds": 27.727423008000187,
+        "latency_delta_seconds": 0.0,
+        "token_delta": null,
+        "cost_delta_usd": null,
+        "final_quality": null,
+        "selected": "light",
+        "flag_enabled": true,
+        "validation_kind": "model_support_assessment_not_independent_truth",
+        "q": "What are the latest developments in the Ukraine peace negotiations?",
+        "n": 14,
+        "display_window": "main"
+      },
+      {
+        "light_answer": "The coverage provided does not establish whether a US federal shutdown is currently likely or imminent. It reports that the 2027 fiscal year began and that the Trump administration settled a unions’ challenge over mass-firing orders during a shutdown, but it gives no details about federal funding legislation or a looming funding deadline; coverage found on the budget and shutdown risk is limited. [1][2][3][4]\n\n### Key facts\n\n- An article published on October 1 says the 2027 fiscal year begins, but the supplied information does not describe what changes or how the government will operate. [1]\n- Reuters reported on September 25 that the Trump administration settled unions’ legal challenge to mass layoffs during a shutdown. [4]\n- Federal News Network also reported a settlement with unions over a shutdown-related reduction-in-force challenge. [2]\n- The National Federation of Federal Employees described the outcome as unions winning the withdrawal of shutdown mass-firing orders. [3]\n- The supplied article information does not specify an appropriations vote, a funding deadline, or a forecast of another shutdown. [1][2][3][4]\n\n### What the sources agree on\n\n- The September 25 reports describe a settlement involving the Trump administration and unions over mass-firing or layoff actions associated with a shutdown. [2][3][4]\n- All three reports about that dispute are dated September 25, 2026. [2][3][4]\n\n### Where reports differ\n\n- Reuters frames the matter as a settlement of unions’ “legal challenge to mass layoffs during shutdown”; Federal News Network calls it a “shutdown RIF challenge”; and the National Federation of Federal Employees emphasizes the withdrawal of mass-firing orders. These headlines describe the same dispute in different terms, but the supplied information does not give the settlement’s detailed terms. [2][3][4]\n\n### Timeline\n\n- **September 25, 2026:** Reuters, Federal News Network, and the National Federation of Federal Employees reported on the settlement or withdrawal of shutdown-related mass-firing orders. The supplied publication dates do not show one of these outlets reporting ahead of the others. [2][3][4]\n- **October 1, 2026:** An article said the 2027 fiscal year begins; the supplied information does not detail its funding status. [1]\n\n### Open questions\n\n- The supplied reports do not say whether Congress has enacted funding for the 2027 fiscal year or whether a continuing resolution is in place. [1]\n- They do not identify a next funding deadline or assess the likelihood of a future shutdown. [1][2][3][4]\n- The reports on the union dispute do not spell out the settlement’s terms or how it affects the employees involved. [2][3][4]\n\n### References\n\n[1] \"The 2027 fiscal year begins: What's changing and how the federal government will operate\", voz.us, 2026-10-01  \n[2] \"Trump administration settles with unions over shutdown RIF challenge\", Federal News Network, 2026-09-25  \n[3] \"Unions Win Withdrawal of Shutdown Mass Firing Orders\", National Federation of Federal Employees, 2026-09-25  \n[4] \"Trump administration settles unions' legal challenge to mass layoffs during shutdown\", Reuters, 2026-09-25\n\n\n**Disclaimer:** This response is for informational purposes only and is not a substitute for professional medical advice. Always consult with a qualified healthcare provider before making any decisions regarding your health.\n",
+        "escalation_reason": [
+          "insufficient_evidence"
+        ],
+        "heavy_answer": "The latest item provided says the Senate rejected competing short-term funding measures, increasing the risk of a partial federal shutdown around October 1, when the 2027 fiscal year began. But the evidence does not say whether a shutdown actually occurred or what the government’s funding status is now; coverage found here is limited. [1][12]\n\n## Key facts\n\n- The 2027 federal fiscal year began on October 1, 2026, according to the headline published by voz.us that day. [1]\n- A report published October 5 says the Senate rejected competing measures intended to fund federal agencies for a few weeks. [12]\n- That report says the rejection increased the prospect of a partial shutdown on October 1, but it does not provide vote totals or say whether a shutdown followed. [12]\n- Reuters, Federal News Network and the National Federation of Federal Employees each reported a Trump administration settlement with unions concerning mass-firing orders or layoffs during a shutdown. [3][4][9]\n- The supplied headlines do not give the settlement’s terms or say whether it affected funding for federal agencies. [3][4][9]\n- The October 1 fiscal-year article’s headline promises details about changes and how the government would operate, but the supplied material does not include those details. [1]\n\n## What the sources agree on\n\n- Reuters, Federal News Network and the National Federation of Federal Employees all describe a settlement between the Trump administration and unions over shutdown-related mass layoffs or firing orders. [3][4][9]\n\n## Where reports differ\n\n- Reuters frames the settlement as resolving the unions’ “legal challenge to mass layoffs”; Federal News Network calls it a “RIF challenge”; and the National Federation of Federal Employees frames it as a union victory involving withdrawal of shutdown mass-firing orders. The supplied material does not provide enough detail to determine whether these descriptions refer to different terms or simply emphasize different aspects of the same settlement. [3][4][9]\n- The Senate funding report is dated October 5, but says the rejected measures raised shutdown prospects on October 1. The supplied information does not clarify the timing of the votes relative to that date or the government’s status afterward. [12]\n\n## Timeline\n\n- **September 25, 2026:** Reuters, Federal News Network and the National Federation of Federal Employees published reports about the administration’s settlement with unions over shutdown-related layoffs or firing orders. The publication dates do not establish when the settlement itself was reached. [3][4][9]\n- **October 1, 2026:** The 2027 fiscal year began, according to the voz.us headline published that day. [1]\n- **October 5, 2026:** A report said the Senate had rejected competing short-term funding measures and described increased shutdown prospects for October 1. It says the Senate acted “on Friday,” but the supplied material does not state the calendar date of that Friday. [12]\n\n## Open questions\n\n- Did a partial or full federal shutdown occur, and what is the current funding status?\n- What were the Senate vote totals, and which funding measures were rejected? [12]\n- What were the terms of the administration’s settlement with the unions, and what firing orders or layoffs did it cover? [3][4][9]\n- What specific changes to government operations accompanied the start of the 2027 fiscal year? [1]\n\n## References:\n\n[1] \"The 2027 fiscal year begins: What's changing and how the federal government will operate\", voz.us, October 1, 2026  \n[3] \"Trump administration settles with unions over shutdown RIF challenge\", Federal News Network, September 25, 2026  \n[4] \"Unions Win Withdrawal of Shutdown Mass Firing Orders\", National Federation of Federal Employees, September 25, 2026  \n[9] \"Trump administration settles unions' legal challenge to mass layoffs during shutdown\", Reuters, September 25, 2026  \n[12] \"Senate rejects competing bills to fund government, increasing risk of shutdown on Oct. 1\", Bing News, October 5, 2026\n\n\n**Disclaimer:** This response is for informational purposes only and is not a substitute for professional medical advice. Always consult with a qualified healthcare provider before making any decisions regarding your health.\n",
+        "rescued": false,
+        "rescue_status": "not_rescued",
+        "light_latency_seconds": 25.318957749999754,
+        "latency_delta_seconds": 29.489485256999615,
+        "token_delta": 12654,
+        "cost_delta_usd": null,
+        "final_quality": {
+          "supported": false,
+          "confidence": 0.9,
+          "unsupported_key_claim": true,
+          "conflict": false,
+          "confidence_kind": "uncalibrated_model_support_assessment"
+        },
+        "selected": "light",
+        "flag_enabled": true,
+        "validation_kind": "model_support_assessment_not_independent_truth",
+        "q": "What is the latest on the US federal budget and any government shutdown risk?",
+        "n": 13,
+        "display_window": "supplemental_or_unmatched"
+      },
+      {
+        "light_answer": "The latest item in this coverage is CNBC’s October 5 report that Russia was stepping up attacks on Kyiv infrastructure as the U.S. made a fresh push for peace talks. The October 3 headlines also say U.S.-Russia discussions now involve an oil deal linked to Trump allies, but the articles’ supplied descriptions do not explain its terms or how it relates to negotiations. Coverage found was limited to headlines and brief descriptions, so the precise proposals, participants’ positions, and current status of talks cannot be established from these materials alone. [5][1][2]\n\n### Key facts\n\n- On October 5, CNBC reported a fresh U.S. push for peace talks alongside stepped-up Russian attacks on Kyiv infrastructure. [5]\n- On October 3, The New York Times reported that U.S.-Russia talks on Ukraine now involve an oil deal tied to Trump allies. [2]\n- The Hill’s October 3 headline names Jared Kushner and Steve Witkoff in connection with an oil deal discussed in U.S.-Russia talks. [1]\n- Al Jazeera reported on September 25 that the U.S. was seeking to revive Russia-Ukraine ceasefire talks and that seven people had been killed in Kyiv. [4]\n- Reuters reported on September 25 that Vladimir Putin said Ukraine peace proposals were on the table, while Russia had to weigh its interests. [8]\n- CBS News reported on September 26 that Russia accused Europe of blocking peace talks, while Donald Trump called on Volodymyr Zelenskyy to “settle with Putin.” [3]\n- The Christian Science Monitor’s September 26 headline said Russia trusted its military strategy as the U.S. pitched peace talks. [7]\n- Le Monde’s October 2 headline characterized Moscow’s position as “First surrender, then negotiation”; the Atlantic Council’s September 29 headline framed Putin’s options as “Total victory or endless war.” [9][10]\n\n### What the sources agree on\n\n- The U.S. was making efforts to advance or revive talks: Al Jazeera reported a push to revive ceasefire talks on September 25, and CNBC reported a fresh U.S. push on October 5. [4][5]\n- The headlines indicate that Russia’s military actions or strategy remained part of the picture alongside diplomacy: Al Jazeera reported deaths in Kyiv, CNBC reported attacks on Kyiv infrastructure, and the Christian Science Monitor highlighted Russia’s military strategy. [4][5][7]\n\n### Where reports differ\n\n- **U.S. outlets:** CNBC emphasizes attacks on Kyiv infrastructure occurring alongside a renewed U.S. diplomatic push. The New York Times and The Hill instead highlight an oil deal tied to Trump allies; The Hill’s headline specifically names Kushner and Witkoff. [5][2][1]\n- **International outlets:** Al Jazeera describes a U.S. effort to revive ceasefire talks and reports seven deaths in Kyiv. Reuters focuses on Putin’s statement that proposals are on the table while Russia weighs its interests. CBS News emphasizes Russia’s accusation against Europe and Trump’s appeal to Zelenskyy. [4][8][3]\n- The Christian Science Monitor and Le Monde emphasize a hard-line Russian posture, while the Atlantic Council headline presents a stark assessment of Putin’s options. The supplied descriptions do not provide the underlying arguments or details behind those framings. [7][9][10]\n- The University of North Carolina at Chapel Hill’s headline asks whether the war will last forever, but the supplied description does not give a specific negotiation development. [6]\n\n### Timeline\n\n- **September 25, 2026, 07:00 UTC:** Reuters reported Putin’s remarks about peace proposals and Russia’s interests; Al Jazeera reported at the same time that the U.S. was seeking to revive ceasefire talks and that seven people had been killed in Kyiv. The timestamps do not establish which report appeared first. [8][4]\n- **September 26, 2026, 07:00 UTC:** CBS News reported Russia’s accusation that Europe was blocking talks and Trump’s appeal to Zelenskyy; the Christian Science Monitor reported that Russia trusted its military strategy as the U.S. pitched talks. [3][7]\n- **September 29, 2026, 17:33 UTC:** The Atlantic Council published a headline presenting Putin’s options as total victory or endless war. [10]\n- **October 2, 2026, 03:30 UTC:** Le Monde published a headline describing Moscow’s position as “First surrender, then negotiation.” [9]\n- **October 3, 2026, 07:00 UTC:** The University of North Carolina at Chapel Hill published a broad article asking whether the war would last forever. [6]\n- **October 3, 2026, 09:02 UTC:** The New York Times reported that U.S.-Russia talks now involved an oil deal tied to Trump allies. [2]\n- **October 3, 2026, 12:11 UTC:** The Hill reported on an oil deal tied to Kushner and Witkoff in U.S.-Russia talks. [1]\n- **October 5, 2026, 08:12 UTC:** CNBC reported stepped-up Russian attacks on Kyiv infrastructure as the U.S. made a fresh push for peace talks. [5]\n\n### Open questions\n\n- What the reported oil deal involves, who is negotiating it, and whether it is formally connected to a peace agreement are not explained in the supplied descriptions. [1][2]\n- The materials do not identify the proposals being discussed, whether Ukraine or Russia has accepted or rejected particular terms, or whether a ceasefire meeting has been scheduled. [3][4][8]\n- The articles’ supplied headlines do not explain what steps the U.S. is taking in its latest push, or provide details of the reported attacks and their effects beyond the headlines. [4][5]\n\n### References\n\n[1] \"US, Russia talks on Ukraine involve oil deal tied to Kushner, Witkoff: Report\", The Hill, 2026-10-03  \n[2] \"U.S.-Russia Talks on Ukraine Now Involve an Oil Deal Tied to Trump Allies\", The New York Times, 2026-10-03  \n[3] \"Russia accuses Europe of blocking Ukraine peace talks as Trump calls on Zelenskyy to \\\"settle with Putin\\\"\", CBS News, 2026-09-26  \n[4] \"US seeks to revive Russia-Ukraine ceasefire talks as seven killed in Kyiv\", Al Jazeera, 2026-09-25  \n[5] \"Russia ramps up attacks on Kyiv infrastructure as U.S. makes fresh push for peace talks\", CNBC, 2026-10-05  \n[6] \"Will the Russia-Ukraine war last forever?\", The University of North Carolina at Chapel Hill, 2026-10-03  \n[7] \"As US pitches peace talks, Russia trusts in its military strategy\", Christian Science Monitor, 2026-09-26  \n[8] \"Putin says all Ukraine peace proposals on table, but Russia must weigh its interests\", Reuters, 2026-09-25  \n[9] \"War in Ukraine: 'First surrender, then negotiation. These are Moscow's words'\", Le Monde, 2026-10-02  \n[10] \"Vladimir Putin only has two options in Ukraine: Total victory or endless war\", Atlantic Council, 2026-09-29\n\n\n**Disclaimer:** This response is for informational purposes only and is not a substitute for professional medical advice. Always consult with a qualified healthcare provider before making any decisions regarding your health.\n",
+        "escalation_reason": [
+          "insufficient_evidence"
+        ],
+        "heavy_answer": null,
+        "rescued": false,
+        "rescue_status": "heavy_failed",
+        "light_latency_seconds": 27.343564325000443,
+        "latency_delta_seconds": 0.4005373330001021,
+        "token_delta": 0,
+        "cost_delta_usd": null,
+        "final_quality": null,
+        "selected": "light",
+        "flag_enabled": true,
+        "error": "RuntimeError",
+        "validation_kind": "model_support_assessment_not_independent_truth",
+        "q": "What are the latest developments in the Ukraine peace negotiations?",
+        "n": 14,
+        "display_window": "supplemental_or_unmatched"
+      },
+      {
+        "light_answer": "The latest report provided, published by HuffPost on October 6, says that roughly a year after the Israel-Hamas ceasefire, Palestinians in Gaza still face airstrikes, displacement, limited food and water, and a severe aid shortage. A UN report published October 2 also describes continuing barriers to humanitarian aid, while Anadolu Ajansı reported on September 24 that Egypt was calling for sustained access and early recovery efforts. Coverage found here is limited to these three reports; they do not establish whether ceasefire conditions or aid access have changed since their publication. [1][2][3]\n\n### Key facts\n\n- On September 24, Anadolu Ajansı reported that Egypt urged sustained humanitarian access to Gaza and the start of early recovery, including rebuilding; the report’s available summary gives no specific methods or outcomes. [1]\n- On October 2, JURIST reported that the UN said Palestinians still faced deprivation of basic rights, including access to clean water, adequate shelter, healthcare, and education, nearly one year after the ceasefire agreement. [2]\n- JURIST quoted Acting UN Special Coordinator for the Middle East Peace Process Ramiz Alakbarov saying: “we still have not resolved a very cyclical matter related to water and sanitation, people don’t have access to clean water in sufficient quantities.” [2]\n- On October 6, HuffPost reported that Palestinians continued to face Israeli airstrikes, limited food and water, mass displacement, and a severe humanitarian aid shortage. [3]\n- HuffPost reported that Israel controlled about 70% of the Gaza Strip and described a “yellow line” that bars Palestinians from crossing. [3]\n- HuffPost characterized the ceasefire agreement between Israel and Hamas as fragile and said it had been reached almost exactly one year before its October 6 report. [3]\n\n### What the sources agree on\n\n- The reports point to unresolved humanitarian needs and aid-access concerns in Gaza: Anadolu Ajansı reports Egypt’s call for sustained access, JURIST describes continuing obstacles and deprivation, and HuffPost reports a severe aid shortage. [1][2][3]\n- The October reports place the ceasefire at roughly one year earlier: JURIST says “nearly one year” after the agreement, and HuffPost says “almost exactly one year.” [2][3]\n\n### Where reports differ\n\n- **Anadolu Ajansı** focuses on Egypt’s diplomatic appeal for sustained aid access and early recovery. Its available summary does not give details about the obstacles, aid quantities, or results of the appeal. [1]\n- **JURIST** centers on the UN’s account of continuing deprivation and specifically highlights water and sanitation; it reports Alakbarov’s remarks about insufficient clean water. [2]\n- **HuffPost** emphasizes the continued effects of the conflict and the situation on the ground, including Israeli airstrikes, mass displacement, and Israel’s reported control of about 70% of Gaza. [3]\n- The descriptions of the ceasefire differ in wording: JURIST calls it a “ceasefire agreement,” while HuffPost calls it a “fragile ceasefire” and uses the phrase “so-called ceasefire” in its headline. [2][3]\n\n### Timeline\n\n- **September 24, 2026:** Anadolu Ajansı reports Egypt’s call for sustained humanitarian access to Gaza and the start of early recovery. [1]\n- **October 2, 2026:** JURIST reports the UN’s account of continuing obstacles and deprivation nearly a year after the ceasefire. [2]\n- **October 6, 2026:** HuffPost reports that humanitarian hardships and displacement persist almost exactly a year after the ceasefire agreement. [3]\n\n### Open questions\n\n- The reports do not provide a current account of whether the ceasefire is holding or details of any violations after publication. [1][2][3]\n- They do not quantify how much humanitarian aid is entering Gaza, how often it is reaching people, or what specific barriers are preventing delivery. [1][2][3]\n- The reports do not say whether Egypt’s call for sustained access or early recovery led to concrete changes. [1]\n- The reports do not establish how the reported “yellow line” is enforced or give further details about its effects on movement. [3]\n\n### References\n\n[1] \"Egypt urges 'sustained' humanitarian access to Gaza, start of early recovery\", Anadolu Ajansı, September 24, 2026  \n[2] \"UN reports continued obstacles to humanitarian aid delivery in Gaza\", JURIST, October 2, 2026  \n[3] \"One Year Into Gaza's So-Called Ceasefire, Palestinians Still Live Among Devastation\", HuffPost, October 6, 2026\n\n\n**Disclaimer:** This response is for informational purposes only and is not a substitute for professional medical advice. Always consult with a qualified healthcare provider before making any decisions regarding your health.\n",
+        "escalation_reason": [
+          "unsupported_key_claim"
+        ],
+        "heavy_answer": null,
+        "rescued": false,
+        "rescue_status": "heavy_failed",
+        "light_latency_seconds": 21.49804051800038,
+        "latency_delta_seconds": 0.9040702669999519,
+        "token_delta": 0,
+        "cost_delta_usd": null,
+        "final_quality": null,
+        "selected": "light",
+        "flag_enabled": true,
+        "error": "RuntimeError",
+        "validation_kind": "model_support_assessment_not_independent_truth",
+        "q": "What is the latest on the Gaza ceasefire and humanitarian aid access?",
+        "n": 15,
+        "display_window": "main"
+      },
+      {
+        "light_answer": "The latest headlines in the material provided—published on October 6, 2026—describe Gaza’s ceasefire as a year old but Palestinians still living amid devastation, while aid access remains a concern in other recent reports. The headlines indicate continuing obstacles and delays, but the information provided does not establish the ceasefire’s current operational status or how much aid is entering Gaza. [2][7][1][8]\n\n### Key facts\n\n- Jurist reported on October 2 that the UN had described “continued obstacles” to humanitarian aid delivery in Gaza. [1]\n- Al Jazeera reported on October 3 that the WHO warned of “devastating consequences” from delayed aid entry into Gaza. [8]\n- On September 24, TRT World reported that Egypt urged sustained, unhindered aid access to Gaza. [3]\n- Egypt Today reported that Egypt called for sustained aid access and Palestinian territorial unity at a roundtable hosted by Miliband. [5]\n- DAWN’s September 24 headline accused Maj.-Gens. Ghassan Alian and Yoram Halevy of administering a campaign of starvation in Gaza; the material provided does not include details supporting or responding to that allegation. [4]\n- The Washington Institute published an article on October 6 about how Hamas had kept its grip on governance one year after the Gaza ceasefire. [2]\n- Yahoo News Singapore published an October 6 report describing Palestinians as still living amid devastation one year into what its headline called Gaza’s “so-called ceasefire.” [7]\n- The European External Action Service published a September 23 “Call to Action” concerning Palestinian children in the West Bank and Gaza. [6]\n\n### What the sources agree on\n\n- Multiple headlines identify aid access as an ongoing concern: Jurist refers to continued obstacles, Al Jazeera to delayed aid entry, and TRT World and Egypt Today to Egypt’s call for sustained access. [1][3][5][8]\n- Two October 6 headlines frame their coverage around the ceasefire’s one-year mark, while emphasizing different issues: Hamas’s governance in The Washington Institute and continuing devastation for Palestinians in Yahoo News Singapore. [2][7]\n\n### Where reports differ\n\n- Egypt-focused coverage emphasizes Egypt’s call for sustained, unhindered aid access; Egypt Today also mentions Palestinian territorial unity and the Miliband-hosted roundtable, details not present in TRT World’s headline. [3][5]\n- The Washington Institute’s headline focuses on Hamas retaining a grip on governance, while Yahoo News Singapore emphasizes Palestinians’ continuing devastation and uses the phrase “so-called ceasefire.” [2][7]\n- DAWN presents an accusation against Ghassan Alian and Yoram Halevy; the other headlines listed here focus on aid access, governance, children, or the ceasefire’s effects rather than that allegation. [4]\n- The headlines do not provide directly comparable aid quantities or conflicting figures, so a numerical comparison is not possible from the supplied material. [1][3][5][8]\n\n### Timeline\n\n- **September 23:** The European External Action Service published its “Call to Action” concerning Palestinian children in the West Bank and Gaza. [6]\n- **September 24, 02:42 UTC:** Egypt Today published its report on Egypt’s remarks at the Miliband-hosted roundtable. [5]\n- **September 24, 18:02 UTC:** DAWN published its headline alleging that two Israeli major-generals administered a campaign of starvation in Gaza. [4]\n- **September 24, 19:14 UTC:** TRT World published its report on Egypt’s call for sustained, unhindered aid access. [3]\n- **September 25:** The date named in OCHA’s “Humanitarian Situation Report”; the item was published on September 28. [9]\n- **October 2:** Jurist published its report on continued obstacles to humanitarian aid delivery. [1]\n- **October 3:** Al Jazeera published its report on the WHO warning about delayed aid entry. [8]\n- **October 6, 13:08 UTC:** The Washington Institute published its article on Hamas’s governance one year after the ceasefire. [2]\n- **October 6, 16:17 UTC:** Yahoo News Singapore published its article on Palestinians living amid devastation one year into the ceasefire. [7]\n\n### Open questions\n\n- The supplied material does not say whether the ceasefire was being observed, breached, or formally changed at the time of the latest reports. [2][7]\n- It gives no figures for aid deliveries, border-crossing access, delays, or humanitarian needs. [1][3][5][8]\n- It does not provide the full contents of OCHA’s September 25 situation report or explain what action the European External Action Service called for regarding children. [6][9]\n- It does not provide evidence or responses concerning DAWN’s allegation against Ghassan Alian and Yoram Halevy. [4]\n\n### References:\n\n[1] \"UN reports continued obstacles to humanitarian aid delivery in Gaza\", Jurist.org, October 2, 2026  \n[2] \"One Year After the Gaza Ceasefire (Part 2): How Hamas Has Kept Its Grip on Governance\", The Washington Institute, October 6, 2026  \n[3] \"Egypt urges sustained, unhindered aid access to Gaza\", TRT World, September 24, 2026  \n[4] \"Israel: Maj.-Gens. Ghassan Alian and Yoram Halevy Administered Campaign of Starvation in Gaza\", Democracy for the Arab World Now, September 24, 2026  \n[5] \"Egypt stresses sustained Gaza aid access, Palestinian territorial unity at Miliband-hosted roundtable\", Egypt Today, September 24, 2026  \n[6] \"Call to Action for Palestinian Children in the West Bank and Gaza\", European External Action Service (EEAS), September 23, 2026  \n[7] \"One Year Into Gaza's So-Called Ceasefire, Palestinians Still Live Among Devastation\", Yahoo News Singapore, October 6, 2026  \n[8] \"WHO warns of ‘devastating consequences’ due to delayed aid entry into Gaza\", Al Jazeera, October 3, 2026  \n[9] \"Humanitarian Situation Report | 25 September 2026\", OCHA, September 28, 2026\n\n\n**Disclaimer:** This response is for informational purposes only and is not a substitute for professional medical advice. Always consult with a qualified healthcare provider before making any decisions regarding your health.\n",
+        "escalation_reason": [
+          "insufficient_evidence"
+        ],
+        "heavy_answer": "The latest reports in this coverage, published on October 6, describe Palestinians in Gaza still living amid devastation, with limited food and water, displacement and a humanitarian aid shortage; an October 3 Al Jazeera report says the WHO warned of consequences from delayed aid entry. Earlier UN reporting also described continued obstacles to delivering aid, while Egyptian officials called for sustained access. The articles do not establish whether ceasefire arrangements or aid access have since changed. [1][7][8][11]\n\n## Key facts\n\n- Yahoo News Singapore reported on October 6 that Palestinians were still living amid devastation; the accompanying HuffPost summary specified continued Israeli airstrikes, limited food and water, mass displacement and an aid shortage. [7][11]\n- Al Jazeera reported on October 3 that the WHO warned of “devastating consequences” due to delayed aid entry into Gaza. [8]\n- Jurist reported on October 2 that the UN had described continued obstacles to humanitarian aid delivery and significant deprivation of basic rights nearly one year after the ceasefire agreement. [1]\n- At a roundtable hosted by Miliband, Egypt stressed sustained aid access to Gaza and Palestinian territorial unity, according to Egypt Today on September 24. [5]\n- TRT World reported on September 24 that Egypt urged “sustained, unhindered” aid access to Gaza. [3]\n- Anadolu Ajansı reported on September 24 that Egypt urged sustained humanitarian access and the start of early recovery in Gaza. [10]\n- DAWN’s September 24 headline alleged that Maj.-Gens. Ghassan Alian and Yoram Halevy administered a campaign of starvation in Gaza. [4]\n- The Washington Institute published an October 6 article framing its subject as how Hamas had kept its grip on governance one year after the Gaza ceasefire. [2]\n\n## What the sources agree on\n\n- Several reports point to continuing barriers or delays in getting aid into Gaza: Jurist reported UN concerns about obstacles, Al Jazeera reported the WHO’s warning about delayed entry, and Egyptian officials called for sustained or unhindered access. [1][3][5][8][10]\n- The October 6 Yahoo News Singapore report and the HuffPost summary both describe ongoing hardship in Gaza; the HuffPost summary specifies shortages, displacement and airstrikes. [7][11]\n\n## Where reports differ\n\n- **Ceasefire framing:** Jurist describes the agreement as nearly one year old, while The Washington Institute presents its article as looking back at one year after the ceasefire. HuffPost’s title calls it a “so-called ceasefire,” a more critical framing. [1][2][11]\n- **Emphasis:** Egypt Today focuses on Egypt’s statements about aid access and Palestinian territorial unity at the Miliband-hosted roundtable; Anadolu Ajansı also mentions early recovery. The DAWN headline instead makes an allegation about the role of two Israeli major-generals. [4][5][10]\n- **Humanitarian detail:** The HuffPost summary lists airstrikes, limited food and water, displacement and an aid shortage. The Jurist summary describes obstacles and deprivation more generally, while Al Jazeera’s headline centers on delayed aid entry and the WHO warning. [1][8][11]\n\n## Timeline\n\n- **September 23:** The European External Action Service published a “Call to Action for Palestinian Children in the West Bank and Gaza”; the supplied listing does not give further details. [6]\n- **September 24:** Egypt Today reported Egypt’s position at a Miliband-hosted roundtable; Anadolu Ajansı reported Egypt’s calls for sustained access and early recovery; DAWN published its headline alleging a starvation campaign; and TRT World reported Egypt’s call for sustained, unhindered access. [3][4][5][10]\n- **September 28:** OCHA’s *Humanitarian Situation Report* dated September 25 was published; the supplied listing does not include a summary of its findings. [9]\n- **October 2:** Jurist reported UN concerns about obstacles to aid delivery and deprivation nearly one year after the ceasefire agreement. [1]\n- **October 3:** Al Jazeera reported the WHO warning about consequences from delayed aid entry. [8]\n- **October 6:** Yahoo News Singapore and HuffPost published reports about continuing devastation and hardship; The Washington Institute published its article about Hamas governance one year after the ceasefire. [2][7][11]\n\n## Open questions\n\n- The articles provided do not say whether aid access improved or worsened after the reported UN concerns and WHO warning, or quantify how much aid was entering Gaza. [1][8]\n- They do not specify the current status or terms of the ceasefire, or provide a common assessment of whether it was holding. [1][2][7][11]\n- The supplied listing gives no details of the findings in OCHA’s September 25 situation report or the EEAS call to action. [6][9]\n\n## References:\n\n[1] \"UN reports continued obstacles to humanitarian aid delivery in Gaza - Jurist.org\", Jurist.org, October 2, 2026  \n[2] \"One Year After the Gaza Ceasefire (Part 2): How Hamas Has Kept Its Grip on Governance - The Washington Institute\", The Washington Institute, October 6, 2026  \n[3] \"Egypt urges sustained, unhindered aid access to Gaza - TRT World\", TRT World, September 24, 2026  \n[4] \"Israel: Maj.-Gens. Ghassan Alian and Yoram Halevy Administered Campaign of Starvation in Gaza - Democracy for the Arab World Now\", Democracy for the Arab World Now, September 24, 2026  \n[5] \"Egypt stresses sustained Gaza aid access, Palestinian territorial unity at Miliband-hosted roundtable - Egypt Today\", Egypt Today, September 24, 2026  \n[6] \"Call to Action for Palestinian Children in the West Bank and Gaza - European External Action Service (EEAS)\", European External Action Service, September 23, 2026  \n[7] \"One Year Into Gaza's So-Called Ceasefire, Palestinians Still Live Among Devastation - Yahoo News Singapore\", Yahoo News Singapore, October 6, 2026  \n[8] \"WHO warns of ‘devastating consequences’ due to delayed aid entry into Gaza - Al Jazeera\", Al Jazeera, October 3, 2026  \n[9] \"Humanitarian Situation Report | 25 September 2026 - www.ochaopt.org\", OCHA, September 28, 2026  \n[10] \"Egypt urges ‘sustained’ humanitarian access to Gaza, start of early recovery\", Anadolu Ajansı, September 24, 2026  \n[11] \"One Year Into Gaza's So-Called Ceasefire, Palestinians Still Live Among Devastation\", HuffPost, October 6, 2026\n\n\n**Disclaimer:** This response is for informational purposes only and is not a substitute for professional medical advice. Always consult with a qualified healthcare provider before making any decisions regarding your health.\n",
+        "rescued": true,
+        "rescue_status": "rescued",
+        "light_latency_seconds": 27.325213625999822,
+        "latency_delta_seconds": 32.65147325599992,
+        "token_delta": 13021,
+        "cost_delta_usd": null,
+        "final_quality": {
+          "supported": true,
+          "confidence": 0.94,
+          "unsupported_key_claim": false,
+          "conflict": false,
+          "confidence_kind": "uncalibrated_model_support_assessment"
+        },
+        "selected": "heavy",
+        "flag_enabled": true,
+        "validation_kind": "model_support_assessment_not_independent_truth",
+        "q": "What is the latest on the Gaza ceasefire and humanitarian aid access?",
+        "n": 15,
+        "display_window": "supplemental_or_unmatched"
+      }
+    ],
+    "total_synthesis_traces": 18,
+    "triggered": 12,
+    "model_assessed_rescues": 3,
+    "rescue_rate_per_triggered_synthesis": 0.25,
+    "selected_heavy": 3,
+    "heavy_failures": 7,
+    "generated_heavy_answers": 5,
+    "measured_extra_heavy_tokens": 44895,
+    "status_counts": {
+      "not_escalated": 6,
+      "heavy_failed": 7,
+      "not_rescued": 2,
+      "rescued": 3
+    },
+    "reason_counts": {
+      "no_credible_evidence": 4,
+      "unsupported_key_claim": 4,
+      "insufficient_evidence": 10
+    }
+  },
+  "rescue_judged": [
+    {
+      "n": 7,
+      "window": "supplemental",
+      "evidence_count": 3,
+      "citations_count": 3,
+      "titles_match_in_order": true,
+      "urls_match_in_order": false,
+      "markers_in_range": true,
+      "q": "What is new with the Great Green Wall initiative in Burkina Faso?",
+      "light": {
+        "lines": 6,
+        "counts": {
+          "supported": 5,
+          "partial": 1
+        }
+      },
+      "heavy": {
+        "lines": 16,
+        "counts": {
+          "supported": 16
+        }
+      }
+    },
+    {
+      "n": 6,
+      "window": "supplemental",
+      "evidence_count": 10,
+      "citations_count": 10,
+      "titles_match_in_order": true,
+      "urls_match_in_order": false,
+      "markers_in_range": true,
+      "q": "What is the status of the Tasmanian Marinus Link power cable project?",
+      "light": {
+        "lines": 27,
+        "counts": {
+          "supported": 25,
+          "partial": 2
+        }
+      },
+      "heavy": {
+        "lines": 23,
+        "counts": {
+          "supported": 22,
+          "partial": 1
+        }
+      }
+    },
+    {
+      "n": 15,
+      "window": "supplemental",
+      "evidence_count": 12,
+      "citations_count": 12,
+      "titles_match_in_order": true,
+      "urls_match_in_order": false,
+      "markers_in_range": true,
+      "q": "What is the latest on the Gaza ceasefire and humanitarian aid access?",
+      "light": {
+        "lines": 28,
+        "counts": {
+          "supported": 27,
+          "partial": 1
+        }
+      },
+      "heavy": {
+        "lines": 23,
+        "counts": {
+          "supported": 22,
+          "partial": 1
+        }
+      }
+    }
+  ],
+  "generation_token_differences": {
+    "compare_off": 105600,
+    "compare_selective": 98375
+  }
+}
