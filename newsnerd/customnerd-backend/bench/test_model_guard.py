@@ -15,8 +15,10 @@ class GuardTests(unittest.TestCase):
         with patch.object(Completions,'create',return_value='mock') as original,patch.dict(os.environ,{'NEWSNERD_BENCH_MODEL':'gpt-6-luna'}):
             self.assertEqual(model_guard.install(),'gpt-6-luna')
             with self.assertRaises(RuntimeError):Completions.create(None,model='gpt-4-turbo',messages=[])
-            self.assertEqual(Completions.create(None,model='gpt-6-luna',messages=[]),'mock')
+            self.assertEqual(Completions.create(None,model='gpt-6-luna',messages=[],temperature=.7,top_p=1),'mock')
             self.assertEqual(original.call_count,1)
+            self.assertNotIn("temperature",original.call_args.kwargs)
+            self.assertNotIn("top_p",original.call_args.kwargs)
 
     def test_server_rejects_before_backend_import(self):
         env=dict(os.environ,NEWSNERD_BENCH_MODEL='gpt-6-astra')
