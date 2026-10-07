@@ -1142,7 +1142,7 @@ def url_to_summary(url: str):
     if not url:
         return "", "headline_lead_only"
 
-    if os.environ.get("NEWSNERD_AGENTIC") == "1" and not shutil.which("lynx"):
+    if os.environ.get("NEWSNERD_AGENTIC") == "1" and os.environ.get("NEWSNERD_FULLTEXT", "1") == "1" and not shutil.which("lynx"):
         try:
             import fulltext
             _t = clean_text(fulltext.fetch_text(url))
@@ -2845,4 +2845,3 @@ def generate_prompt_from_content(article_content: str, prompt_type: str, include
     else:
         # implement similar Gemini flow
         return generate_prompt_from_content_gemini(article_content, prompt_type, system_prompts, include_rationale)
-
