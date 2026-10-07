@@ -7,7 +7,7 @@ import threading
 _lock = threading.Lock()
 
 
-def record(question, messages, evidence):
+def record(question, messages, evidence, raw_answer=None):
     root = os.environ.get('NEWSNERD_BENCH_CONTEXT_DIR')
     if not root:
         return
@@ -19,4 +19,6 @@ def record(question, messages, evidence):
     # Multiple synthesis windows per question have distinct records, never overwrite.
     with _lock:
         path = folder / (qhash + '.' + fingerprint + '.json')
+        if raw_answer is not None:
+            payload['raw_answer'] = raw_answer
         path.write_text(json.dumps(payload,ensure_ascii=False))
