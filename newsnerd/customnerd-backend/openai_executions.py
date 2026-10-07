@@ -42,7 +42,7 @@ def _retryable_openai_call(*, messages, temperature=0.3, top_p=1.0,
     for attempt in range(MAX_RETRIES):
         try:
             resp = client.chat.completions.create(
-                model="gpt-4-turbo",
+                model=os.environ.get("NEWSNERD_BENCH_MODEL", "gpt-4-turbo"),
                 messages=messages,
                 temperature=temperature,
                 top_p=top_p,
@@ -65,7 +65,7 @@ def determine_question_validity_openai(query, DETERMINE_QUESTION_VALIDITY_PROMPT
         raise ValueError("OpenAI client not initialized. Please check your OPENAI_API_KEY in the environment variables.")
     
     valid_question_response = client.chat.completions.create(
-        model="gpt-4-turbo",
+        model=os.environ.get("NEWSNERD_BENCH_MODEL", "gpt-4-turbo"),
         messages=[
             {"role": "system", "content": DETERMINE_QUESTION_VALIDITY_PROMPT},
             {"role": "user", "content": query},
@@ -85,7 +85,7 @@ def query_generation_openai(query, GENERAL_QUERY_PROMPT, QUERY_CONTENTION_PROMPT
 
     #### GENERAL QUERY
     general_query_response = client.chat.completions.create(
-        model="gpt-4-turbo",
+        model=os.environ.get("NEWSNERD_BENCH_MODEL", "gpt-4-turbo"),
         messages=[
             {"role": "system", "content": GENERAL_QUERY_PROMPT},
             {"role": "user", "content": query},
@@ -99,7 +99,7 @@ def query_generation_openai(query, GENERAL_QUERY_PROMPT, QUERY_CONTENTION_PROMPT
     if QUERY_CONTENTION_ENABLED:
         #### POINTS OF CONTENTION QUERIES
         poc_response = client.chat.completions.create(
-            model="gpt-4-turbo",
+            model=os.environ.get("NEWSNERD_BENCH_MODEL", "gpt-4-turbo"),
             messages=[
                 {"role": "system", "content": QUERY_CONTENTION_PROMPT},
                 {"role": "user", "content": query},
@@ -123,7 +123,7 @@ def get_article_type_openai(abstract, ARTICLE_TYPE_PROMPT):
         raise ValueError("OpenAI client not initialized. Please check your OPENAI_API_KEY in the environment variables.")
     
     article_type_response = client.chat.completions.create(
-        model="gpt-4-turbo",
+        model=os.environ.get("NEWSNERD_BENCH_MODEL", "gpt-4-turbo"),
         messages=[
             {"role": "system", "content": ARTICLE_TYPE_PROMPT},
             {"role": "user", "content": f"Abstract: {abstract}"}
@@ -156,7 +156,7 @@ def generate_content_from_pdf_openai(pdf_text, content_type="abstract", publicat
 
     # Make OpenAI API call
     response = client.chat.completions.create(
-        model="gpt-4-turbo",
+        model=os.environ.get("NEWSNERD_BENCH_MODEL", "gpt-4-turbo"),
         messages=[
             {"role": "system", "content": prompt},
             {"role": "user", "content": f"Paper: {pdf_text}"}
@@ -177,7 +177,7 @@ def section_match_openai(list_of_strings, RELEVANT_SECTIONS_PROMPT):
     list_of_strings_str = ', '.join(list_of_strings)
 
     relevant_sections_response = client.chat.completions.create(
-        model="gpt-3.5-turbo-0125",
+        model=os.environ.get("NEWSNERD_BENCH_MODEL", "gpt-3.5-turbo-0125"),
         messages=[
             {
                 "role": "system",
@@ -216,7 +216,7 @@ def generate_final_response_openai(all_relevant_articles, query, FINAL_RESPONSE_
 
     # Generate response from OpenAI API
     output_response = client.chat.completions.create(
-        model="gpt-4-turbo",
+        model=os.environ.get("NEWSNERD_BENCH_MODEL", "gpt-4-turbo"),
         messages=[
             {"role": "system", "content": FINAL_RESPONSE_PROMPT},
             {"role": "user", "content": human_prompt_response}
@@ -252,7 +252,7 @@ def generate_code_from_content_openai(article_content, type, system_prompt_funct
             system_prompt = system_prompt_function_generator_list_search
         
         response = client.chat.completions.create(
-            model="gpt-4-turbo",
+            model=os.environ.get("NEWSNERD_BENCH_MODEL", "gpt-4-turbo"),
             messages=[
                 {
                     "role": "system",
@@ -358,7 +358,7 @@ Return ONLY the JSON described in the system instructions.
 
     # single-call self-revision approach; low temperature for repeatability
     response = client.chat.completions.create(
-        model="gpt-4-turbo",
+        model=os.environ.get("NEWSNERD_BENCH_MODEL", "gpt-4-turbo"),
         messages=[
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_message},
