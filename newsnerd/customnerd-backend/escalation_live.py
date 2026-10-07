@@ -41,6 +41,7 @@ def execute(question, evidence, synthesize, client):
         raise RuntimeError('Selective synthesis requires guarded approved model startup')
     from bench.usage_capture import snapshot
     heavy_usage_start=[None]
+    heavy_started=[None]
     def measured(fn):
         before=snapshot();value=fn();after=snapshot()
         usage={k:after.get(k,0)-before.get(k,0) for k in ['prompt_tokens','completion_tokens','total_tokens']}
@@ -53,6 +54,7 @@ def execute(question, evidence, synthesize, client):
         return dict(answer=answer,evidence=list(evidence),usage=usage,**quality)
     def heavy(q,first):
         heavy_usage_start[0]=snapshot()
+        heavy_started[0]=time.monotonic()
         selected=retrieve(q,first['evidence'])
         if len(selected)==len(first['evidence']) and {a.get('url') for a in selected}=={a.get('url') for a in first['evidence']}:
             raise RuntimeError('No new evidence from broader pass')
@@ -61,18 +63,24 @@ def execute(question, evidence, synthesize, client):
     result,trace=selective_escalation.run(question,light,heavy,validate=lambda r:validate(r['answer'],r['evidence'],client),emit=None)
     if heavy_usage_start[0] is not None:
         before=heavy_usage_start[0];after=snapshot()
+        trace['latency_delta_seconds']=time.monotonic()-heavy_started[0]
         trace['token_delta']=after.get('total_tokens',0)-before.get('total_tokens',0) if os.environ.get('NEWSNERD_BENCH_MODEL') else None
     trace['cost_delta_usd']=None
     trace['validation_kind']='model_support_assessment_not_independent_truth'
     selective_escalation.log(trace)
     cleaned=abstention.clean_answer(result['answer'])
     # Thread local per synthesis invocation; no cross-user or parallel-request collision.
-    _context.selected=(hashlib.sha256(cleaned.encode()).hexdigest(),result['evidence'])
+    _context.selected=(_answer_key(cleaned),result['evidence'])
     evidence[:]=result['evidence']
     return cleaned
 
 
+def _answer_key(answer):
+    text=re.sub(r'\[\d+\]|[\"\']', '', str(answer))
+    return hashlib.sha256(re.sub(r'\s+',' ',text).strip().encode()).hexdigest()
+
+
 def selected_for(answer, fallback):
     selected=getattr(_context,'selected',None)
-    if selected and selected[0]==hashlib.sha256(str(answer).encode()).hexdigest():return selected[1]
+    if selected and selected[0]==_answer_key(answer):return selected[1]
     return fallback
