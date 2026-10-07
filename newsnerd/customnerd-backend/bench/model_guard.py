@@ -10,7 +10,7 @@ def install():
     os.environ['NEWSNERD_BENCH_MODEL'] = model
     from openai.resources.chat.completions import Completions
     original = Completions.create
-    if getattr(original, '_cheap_guard', False):
+    if getattr(original, '_cheap_guard', False) is True:
         return model
     def guarded(self, *args, **kwargs):
         selected = kwargs.get('model')
