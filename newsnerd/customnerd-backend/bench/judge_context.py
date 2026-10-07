@@ -13,7 +13,7 @@ def context_for(question, answer, folder):
     key = hashlib.sha256(question.encode()).hexdigest()
     choices = [json.loads(p.read_text()) for p in Path(folder).glob(key + '.*.json')]
     # Match raw answer prefix. Display assembly can append coverage and disclaimers.
-    matched = [c for c in choices if c.get('raw_answer') and normalized(answer).startswith(normalized(c['raw_answer']).split('References:')[0].strip())]
+    matched = [c for c in choices if c.get('raw_answer') and normalized(c['raw_answer'])[:200] and normalized(answer).startswith(normalized(c['raw_answer'])[:200])]
     if len(matched) != 1:
         raise ValueError('Exact synthesis context missing or ambiguous; do not judge by metadata')
     return matched[0]
