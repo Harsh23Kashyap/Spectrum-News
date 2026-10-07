@@ -1,5 +1,5 @@
 """Claim-support judge. For every sentence with [n] citations, ask a cheap model whether source n supports it.
-Usage: judge.py TAG [TAG...]  (reads /tmp/nn/bench_out/TAG/*.json, writes /tmp/nn/bench_out/TAG.judged.json, prints a summary)"""
+Usage: judge2.py TAG [TAG...]  (reads /tmp/nn/bench_out/TAG/*.json, writes /tmp/nn/bench_out/TAG.judged2.json, prints a summary)"""
 import json, os, re, sys, glob, statistics
 from concurrent.futures import ThreadPoolExecutor
 from openai import OpenAI
@@ -31,11 +31,19 @@ def claims_of(text, cites):
 
 def run(tag):
     rows = []
+    previous_path = "/tmp/nn/bench_out/%s.judged2.json" % tag
+    previous = {r["n"]: r for r in json.load(open(previous_path))} if os.path.exists(previous_path) else {}
     for f in sorted(glob.glob("/tmp/nn/bench_out/%s/*.json" % tag), key=lambda p: int(os.path.basename(p)[:-5])):
         try: d = json.load(open(f))
         except Exception: continue
-        res = d.get("result") or {}
+        if d.get("result") is None:
+            raise ValueError("Incomplete result: " + f)
+        res = d["result"]
         text = res.get("end_output") or ""; cites = res.get("citations_obj") or []
+        old = previous.get(os.path.basename(f)[:-5])
+        if old and old.get("cites") == len(cites) and old.get("answer_len") == len(text) and not old.get("errors"):
+            rows.append(old)
+            continue
         cl = claims_of(text, cites)
         with ThreadPoolExecutor(6) as ex: verdicts = list(ex.map(lambda c: judge_claim(*c), cl))
         tm = (res.get("timing_metrics") or {})
