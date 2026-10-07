@@ -32,6 +32,24 @@ class AbstentionTests(unittest.TestCase):
         self.assertNotRegex(clean['end_output'],r'\[\d+\]')
         self.assertEqual(len(clean['google_news_citations_obj']),1)
 
+    def test_frozen_cohort_polluted_answers(self):
+        from pathlib import Path
+        import helper_functions as h
+        fixtures=json.loads((Path(__file__).parent/'bench'/'abstention_regressions.json').read_text())
+        self.assertEqual(len(fixtures),4)
+        with patch.dict(os.environ, {'NEWSNERD_AGENTIC':'1'}):
+            for case in fixtures:
+                clean=abstention.clean_answer(case['answer'])
+                self.assertTrue(abstention.is_abstention(case['answer']))
+                self.assertNotRegex(clean,r'\[\d+\]')
+                self.assertEqual(h.print_referenced_articles(clean,[{'title':'unrelated sports'}]),[])
+
+    def test_new_variants_and_positive_opening(self):
+        for text in ["The supplied coverage doesn't say what was announced.", 'The available material includes no evidence on this subject.', 'The sources supplied do not address the requested treaty.']:
+            self.assertTrue(abstention.is_abstention(text))
+        for text in ['The treaty was signed yesterday. The coverage does not say its cost.', 'The article reports no credible evidence of election fraud but confirms the election result.']:
+            self.assertFalse(abstention.is_abstention(text))
+
     def test_polluted_answer_wordings(self):
         import helper_functions as h
         openings = [
