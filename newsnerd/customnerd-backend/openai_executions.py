@@ -208,6 +208,12 @@ def generate_final_response_openai(all_relevant_articles, query, FINAL_RESPONSE_
     User Question: {query}
     """
 
+    # Local benchmark only: preserve exactly the messages/evidence passed below.
+    if os.environ.get('NEWSNERD_BENCH_CONTEXT_DIR'):
+        from bench.context_capture import record
+        record(query, [{"role": "system", "content": FINAL_RESPONSE_PROMPT},
+                       {"role": "user", "content": human_prompt_response}], all_relevant_articles)
+
     # Generate response from OpenAI API
     output_response = client.chat.completions.create(
         model="gpt-4-turbo",
