@@ -23,6 +23,15 @@ class AbstentionTests(unittest.TestCase):
         with patch.dict(os.environ, {'NEWSNERD_AGENTIC':'0'}), patch('abstention.is_abstention', side_effect=AssertionError('off must not invoke guard')):
             h.print_referenced_articles(text, [])
 
+    def test_final_payload_assembly(self):
+        payload = dict(end_output='No credible evidence found. [1]', citations_obj=[{}], featured_article_image={'url':'x'}, headline_top_words=['x'], google_news_end_output='A real event happened [1].', google_news_citations_obj=[{'title':'source'}])
+        clean=abstention.clean_payload(payload)
+        self.assertEqual(clean['citations_obj'],[])
+        self.assertEqual(clean['featured_article_image'],{})
+        self.assertEqual(clean['headline_top_words'],[])
+        self.assertNotRegex(clean['end_output'],r'\[\d+\]')
+        self.assertEqual(len(clean['google_news_citations_obj']),1)
+
     def test_old_polluted_answers(self):
         import helper_functions as h
         with patch.dict(os.environ, {'NEWSNERD_AGENTIC':'1'}):
