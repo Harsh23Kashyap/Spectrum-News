@@ -37,6 +37,8 @@ def retrieve(question, evidence):
 
 def execute(question, evidence, synthesize, client):
     """Returns selected text. Preserve selected evidence for subsequent citation assembly."""
+    if os.environ.get('NEWSNERD_BENCH_MODEL') not in ('gpt-6-luna','gpt-6.1-sol'):
+        raise RuntimeError('Selective synthesis requires guarded approved model startup')
     from bench.usage_capture import snapshot
     heavy_usage_start=[None]
     def measured(fn):
