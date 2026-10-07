@@ -38,6 +38,7 @@ def retrieve(question, evidence):
 def execute(question, evidence, synthesize, client):
     """Returns selected text. Preserve selected evidence for subsequent citation assembly."""
     from bench.usage_capture import snapshot
+    heavy_usage_start=[None]
     def measured(fn):
         before=snapshot();value=fn();after=snapshot()
         usage={k:after.get(k,0)-before.get(k,0) for k in ['prompt_tokens','completion_tokens','total_tokens']}
@@ -49,12 +50,19 @@ def execute(question, evidence, synthesize, client):
         quality=validate(answer,evidence,client)
         return dict(answer=answer,evidence=list(evidence),usage=usage,**quality)
     def heavy(q,first):
+        heavy_usage_start[0]=snapshot()
         selected=retrieve(q,first['evidence'])
         if len(selected)==len(first['evidence']) and {a.get('url') for a in selected}=={a.get('url') for a in first['evidence']}:
             raise RuntimeError('No new evidence from broader pass')
         answer,usage=measured(lambda:synthesize(selected,q))
         return dict(answer=answer,evidence=selected,usage=usage)
-    result,trace=selective_escalation.run(question,light,heavy,validate=lambda r:validate(r['answer'],r['evidence'],client),emit=selective_escalation.log)
+    result,trace=selective_escalation.run(question,light,heavy,validate=lambda r:validate(r['answer'],r['evidence'],client),emit=None)
+    if heavy_usage_start[0] is not None:
+        before=heavy_usage_start[0];after=snapshot()
+        trace['token_delta']=after.get('total_tokens',0)-before.get('total_tokens',0) if os.environ.get('NEWSNERD_BENCH_MODEL') else None
+    trace['cost_delta_usd']=None
+    trace['validation_kind']='model_support_assessment_not_independent_truth'
+    selective_escalation.log(trace)
     cleaned=abstention.clean_answer(result['answer'])
     # Thread local per synthesis invocation; no cross-user or parallel-request collision.
     _context.selected=(hashlib.sha256(cleaned.encode()).hexdigest(),result['evidence'])
