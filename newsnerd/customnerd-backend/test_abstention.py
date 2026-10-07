@@ -32,18 +32,21 @@ class AbstentionTests(unittest.TestCase):
         self.assertNotRegex(clean['end_output'],r'\[\d+\]')
         self.assertEqual(len(clean['google_news_citations_obj']),1)
 
-    def test_old_polluted_answers(self):
+    def test_polluted_answer_wordings(self):
         import helper_functions as h
+        openings = [
+            'The articles provided do not contain any information regarding an announcement from the Ministry of Moonlight about the Zephyr Valley Tidal Accord this week.',
+            'There is no available information in the provided articles regarding any announcements by the Ministry of Moonlight about the Zephyr Valley Tidal Accord this week.',
+            'The provided articles do not contain any information regarding the Treaty of Quillon Bay between Norvania and the Belmar Republic.',
+            'The provided articles do not contain any information on the Treaty of Quillon Bay between Norvania and the Belmar Republic.',
+        ]
         with patch.dict(os.environ, {'NEWSNERD_AGENTIC':'1'}):
-            for tag in ['ft_on2', 'ft_off2']:
-                for n in ['9','10']:
-                    path = '/tmp/nn/bench_out/%s/%s.json' % (tag,n)
-                    if not os.path.exists(path):
-                        continue
-                    r=json.load(open(path))['result']
-                    clean=abstention.clean_answer(r['end_output'])
-                    self.assertNotRegex(clean, r'\[\d+\]')
-                    self.assertEqual(h.print_referenced_articles(clean,r['citations_obj']),[])
+            for opening in openings:
+                text = '### Synthesis in English\n' + opening + '\n\nKey facts:\nUnrelated sports reporting [1].'
+                clean=abstention.clean_answer(text)
+                self.assertTrue(abstention.is_abstention(clean))
+                self.assertNotRegex(clean,r'\[\d+\]')
+                self.assertEqual(h.print_referenced_articles(clean,[{'title':'unrelated sports'}]),[])
 
 if __name__ == '__main__':
     unittest.main()
