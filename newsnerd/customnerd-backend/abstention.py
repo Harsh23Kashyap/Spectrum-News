@@ -29,3 +29,16 @@ def clean_answer(answer):
     opening = re.split(r'(?im)^\s*(?:Key facts|References|Sources)\s*:', opening)[0].strip()
     disclaimer = re.search(r'(?is)(\*\*Disclaimer:?\*\*.*)$', str(answer))
     return opening + ('\n\n' + disclaimer.group(1) if disclaimer else '')
+
+
+def clean_payload(payload):
+    """Final assembly guard. Treat main and supplemental answers independently."""
+    for prefix in ('', 'google_news_'):
+        key = prefix + 'end_output'
+        if is_abstention(payload.get(key)):
+            payload[key] = clean_answer(payload[key])
+            payload[prefix + 'citations_obj'] = []
+            payload[prefix + 'featured_article_image'] = {}
+            if not prefix:
+                payload['headline_top_words'] = []
+    return payload
