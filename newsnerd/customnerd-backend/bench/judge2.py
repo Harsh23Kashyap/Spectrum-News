@@ -33,7 +33,7 @@ def run(tag):
     rows = []
     previous_path = "/tmp/nn/bench_out/%s.judged2.json" % tag
     previous = {r["n"]: r for r in json.load(open(previous_path))} if os.path.exists(previous_path) else {}
-    for f in sorted(glob.glob("/tmp/nn/bench_out/%s/*.json" % tag), key=lambda p: int(os.path.basename(p)[:-5])):
+    for f in sorted((f for f in glob.glob("/tmp/nn/bench_out/%s/*.json" % tag) if os.path.basename(f)[:-5].isdigit()), key=lambda p: int(os.path.basename(p)[:-5])):
         try: d = json.load(open(f))
         except Exception: continue
         if d.get("result") is None:
