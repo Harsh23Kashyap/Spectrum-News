@@ -2431,6 +2431,13 @@ def generate_final_response(all_relevant_articles, query):
     - final_output (str): Final response to the user question.
     """
     llm_client = get_llm_client()
+    if os.environ.get('NEWSNERD_AGENTIC') == '1' and os.environ.get('NEWSNERD_SELECTIVE_HEAVY') == '1':
+        if llm_client != 'openai':
+            raise RuntimeError('Selective escalation currently requires OpenAI support validation')
+        import escalation_live, openai_executions
+        def synthesize(evidence, question):
+            return generate_final_response_openai(evidence, question, FINAL_RESPONSE_PROMPT, DISCLAIMER_TEXT)
+        return escalation_live.execute(query, all_relevant_articles, synthesize, openai_executions.client)
     
     if llm_client == 'openai':
         answer = generate_final_response_openai(all_relevant_articles, query, FINAL_RESPONSE_PROMPT, DISCLAIMER_TEXT)
@@ -2548,6 +2555,10 @@ def print_referenced_articles(final_output, json_data):
     Returns:
         list: List of matched articles with specified fields
     """
+
+    if os.environ.get('NEWSNERD_AGENTIC') == '1' and os.environ.get('NEWSNERD_SELECTIVE_HEAVY') == '1':
+        from escalation_live import selected_for
+        json_data = selected_for(final_output, json_data)
 
     if os.environ.get('NEWSNERD_AGENTIC') == '1':
         from abstention import is_abstention
