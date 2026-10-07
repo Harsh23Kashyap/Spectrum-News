@@ -227,6 +227,9 @@ def generate_final_response_openai(all_relevant_articles, query, FINAL_RESPONSE_
 
     # Extract response content
     output = output_response.choices[0].message.content
+    if os.environ.get('NEWSNERD_BENCH_CONTEXT_DIR'):
+        record(query, [{"role": "system", "content": FINAL_RESPONSE_PROMPT},
+                       {"role": "user", "content": human_prompt_response}], all_relevant_articles, output)
     final_output = f"{output}\n\n{DISCLAIMER_TEXT}"
     
     return final_output
