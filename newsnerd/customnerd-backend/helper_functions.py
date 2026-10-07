@@ -1357,6 +1357,10 @@ def _resolve_canonical_article_url(url: str) -> str:
             )
             candidate = str(response.url or "").strip()
             if candidate and "news.google.com" not in candidate:
+                if os.environ.get('NEWSNERD_AGENTIC') == '1':
+                    from citation_links import article_candidate
+                    if not article_candidate(candidate):
+                        continue
                 return candidate
         except Exception:
             continue
@@ -1544,6 +1548,10 @@ def _resolve_article_page_from_search(title: str, source_url: str = "", source_n
                 continue
             if not link.startswith(("http://", "https://")):
                 continue
+            if os.environ.get('NEWSNERD_AGENTIC') == '1':
+                from citation_links import article_candidate
+                if not article_candidate(link):
+                    continue
             if any(skip in link.lower() for skip in ("bing.com", "microsoft.com", "search.yahoo.com")):
                 continue
             candidate_host = _domain_from_url(link)
@@ -1657,6 +1665,9 @@ def select_featured_article_image(articles, scan_limit: int | None = None) -> Di
         title = str(article.get("title_original") or article.get("title") or "").strip()
         source = str(article.get("source") or "").strip()
         source_url = str(article.get("resolved_source_url") or article.get("url") or "").strip()
+        if os.environ.get('NEWSNERD_AGENTIC') == '1':
+            from citation_links import citation_url
+            source_url = citation_url(article.get('url'), source_url)
         existing_thumbnail = _existing_article_thumbnail(article)
         canonical_url = _resolve_canonical_article_url(source_url)
         if canonical_url:
@@ -2606,6 +2617,10 @@ def print_referenced_articles(final_output, json_data):
         normalized_date = str(raw_date).strip() if raw_date is not None else ''
         resolved_source_url = str(article.get('resolved_source_url') or article.get('url') or '').strip()
         citation_url = resolved_source_url or str(article.get('url') or '').strip()
+        if os.environ.get('NEWSNERD_AGENTIC') == '1':
+            from citation_links import citation_url as safe_citation_url
+            citation_url = safe_citation_url(article.get('url'), resolved_source_url)
+            resolved_source_url = citation_url
         thumbnail_url = _existing_article_thumbnail(article or {})
         return {
             "title": article.get('title', ''),
@@ -2668,8 +2683,9 @@ def print_referenced_articles(final_output, json_data):
                 page_image_url = _extract_thumbnail_from_url(resolved_article_url)
                 extraction_reason = _THUMBNAIL_EXTRACTION_REASON_CACHE.get(resolved_article_url, extraction_reason)
                 if page_image_url:
-                    payload["resolved_source_url"] = resolved_article_url
-                    payload["source_url"] = resolved_article_url
+                    if os.environ.get('NEWSNERD_AGENTIC') != '1':
+                        payload["resolved_source_url"] = resolved_article_url
+                        payload["source_url"] = resolved_article_url
 
         if page_image_url:
             payload["resolved_thumbnail_url"] = page_image_url
@@ -2771,6 +2787,9 @@ def print_referenced_articles(final_output, json_data):
             if thumbnail_fallback_budget > 0:
                 thumbnail_fallback_budget -= 1
                 payload, enriched = maybe_enrich_thumbnail(payload)
+            if os.environ.get('NEWSNERD_AGENTIC') == '1':
+                from citation_links import apply
+                payload = apply(payload, found.get('url'))
             matched_articles.append(payload)
         else:
             print(f"❌ NO RELIABLE MATCH for: {ref_line}")
@@ -2792,6 +2811,9 @@ def print_referenced_articles(final_output, json_data):
         if thumbnail_fallback_budget > 0:
             thumbnail_fallback_budget -= 1
             payload, enriched = maybe_enrich_thumbnail(payload)
+        if os.environ.get('NEWSNERD_AGENTIC') == '1':
+            from citation_links import apply
+            payload = apply(payload, article.get('url'))
         key = citation_key(payload)
         if key in seen:
             continue
