@@ -3,6 +3,9 @@ import re
 
 # Match the opening answer, not quoted source text or a later limitation paragraph.
 _PATTERNS = (
+    r'^(?:the )?(?:(?:supplied|provided|available|retrieved) )?(?:coverage|reporting|evidence|source set) (?:does not|doesn\x27t) (?:say|report|cover|establish|address)\b',
+    r'^(?:the )?(?:(?:supplied|provided|available) )?(?:material|evidence|coverage)(?: provided| supplied)? (?:contains?|includes?) no (?:reporting|information|evidence)\b',
+    r'^(?:the )?(?:(?:provided|supplied|available|retrieved) )?(?:articles|sources|reports)(?: provided| supplied)? (?:do not|don\x27t) (?:report|address|establish)\b',
     r'\bno (?:credible|reliable|relevant) (?:evidence|reporting|information|articles|sources)\b',
     r'\b(?:could not|couldn\x27t|cannot|can\x27t) find (?:any )?(?:credible|reliable|relevant)\b',
     r'\b(?:the )?(?:provided )?articles(?: provided)? (?:do not|don\x27t) (?:contain|mention|discuss|cover)\b',
@@ -14,7 +17,7 @@ _PATTERNS = (
 def is_abstention(answer):
     text = str(answer or '')
     lines = [line.strip() for line in text.splitlines() if line.strip() and not line.lstrip().startswith('#')]
-    opening = (lines[0] if lines else '')[:1000]
+    opening = (lines[0] if lines else '')[:1000].replace('’', "'")
     return any(re.search(pattern, opening, re.I) for pattern in _PATTERNS)
 
 
