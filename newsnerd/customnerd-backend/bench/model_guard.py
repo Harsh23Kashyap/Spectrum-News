@@ -19,7 +19,10 @@ def install():
         # Approved reasoning models accept default sampling only.
         kwargs.pop('temperature', None)
         kwargs.pop('top_p', None)
-        return original(self, *args, **kwargs)
+        response = original(self, *args, **kwargs)
+        from bench.usage_capture import add
+        add(response)
+        return response
     guarded._cheap_guard = True
     Completions.create = guarded
     return model
