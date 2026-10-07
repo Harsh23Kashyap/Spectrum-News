@@ -2433,9 +2433,13 @@ def generate_final_response(all_relevant_articles, query):
     llm_client = get_llm_client()
     
     if llm_client == 'openai':
-        return generate_final_response_openai(all_relevant_articles, query, FINAL_RESPONSE_PROMPT, DISCLAIMER_TEXT)
+        answer = generate_final_response_openai(all_relevant_articles, query, FINAL_RESPONSE_PROMPT, DISCLAIMER_TEXT)
     else:
-        return generate_final_response_gemini(all_relevant_articles, query, FINAL_RESPONSE_PROMPT, DISCLAIMER_TEXT)
+        answer = generate_final_response_gemini(all_relevant_articles, query, FINAL_RESPONSE_PROMPT, DISCLAIMER_TEXT)
+    if os.environ.get('NEWSNERD_AGENTIC') == '1':
+        from abstention import clean_answer
+        answer = clean_answer(answer)
+    return answer
 
 
 """### Write Final Output to Database"""
@@ -2544,6 +2548,11 @@ def print_referenced_articles(final_output, json_data):
     Returns:
         list: List of matched articles with specified fields
     """
+
+    if os.environ.get('NEWSNERD_AGENTIC') == '1':
+        from abstention import is_abstention
+        if is_abstention(final_output):
+            return []  # Never fall back to unrelated top articles on an abstention.
 
     # 1) Find references block (support 'References', 'References:', '### References') and stop at disclaimer
     try:
