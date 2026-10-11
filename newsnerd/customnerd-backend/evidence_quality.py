@@ -2,6 +2,7 @@
 Each article is kept or rejected with a reason, so a per-answer trace can show what was dropped and why.
 Checks: relevance (distinctive query words), freshness, source quality (low-value domains), near-duplicate stories (wire copies)."""
 import re
+from urllib.parse import urlparse
 from datetime import datetime, timezone, timedelta
 from email.utils import parsedate_to_datetime
 
@@ -42,12 +43,17 @@ def entities(question):
     return out
 
 
+def _text(article, *fields):
+    """Read collector aliases without coercing malformed objects into evidence."""
+    return next((article[k] for k in fields if isinstance(article.get(k), str) and article[k].strip()), "")
+
+
 def mentions_entity(article, question):
     """True when the question names no entity, or the article mentions at least one of them."""
     ents = entities(question)
     if not ents:
         return True
-    text = ((article.get("title") or "") + " " + (article.get("summary") or "")).lower()
+    text = (_text(article, "title", "title_original") + " " + _text(article, "summary", "abstract", "description")).lower()
     return any(e in text for e in ents)
 
 
@@ -56,25 +62,29 @@ def relevance(article, question):
     q = _toks(question)
     if not q:
         return 0.0
-    title = (article.get("title") or "").lower(); summ = (article.get("summary") or "").lower()
+    title = _text(article, "title", "title_original").lower(); summ = _text(article, "summary", "abstract", "description").lower()
     hit = sum((2 if t[:5] in title else 1 if t[:5] in summ else 0) for t in q)
     return min(1.0, hit / (2.0 * len(q)) * 2)
 
 
 def story_key(article):
-    """Near-duplicate key: title minus outlet suffix, lowercased, first 6 distinctive words."""
-    t = re.sub(r"\s[-|]\s[^-|]{2,40}$", "", article.get("title") or "").lower()
-    return " ".join(_toks(t)[:6])
+    """Near-duplicate key: title minus outlet suffix, lowercased, all distinctive words."""
+    t = re.sub(r"\s[-|]\s[^-|]{2,40}$", "", _text(article, "title", "title_original")).lower()
+    return " ".join(_toks(t))
 
 
 def assess(articles, question, max_age_days=30, min_relevance=0.34, now=None):
     """Returns (kept, rejected). rejected items are dicts with title, url and reason."""
     kept, rejected, seen = [], [], {}
     now = now or datetime.now(timezone.utc)
-    try:
-        for a in articles:
-            url = (a.get("url") or ""); host = url.lower()
-            d = _parse_date(a.get("published") or a.get("publishedAt") or a.get("date"))
+    for a in articles:
+        if not isinstance(a, dict):
+            rejected.append(dict(title="", url="", source="", reason="invalid article record"))
+            continue
+        try:
+            url = _text(a, "url", "link")
+            host = (urlparse(url).hostname or "").lower()
+            d = _parse_date(_text(a, "published", "publishedAt", "published_at", "date"))
             reason = None
             if any(b in host for b in LOW_QUALITY):
                 reason = "low-quality source"
@@ -91,9 +101,12 @@ def assess(articles, question, max_age_days=30, min_relevance=0.34, now=None):
                 elif k:
                     seen[k] = True
             if reason:
-                rejected.append(dict(title=a.get("title", ""), url=url, source=a.get("source", ""), reason=reason))
+                rejected.append(dict(title=_text(a, "title", "title_original"), url=url,
+                                     source=_text(a, "source"), reason=reason))
             else:
                 kept.append(a)
-    except Exception:
-        return list(articles), []
+        except Exception:
+            rejected.append(dict(title=_text(a, "title", "title_original"),
+                                 url=_text(a, "url", "link"), source=_text(a, "source"),
+                                 reason="invalid article record"))
     return kept, rejected
