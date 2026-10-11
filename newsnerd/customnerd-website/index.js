@@ -34,6 +34,7 @@ To find a local expert near you, use this website: https://www.eatright.org/find
 `
 
 const ANSWER_STORAGE_KEYS = [
+    'referenceResultId',
     'generatedAnswer',
     'rawOutput',
     'referencesContent',
@@ -49,10 +50,13 @@ const ANSWER_STORAGE_KEYS = [
     'timingMetrics'
 ];
 
+// Capture identity once per page; another tab must not change this answer's links.
+let referenceResultId = localStorage.getItem('referenceResultId');
 let activeGenerationToken = 0;
 let isProcessingQuery = false;
 
 function clearAnswerStorage() {
+    referenceResultId = null;
     ANSWER_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
 }
 
@@ -303,6 +307,12 @@ function safeParseStoredArray(value, fallbackLabel = 'reference data') {
 }
 
 function formatReferencesFromData(citationObj, referencesContent, sectionTitle, referenceGroup = 'main') {
+    // A second tab may overwrite the latest arrays, but not this answer's sources.
+    if (referenceResultId) {
+        const snapshot = NewsReferenceSnapshots.load(localStorage, referenceResultId, referenceGroup);
+        if (!snapshot) return 'This reference snapshot is unavailable or expired.';
+        citationObj = snapshot;
+    }
     if (Array.isArray(citationObj) && citationObj.length > 0) {
         const referenceOrder = Array.from({ length: citationObj.length }, (_, i) => i + 1);
         const referenceList = referenceOrder.map((refNum) => {
@@ -319,7 +329,8 @@ function formatReferencesFromData(citationObj, referencesContent, sectionTitle, 
             const authorOrSource = citation.author_name || citation.source || '';
             const journalOrSource = citation.journal || citation.source || '';
             const citationToDisplay = `<strong>[${refNum}] ${titleWithScope}</br>${authorOrSource}<br>${journalOrSource}</strong>`;
-            return `<a href="reference.html?ref=${refIndex}&group=${encodeURIComponent(referenceGroup)}" target="_blank">${citationToDisplay}</a>`;
+            if (!referenceResultId) return `${citationToDisplay}<br><small>Reference snapshot unavailable.</small>`;
+            return `<a href="reference.html?ref=${refIndex}&group=${encodeURIComponent(referenceGroup)}&result=${encodeURIComponent(referenceResultId)}" target="_blank">${citationToDisplay}</a>`;
         }).filter(Boolean).join('<br><br>');
 
         if (referenceList && referenceList.trim()) {
@@ -2208,6 +2219,10 @@ const getAnswer = async (question) => {
     if (disclaimer) {
         mainContent += `\n\n${disclaimer}`;
     }
+
+    referenceResultId = NewsReferenceSnapshots.save(localStorage, citations_obj, googleCitationSource);
+    if (referenceResultId) localStorage.setItem('referenceResultId', referenceResultId);
+    else localStorage.removeItem('referenceResultId');
 
     localStorage.setItem('rawOutput', outputForMainSection);
     setAnswerQuestionContext(question || document.getElementById('question')?.value || '');
