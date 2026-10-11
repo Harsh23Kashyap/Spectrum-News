@@ -1,5 +1,6 @@
 """Keep article links separate from RSS publisher metadata and image lookup URLs."""
 from urllib.parse import urlsplit
+import ipaddress
 
 
 def article_candidate(url):
@@ -8,6 +9,16 @@ def article_candidate(url):
         p=urlsplit(value)
         if p.scheme not in ('http','https') or not p.hostname:
             return False
+        host = p.hostname.lower().rstrip('.')
+        if p.username or p.password or host == 'localhost' or host.endswith('.localhost'):
+            return False
+        if host.startswith('news.google.com.'):
+            return False
+        try:
+            if not ipaddress.ip_address(host).is_global:
+                return False
+        except ValueError:
+            pass
         # Feed <source url> and image search often supply a publisher root.
         if p.path.strip('/').lower() in ('','index.html','index.htm','index.php','home','homepage'):
             return False

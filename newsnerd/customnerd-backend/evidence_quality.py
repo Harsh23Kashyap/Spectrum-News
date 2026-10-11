@@ -73,6 +73,17 @@ def story_key(article):
     return " ".join(_toks(t))
 
 
+def _low_quality_host(host):
+    for blocked in LOW_QUALITY:
+        label = blocked.rstrip('.')
+        if '.' in label:
+            if host == label or host.endswith('.' + label):
+                return True
+        elif label in host.split('.'):
+            return True
+    return False
+
+
 def assess(articles, question, max_age_days=30, min_relevance=0.34, now=None):
     """Returns (kept, rejected). rejected items are dicts with title, url and reason."""
     kept, rejected, seen = [], [], {}
@@ -86,8 +97,10 @@ def assess(articles, question, max_age_days=30, min_relevance=0.34, now=None):
             host = (urlparse(url).hostname or "").lower()
             d = _parse_date(_text(a, "published", "publishedAt", "published_at", "date"))
             reason = None
-            if any(b in host for b in LOW_QUALITY):
+            if _low_quality_host(host):
                 reason = "low-quality source"
+            elif d and d - now > timedelta(days=1):
+                reason = "future publication date"
             elif d and now - d > timedelta(days=max_age_days):
                 reason = "stale (%d days old)" % (now - d).days
             elif not mentions_entity(a, question):
