@@ -78,17 +78,22 @@ def _load_dataset() -> Dict[str, Dict[str, Any]]:
                 except json.JSONDecodeError as e:
                     logging.warning(f"[groundnews] skipping malformed line: {e}")
                     continue
+                if not isinstance(rec, dict):
+                    logging.warning("[groundnews] skipping non-object record")
+                    continue
                 if rec.get("final_status") != "success":
                     continue
                 outlet = rec.get("outlet")
-                if not outlet:
+                if not isinstance(outlet, str) or not outlet.strip():
                     continue
                 key = _normalize_outlet_name(outlet)
                 if not key:
                     continue
+                media_bias = rec.get("media_bias")
+                factuality = rec.get("factuality")
                 out[key] = {
-                    "bias": (rec.get("media_bias") or {}).get("average") or None,
-                    "factuality": (rec.get("factuality") or {}).get("average") or None,
+                    "bias": media_bias.get("average") or None if isinstance(media_bias, dict) else None,
+                    "factuality": factuality.get("average") or None if isinstance(factuality, dict) else None,
                     "ownership": rec.get("ownership") or None,
                     "source_url": rec.get("url") or None,
                     "groundnews_id": rec.get("id"),
