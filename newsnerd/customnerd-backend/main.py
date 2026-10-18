@@ -27,6 +27,7 @@ import unicodedata
 # in this file read as `sse_events.make_source_discovered(art)` and
 # it is obvious where the event shape is defined.
 import sse_events
+from qa_log import log_question_response
 
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -2690,6 +2691,10 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
     except Exception as e:
         print(f"Warning: Could not append to historical_answer.json: {e}")
     _record_stage("persist_chat_history", history_write_start)
+    try:
+        log_question_response(input_text, final_result)
+    except Exception as e:
+        print(f"Warning: Could not append to qa_log: {e}")
     timing_metrics["total_seconds"] = round(max(0.0, time.perf_counter() - start_time), 3)
     result_object["timing_metrics"] = timing_metrics
     logging.info("NewsNerd timing metrics for session %s: %s", unique_id, json.dumps(timing_metrics))
