@@ -29,6 +29,7 @@ customnerd-backend/ATT*.env
 
 # User data and backups
 customnerd-backend/historical_answer.json
+customnerd-backend/qa_log.sqlite3
 customnerd-backend/saved_states/*/historical_answer.json
 .recovery_backups_*/
 customnerd-backend/processed_articles_cache.sqlite3
