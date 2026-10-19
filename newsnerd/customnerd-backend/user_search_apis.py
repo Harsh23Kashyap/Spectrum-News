@@ -105,6 +105,9 @@ AP_NEWS_RSS_URL = "https://news.google.com/rss/search?q=site:apnews.com&hl=en-US
 REUTERS_RSS_URL = "https://news.google.com/rss/search?q=site:reuters.com&hl=en-US&gl=US&ceid=US:en"
 RUTLAND_HERALD_RSS_URL = "https://news.google.com/rss/search?q=site:rutlandherald.com&hl=en-US&gl=US&ceid=US:en"
 CTV_NEWS_RSS_URL = "https://news.google.com/rss/search?q=site:ctvnews.ca&hl=en-US&gl=US&ceid=US:en"
+NPR_RSS_URL = "https://feeds.npr.org/1001/rss.xml"
+PBS_NEWSHOUR_RSS_URL = "https://www.pbs.org/newshour/feeds/rss/headlines"
+PROPUBLICA_RSS_URL = "https://www.propublica.org/feeds/propublica/main"
 # English (High)
 WASHINGTON_POST_RSS_URL = "https://news.google.com/rss/search?q=site:washingtonpost.com&hl=en-US&gl=US&ceid=US:en"
 HAMILTON_SPEC_RSS_URL = "https://news.google.com/rss/search?q=site:thespec.com&hl=en-US&gl=US&ceid=US:en"
@@ -4078,6 +4081,9 @@ def _select_source_profiles(source_language, factuality):
             {"name": "ESPN", "factuality": "very_high", "urls": [ESPN_RSS_URL]},
             {"name": "The Hindu", "factuality": "very_high", "urls": [THE_HINDU_RSS_URL]},
             {"name": "BBC News", "factuality": "very_high", "urls": [BBC_NEWS_RSS_URL]},
+            {"name": "NPR", "factuality": "very_high", "urls": [NPR_RSS_URL]},
+            {"name": "PBS NewsHour", "factuality": "very_high", "urls": [PBS_NEWSHOUR_RSS_URL]},
+            {"name": "ProPublica", "factuality": "very_high", "urls": [PROPUBLICA_RSS_URL]},
             {
                 "name": "Channel News Asia",
                 "factuality": "very_high",
@@ -4981,8 +4987,8 @@ def collect_articles(
     - other tiers: currently unsupported
 
     English sources:
-    - very_high: ABC News + Associated Press + Reuters + Rutland Herald + CTV News
-    - high: Washington Post + Hamilton Spectator + The Independent + WBAL-TV + Straits Times
+    - very_high: ABC News + Associated Press + Reuters + NPR + PBS NewsHour + ProPublica + expanded set
+    - high: Washington Post + Hamilton Spectator + The Independent + WBAL-TV + Straits Times + expanded set
     - mixed: The Star (MY) + Daily Express (UK) + Daily Mirror (UK) + India Today + Times of India
     - unknown: Sportsnet + KULR-TV + Economic Times + Brisbane Times + eNCA (+ expanded set)
     - low: Zero Hedge
