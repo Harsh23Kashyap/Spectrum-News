@@ -119,31 +119,26 @@ def _get_dataset() -> Dict[str, Dict[str, Any]]:
     return _dataset
 
 
-def get_outlet_trust(name: str) -> Optional[Dict[str, Any]]:
-    """Return the trust dict for an outlet name, or None if not in the dataset.
+# Aliases are explicit because substring matches can assign another outlet's rating.
+_OUTLET_ALIASES = {
+    "bbc": "bbc news",
+    "nyt": "the new york times",
+    "wapo": "the washington post",
+    "fox": "fox news",
+}
 
-    Tries multiple normalization passes:
-    1. Exact lower-case match on the input
-    2. Strip "News from " / "News about " / "News sources in " prefix
-    3. Substring fallback: if the input is contained in any outlet name, return that one
-       (helps with "BBC" matching "BBC News")
-    """
-    if not name:
-        return None
-    ds = _get_dataset()
-    if not ds:
+
+def get_outlet_trust(name: str) -> Optional[Dict[str, Any]]:
+    """Match an outlet's normalized name or an explicit alias, never a substring."""
+    if not isinstance(name, str):
         return None
     n = _normalize_outlet_name(name)
-    if n in ds:
-        return ds[n]
-    if n in ("bbc", "cnn", "nyt", "wapo", "fox"):
-        for k in ds.keys():
-            if k.startswith(n + " ") or k == n:
-                return ds[k]
-    for k, v in ds.items():
-        if n in k or k in n:
-            return v
-    return None
+    if not n:
+        return None
+    ds = _get_dataset()
+    key = n if n in ds else _OUTLET_ALIASES.get(n)
+    trust = ds.get(key)
+    return dict(trust) if trust is not None else None
 
 
 def get_outlet_trust_or_empty(name: str) -> Dict[str, Any]:
@@ -170,11 +165,12 @@ def dataset_stats() -> Dict[str, Any]:
 def annotate_article(article: Dict[str, Any], source_name_attr: str = "source") -> Dict[str, Any]:
     """Add a _groundnews field to an article dict if the source is in the dataset.
 
-    Mutates and returns the dict. Does nothing if source_name_attr is missing
-    or the dataset is empty.
+    Mutates and returns the dict. Removes a stale badge when the source no longer matches.
     """
     name = article.get(source_name_attr)
     trust = get_outlet_trust(name)
     if trust:
         article["_groundnews"] = trust
+    else:
+        article.pop("_groundnews", None)
     return article
