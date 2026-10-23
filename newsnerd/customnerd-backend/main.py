@@ -30,6 +30,7 @@ import unicodedata
 # in this file read as `sse_events.make_source_discovered(art)` and
 # it is obvious where the event shape is defined.
 import sse_events
+from qa_log import log_question_response
 
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
