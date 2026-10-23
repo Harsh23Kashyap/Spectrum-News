@@ -1480,9 +1480,54 @@ def _collect_english_rss_articles(
     return output
 
 
+TRACKING_QUERY_PARAMS = {
+    "fbclid",
+    "gclid",
+    "mc_cid",
+    "mc_eid",
+    "ocid",
+    "ref",
+    "source",
+}
+
+
+def _canonical_article_url_for_dedupe(url):
+    raw = str(url or "").strip()
+    if not raw:
+        return ""
+    try:
+        parsed = urlparse(raw)
+        host = (parsed.netloc or "").lower().strip()
+        if host.startswith("www."):
+            host = host[4:]
+        path = (parsed.path or "").rstrip("/")
+        query_pairs = []
+        for key, values in parse_qs(parsed.query, keep_blank_values=True).items():
+            normalized_key = str(key or "").lower()
+            if normalized_key.startswith("utm_") or normalized_key in TRACKING_QUERY_PARAMS:
+                continue
+            for value in values:
+                query_pairs.append((key, value))
+        query = urlencode(sorted(query_pairs), doseq=True)
+        return f"{host}{path}{'?' + query if query else ''}".lower()
+    except Exception:
+        return raw.lower()
+
+
+def _title_dedupe_key(title):
+    normalized_title = _normalize_text(title)
+    token_count = len(re.findall(r"[^\W_]{3,}", normalized_title, flags=re.UNICODE))
+    # Short labels such as "Live updates" can describe different stories.
+    # Only collapse substantial matching headlines, which are usually syndication duplicates.
+    if len(normalized_title) >= 40 and token_count >= 6:
+        return normalized_title
+    return ""
+
+
 def _dedupe_articles(articles):
     deduped = []
     seen = set()
+    seen_title_keys = set()
 
     for article in articles or []:
         title = str(
@@ -1491,12 +1536,17 @@ def _dedupe_articles(articles):
             or ""
         ).strip()
         url = str(article.get("url") or "").strip()
-        key = (_normalize_text(title), url.lower())
+        normalized_title = _normalize_text(title)
+        canonical_url = _canonical_article_url_for_dedupe(url)
+        key = (normalized_title, canonical_url)
+        title_key = _title_dedupe_key(title)
         if not key[0] and not key[1]:
             continue
-        if key in seen:
+        if key in seen or (title_key and title_key in seen_title_keys):
             continue
         seen.add(key)
+        if title_key:
+            seen_title_keys.add(title_key)
         deduped.append(article)
 
     return deduped
@@ -1757,21 +1807,6 @@ def _rank_scored_items(scored_items):
         reverse=True,
     )
     return ranked
-
-
-def _canonical_article_url_for_dedupe(url):
-    raw = str(url or "").strip()
-    if not raw:
-        return ""
-    try:
-        parsed = urlparse(raw)
-        host = (parsed.netloc or "").lower().strip()
-        if host.startswith("www."):
-            host = host[4:]
-        path = (parsed.path or "").rstrip("/")
-        return f"{host}{path}".lower()
-    except Exception:
-        return raw.lower()
 
 
 def _content_hash_for_dedupe(item):
