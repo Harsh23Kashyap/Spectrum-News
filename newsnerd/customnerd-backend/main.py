@@ -7,7 +7,8 @@ load_app_env(override=True)
 
 from news_overview import build_source_overview
 from helper_functions import *
-from fastapi import FastAPI, BackgroundTasks, HTTPException, UploadFile, Query, Form, File
+from fastapi import FastAPI, BackgroundTasks, HTTPException, UploadFile, Query, Form, File, Depends, Header
+import hmac
 from fastapi.responses import StreamingResponse, Response
 from starlette.responses import JSONResponse
 
@@ -234,6 +235,31 @@ for _filename in os.listdir(JOB_DIR):
         pass
 
 app = FastAPI()
+
+
+def require_admin(x_admin_token: Optional[str] = Header(default=None)):
+    """
+    Guard for routes that read or rewrite server code, prompts, config or saved
+    states. Several write .py files that are later imported, so an open route is
+    remote code execution. With NEWSNERD_ADMIN_TOKEN unset these routes do not
+    exist (404); with it set, the X-Admin-Token header must match.
+    """
+    expected = str(os.getenv("NEWSNERD_ADMIN_TOKEN", "")).strip()
+    if not expected:
+        raise HTTPException(status_code=404, detail="Not Found")
+    if not x_admin_token or not hmac.compare_digest(x_admin_token.strip(), expected):
+        raise HTTPException(status_code=401, detail="Admin token required")
+
+
+_STATE_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}")
+
+
+def _saved_state_dir(state_name):
+    """Resolve a saved-state folder, rejecting traversal such as '../' or '/etc'."""
+    name = str(state_name or "").strip()
+    if not _STATE_NAME_RE.fullmatch(name) or ".." in name:
+        raise HTTPException(status_code=400, detail="Invalid state name")
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "saved_states", name)
 
 BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
 BASE_DIR = os.path.dirname(BACKEND_DIR)
@@ -1303,7 +1329,7 @@ async def check_missing_modules():
     
     return result
 
-@app.get("/fetch_clean_query")
+@app.get("/fetch_clean_query", dependencies=[Depends(require_admin)])
 async def fetch_clean_query():
     """Fetch the content of clean_query.py file"""
     try:
@@ -1319,7 +1345,7 @@ async def fetch_clean_query():
     except Exception as e:
         return Response(status_code=500, content=f"Error reading file: {str(e)}")
 
-@app.post("/save_clean_query")
+@app.post("/save_clean_query", dependencies=[Depends(require_admin)])
 async def save_clean_query(content: str = Form(...)):
     """Save content to clean_query.py file"""
     try:
@@ -3094,7 +3120,7 @@ async def fetch_frontend_config():
         logging.error(f"Error fetching frontend config: {str(e)}")
         raise HTTPException(status_code=500, detail="Could not fetch frontend configuration")
 
-@app.post("/update_frontend_config")
+@app.post("/update_frontend_config", dependencies=[Depends(require_admin)])
 async def update_frontend_config(
     config: str = Form(...),
     logo_file: UploadFile = File(None)
@@ -3145,7 +3171,7 @@ async def update_frontend_config(
         print(f"Error updating config: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Could not update configuration: {str(e)}")
 
-@app.post("/generate_code_endpoint")
+@app.post("/generate_code_endpoint", dependencies=[Depends(require_admin)])
 async def generate_code_endpoint(input: ArticleInput, type: str = Query(...)):
     """
     API endpoint that takes article content and returns a summary using OpenAI's GPT-4 model.
@@ -3184,7 +3210,7 @@ class PromptInput(BaseModel):
     article_content: str
     prompt_type: str
 
-@app.post("/generate_prompt_endpoint")
+@app.post("/generate_prompt_endpoint", dependencies=[Depends(require_admin)])
 async def generate_prompt_endpoint(input: PromptInput):
     """
     API endpoint that takes article content and prompt type to generate a specialized prompt.
@@ -3250,7 +3276,7 @@ async def generate_prompt_endpoint(input: PromptInput):
         logging.error(f"Error generating prompt: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Could not generate prompt: {str(e)}")
 
-@app.get("/fetch_prompts_config")
+@app.get("/fetch_prompts_config", dependencies=[Depends(require_admin)])
 async def fetch_prompts_config():
     try:
         # Import prompts from openai_prompts.py
@@ -3293,7 +3319,7 @@ async def fetch_prompts_config():
         logging.error(f"Error fetching prompts config: {str(e)}")
         raise HTTPException(status_code=500, detail="Could not fetch prompts configuration")
 
-@app.get("/fetch_backend_config")
+@app.get("/fetch_backend_config", dependencies=[Depends(require_admin)])
 async def fetch_backend_config():
     try:
         # Read the content of user_list_search.py and user_search_apis.py
@@ -3323,7 +3349,7 @@ async def fetch_backend_config():
         logging.error(f"Error fetching backend config: {str(e)}")
         raise HTTPException(status_code=500, detail="Could not fetch backend configuration")
 
-@app.post("/update_backend_config")
+@app.post("/update_backend_config", dependencies=[Depends(require_admin)])
 async def update_backend_config(config_data: dict):
     try:
         # Update user_search_apis.py (Normal Search)
@@ -3349,7 +3375,7 @@ async def update_backend_config(config_data: dict):
         print(f"Error updating backend config: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Could not update backend configuration: {str(e)}")
 
-@app.post("/update_prompts_config")
+@app.post("/update_prompts_config", dependencies=[Depends(require_admin)])
 async def update_prompts_config(config_data: dict):
     try:
         # Import the module to modify
@@ -3379,7 +3405,7 @@ async def update_prompts_config(config_data: dict):
         raise HTTPException(status_code=500, detail=f"Could not update prompts configuration: {str(e)}")
     
 
-@app.get("/fetch_hard_backup_config")
+@app.get("/fetch_hard_backup_config", dependencies=[Depends(require_admin)])
 async def fetch_hard_backup_config():
     try:
         # Get base directory (parent of customnerd-backend) for cross-platform path handling
@@ -3465,7 +3491,7 @@ def calculate_similarity(sentences, source_sentence):
     
     return similarity_scores
 
-@app.post("/save_state")
+@app.post("/save_state", dependencies=[Depends(require_admin)])
 async def save_state(state_name: str = Form(...)):
     try:
         # Get base directory (parent of customnerd-backend)
@@ -3473,7 +3499,7 @@ async def save_state(state_name: str = Form(...)):
         base_dir = os.path.dirname(backend_dir)
         
         # Use os.path.join for cross-platform path handling
-        state_dir = os.path.join(backend_dir, "saved_states", state_name)
+        state_dir = _saved_state_dir(state_name)
         os.makedirs(state_dir, exist_ok=True)
         
         # List of files to copy
@@ -3522,7 +3548,7 @@ async def save_state(state_name: str = Form(...)):
         logging.error(f"Error saving state '{state_name}': {str(e)}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Failed to save state: {str(e)}")
 
-@app.get("/list_saved_states")
+@app.get("/list_saved_states", dependencies=[Depends(require_admin)])
 async def list_saved_states():
     try:
         state_root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "saved_states")
@@ -3534,7 +3560,7 @@ async def list_saved_states():
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.post("/load_state")
+@app.post("/load_state", dependencies=[Depends(require_admin)])
 async def load_state(state_name: str = Form(...)):
     try:
         # Get base directory (parent of customnerd-backend)
@@ -3542,7 +3568,7 @@ async def load_state(state_name: str = Form(...)):
         base_dir = os.path.dirname(backend_dir)
         
         # Use os.path.join for cross-platform path handling
-        state_dir = os.path.join(backend_dir, "saved_states", state_name)
+        state_dir = _saved_state_dir(state_name)
         if not os.path.exists(state_dir):
             raise HTTPException(status_code=404, detail=f"State '{state_name}' not found")
         
@@ -3604,12 +3630,12 @@ async def load_state(state_name: str = Form(...)):
         logging.error(f"Error loading state '{state_name}': {str(e)}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Failed to load state: {str(e)}")
 
-@app.post("/delete_state")
+@app.post("/delete_state", dependencies=[Depends(require_admin)])
 async def delete_state(state_name: str = Form(...)):
     try:
         # Get backend directory for cross-platform path handling
         backend_dir = os.path.dirname(os.path.abspath(__file__))
-        state_dir = os.path.join(backend_dir, "saved_states", state_name)
+        state_dir = _saved_state_dir(state_name)
         
         if not os.path.exists(state_dir):
             raise HTTPException(status_code=404, detail=f"State '{state_name}' not found")

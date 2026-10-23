@@ -1,0 +1,112 @@
+{
+  "generated_at": "2026-03-19T17:59:04Z",
+  "factuality": "high_or_very_high",
+  "article_counter": 10,
+  "runtime_seconds": 79.18,
+  "results": [
+    {
+      "language": "english",
+      "query": "starlink ukraine war latest",
+      "raw_items_fetched": 920,
+      "items_after_query_filter": 64,
+      "items_after_output_cap": 10,
+      "final_citations": 10,
+      "fallback_used": false,
+      "fallback_count": 0,
+      "fallback_reason": "",
+      "curated_match_count": 10,
+      "curated_match_ratio": 1.0
+    },
+    {
+      "language": "spanish",
+      "query": "starlink ucrania guerra",
+      "raw_items_fetched": 1701,
+      "items_after_query_filter": 135,
+      "items_after_output_cap": 10,
+      "final_citations": 10,
+      "fallback_used": false,
+      "fallback_count": 0,
+      "fallback_reason": "",
+      "curated_match_count": 10,
+      "curated_match_ratio": 1.0
+    },
+    {
+      "language": "french",
+      "query": "starlink ukraine guerre",
+      "raw_items_fetched": 441,
+      "items_after_query_filter": 66,
+      "items_after_output_cap": 10,
+      "final_citations": 10,
+      "fallback_used": false,
+      "fallback_count": 0,
+      "fallback_reason": "",
+      "curated_match_count": 10,
+      "curated_match_ratio": 1.0
+    },
+    {
+      "language": "german",
+      "query": "starlink ukraine krieg",
+      "raw_items_fetched": 330,
+      "items_after_query_filter": 50,
+      "items_after_output_cap": 10,
+      "final_citations": 10,
+      "fallback_used": false,
+      "fallback_count": 0,
+      "fallback_reason": "",
+      "curated_match_count": 10,
+      "curated_match_ratio": 1.0
+    },
+    {
+      "language": "dutch",
+      "query": "starlink oekraine oorlog",
+      "raw_items_fetched": 330,
+      "items_after_query_filter": 28,
+      "items_after_output_cap": 10,
+      "final_citations": 10,
+      "fallback_used": false,
+      "fallback_count": 0,
+      "fallback_reason": "",
+      "curated_match_count": 10,
+      "curated_match_ratio": 1.0
+    },
+    {
+      "language": "portuguese",
+      "query": "starlink ucrania guerra",
+      "raw_items_fetched": 260,
+      "items_after_query_filter": 21,
+      "items_after_output_cap": 10,
+      "final_citations": 10,
+      "fallback_used": false,
+      "fallback_count": 0,
+      "fallback_reason": "",
+      "curated_match_count": 10,
+      "curated_match_ratio": 1.0
+    },
+    {
+      "language": "ukrainian",
+      "query": "старлінк україна війна",
+      "raw_items_fetched": 896,
+      "items_after_query_filter": 51,
+      "items_after_output_cap": 10,
+      "final_citations": 10,
+      "fallback_used": false,
+      "fallback_count": 0,
+      "fallback_reason": "",
+      "curated_match_count": 10,
+      "curated_match_ratio": 1.0
+    },
+    {
+      "language": "russian",
+      "query": "старлинк украина война",
+      "raw_items_fetched": 80,
+      "items_after_query_filter": 1,
+      "items_after_output_cap": 1,
+      "final_citations": 1,
+      "fallback_used": false,
+      "fallback_count": 0,
+      "fallback_reason": "",
+      "curated_match_count": 1,
+      "curated_match_ratio": 1.0
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "generated_at_epoch": 1777597206.658773,
+  "source_languages": [
+    "english"
+  ],
+  "factuality": "high_or_very_high",
+  "recency_days": 7,
+  "results": [
+    {
+      "mode": "legacy",
+      "query": "USA Iran war updates",
+      "wall_seconds": 201.742,
+      "total_runtime_seconds": 201.742,
+      "collect_articles_multilanguage": 109.82,
+      "database_retrieval_total": 111.706,
+      "prefilter_articles": 0.0,
+      "organize_database_articles": 33.503,
+      "organize_parse": 117.125,
+      "organize_clean": 11.148,
+      "organize_summarize": 55.704,
+      "organize_merge_dedup": 0.036,
+      "generate_final_response": 24.612,
+      "article_collect_cap_per_language": 30,
+      "organize_input_count": 30,
+      "prefilter_stats": {
+        "input_count": 30,
+        "kept_count": 30,
+        "dropped_count": 0,
+        "short_or_ambiguous_query": false,
+        "min_score_threshold": 0,
+        "query_terms": [],
+        "skipped": true
+      },
+      "citation_count": 30,
+      "answer_chars": 1551
+    },
+    {
+      "mode": "adaptive",
+      "query": "USA Iran war updates",
+      "wall_seconds": 141.479,
+      "total_runtime_seconds": 141.478,
+      "collect_articles_multilanguage": 73.758,
+      "database_retrieval_total": 75.619,
+      "prefilter_articles": 0.0,
+      "organize_database_articles": 14.222,
+      "organize_parse": 14.06,
+      "organize_clean": 1.582,
+      "organize_summarize": 10.479,
+      "organize_merge_dedup": 0.009,
+      "generate_final_response": 24.774,
+      "article_collect_cap_per_language": 22,
+      "organize_input_count": 12,
+      "prefilter_stats": {
+        "input_count": 22,
+        "kept_count": 14,
+        "dropped_count": 8,
+        "short_or_ambiguous_query": true,
+        "min_score_threshold": 1,
+        "query_terms": [
+          "usa",
+          "iran",
+          "war"
+        ]
+      },
+      "citation_count": 12,
+      "answer_chars": 2358
+    }
+  ],
+  "summary": {
+    "legacy": {
+      "runs": 1,
+      "avg_total_runtime_seconds": 201.742,
+      "avg_wall_seconds": 201.742,
+      "avg_organize_database_articles": 33.503,
+      "avg_generate_final_response": 24.612,
+      "avg_citation_count": 30,
+      "avg_answer_chars": 1551
+    },
+    "adaptive": {
+      "runs": 1,
+      "avg_total_runtime_seconds": 141.478,
+      "avg_wall_seconds": 141.479,
+      "avg_organize_database_articles": 14.222,
+      "avg_generate_final_response": 24.774,
+      "avg_citation_count": 12,
+      "avg_answer_chars": 2358
+    },
+    "comparison": {
+      "runtime_speedup_percent": 29.87,
+      "legacy_avg_total_seconds": 201.742,
+      "adaptive_avg_total_seconds": 141.478
+    }
+  }
+}

@@ -2467,7 +2467,31 @@ def generate_final_response(all_relevant_articles, query):
     if os.environ.get('NEWSNERD_AGENTIC') == '1':
         from abstention import clean_answer
         answer = clean_answer(answer)
-    return answer
+    return renumber_references(answer)
+
+
+def renumber_references(answer: str) -> str:
+    """
+    Make reference numbers 1..N in the order the References list gives them.
+
+    Citations are delivered to the page as an ordered list, so inline [n] must
+    match a reference's position. The model sometimes starts at [2] or skips a
+    number; then [2] would open the wrong article and [3] would open nothing.
+    """
+    text = str(answer or "")
+    header = re.search(r"(?im)^(#+\s*)?(\*\*)?references(\*\*)?\s*:?[\t ]*$", text)
+    if not header:
+        return text
+    body, refs = text[:header.start()], text[header.start():]
+    order = []
+    for num in re.findall(r"(?m)^\s*\[(\d+)\]", refs):
+        if num not in order:
+            order.append(num)
+    mapping = {old: str(i) for i, old in enumerate(order, 1)}
+    if all(old == new for old, new in mapping.items()):
+        return text
+    swap = lambda m: f"[{mapping.get(m.group(1), m.group(1))}]"
+    return re.sub(r"\[(\d+)\]", swap, body) + re.sub(r"\[(\d+)\]", swap, refs)
 
 
 """### Write Final Output to Database"""

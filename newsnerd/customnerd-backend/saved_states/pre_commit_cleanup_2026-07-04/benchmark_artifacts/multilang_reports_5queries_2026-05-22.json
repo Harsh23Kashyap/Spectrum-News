@@ -1,0 +1,2013 @@
+{
+  "generated_at_epoch": 1779479245.384039,
+  "settings": {
+    "source_languages": [
+      "english",
+      "spanish",
+      "french",
+      "german",
+      "italian"
+    ],
+    "presentation_language": "english",
+    "factuality": "high_or_very_high",
+    "recency_days": 7,
+    "pipeline_mode": "adaptive_with_gate"
+  },
+  "results": [
+    {
+      "query": "premier league updates",
+      "wall_seconds": 165.311,
+      "answer": "### Synthesis in English\nBased on the evidence provided in the recent articles, here are the updates regarding the Premier League:\n\n1. **Champions League Qualification for Premier League Teams:**\n   - Six Premier League teams are in contention to qualify for the Champions League. Details on the specific criteria or standings were not provided in the article [1].\n\n2. **Arsenal's Premier League Triumph:**\n   - Arsenal has been crowned the Premier League champion for the first time since 2004. This marks a significant achievement for the club [2].\n   - An article from The Independent discusses Arsenal's strategy and key interventions that helped them secure the title this season [3].\n\n3. **Team and Player Updates:**\n   - There is a detailed update on Arsenal's lineup and injury status for an upcoming match against Crystal Palace, which could be crucial for their performance in the remainder of the season [4].\n\n4. **Managerial Changes:**\n   - Pep Guardiola has resigned from Manchester City after ten years. His tenure included significant success, dominating the Premier League at various times [5].\n\nThese updates provide a snapshot of the current dynamics within the Premier League, highlighting team successes, strategic insights, and significant changes in team management.",
+      "timing_metrics": {
+        "total_seconds": 165.31,
+        "parallel_workers": {
+          "newsnerd_language_workers": 5,
+          "google_news_language_workers": 5
+        },
+        "pipeline_counts": {
+          "retrieved_count": 27,
+          "kept_after_prefilter_count": 27,
+          "dropped_after_prefilter_count": 0,
+          "translated_count": 98,
+          "summarized_count": 27,
+          "newsnerd_translated_count": 43,
+          "google_translated_count": 55
+        },
+        "translation": {
+          "presentation_language": "english",
+          "query_for_relevance": {
+            "seconds": 0.119,
+            "attempted": true,
+            "translated": true,
+            "source_language": "auto",
+            "target_language": "english"
+          },
+          "newsnerd_output": {
+            "seconds": 0.0,
+            "target_language": "english",
+            "translated": false
+          },
+          "google_news_output": {
+            "seconds": 0.0,
+            "target_language": "english",
+            "translated": false
+          },
+          "no_articles_output": {
+            "seconds": 0.0,
+            "target_language": "english",
+            "translated": false
+          },
+          "aggregate": {
+            "total_seconds": 58.09171471698937,
+            "calls": 339,
+            "translated_calls": 278,
+            "by_pair": {
+              "auto->fr": {
+                "seconds": 4.770566331999362,
+                "calls": 32,
+                "translated_calls": 32
+              },
+              "auto->en": {
+                "seconds": 5.059110915999554,
+                "calls": 41,
+                "translated_calls": 0
+              },
+              "auto->de": {
+                "seconds": 4.184003127001233,
+                "calls": 32,
+                "translated_calls": 20
+              },
+              "auto->es": {
+                "seconds": 4.31227520799257,
+                "calls": 32,
+                "translated_calls": 32
+              },
+              "de->en": {
+                "seconds": 4.952393212000061,
+                "calls": 36,
+                "translated_calls": 28
+              },
+              "fr->en": {
+                "seconds": 9.702347166004074,
+                "calls": 62,
+                "translated_calls": 62
+              },
+              "es->en": {
+                "seconds": 16.213813627997297,
+                "calls": 72,
+                "translated_calls": 72
+              },
+              "auto->it": {
+                "seconds": 1.6686545839975224,
+                "calls": 8,
+                "translated_calls": 8
+              },
+              "it->en": {
+                "seconds": 7.228550543997699,
+                "calls": 24,
+                "translated_calls": 24
+              }
+            },
+            "by_source_language": {
+              "french": {
+                "seconds": 14.472913498003436,
+                "calls": 94,
+                "translated_calls": 94
+              },
+              "english": {
+                "seconds": 5.059110915999554,
+                "calls": 41,
+                "translated_calls": 0
+              },
+              "german": {
+                "seconds": 9.136396339001294,
+                "calls": 68,
+                "translated_calls": 48
+              },
+              "spanish": {
+                "seconds": 20.526088835989867,
+                "calls": 104,
+                "translated_calls": 104
+              },
+              "italian": {
+                "seconds": 8.897205127995221,
+                "calls": 32,
+                "translated_calls": 32
+              }
+            },
+            "by_phase": {
+              "newsnerd_source_collection": {
+                "seconds": 37.38800653999533,
+                "calls": 212,
+                "translated_calls": 167
+              },
+              "relevance_query_translation": {
+                "seconds": 0.11901616599971021,
+                "calls": 1,
+                "translated_calls": 0
+              },
+              "google_news_source_collection": {
+                "seconds": 20.58469201099433,
+                "calls": 126,
+                "translated_calls": 111
+              }
+            },
+            "by_label": {
+              "query_to_source_and_article_to_english": {
+                "seconds": 57.97269855098966,
+                "calls": 338,
+                "translated_calls": 278
+              },
+              "query_to_english_for_relevance": {
+                "seconds": 0.11901616599971021,
+                "calls": 1,
+                "translated_calls": 0
+              }
+            }
+          }
+        },
+        "translation_estimates": {
+          "pretranslation_dropped_article_count": 1414,
+          "estimated_saved_translation_calls": 2828,
+          "estimated_saved_translation_seconds": 478.247,
+          "newsnerd_phase_avg_seconds_per_call": 0.1764,
+          "google_phase_avg_seconds_per_call": 0.1634
+        },
+        "adaptive_retrieval": {
+          "token_count": 3,
+          "short_or_ambiguous": true,
+          "detailed_query": false,
+          "collect_per_language": 20,
+          "prefilter_keep_per_language": 10,
+          "organize_per_language": 11,
+          "min_prefilter_score": 1,
+          "google_collect_per_language": 18,
+          "adaptive_enabled": true,
+          "pretranslation_gate_enabled": true,
+          "prefilter_keep_m_override": 10,
+          "prefilter_min_score_override": -1,
+          "language_count": 5,
+          "query_count_after_adaptive_expansion": 8,
+          "prefilter": {
+            "input_count": 27,
+            "kept_count": 27,
+            "dropped_count": 0,
+            "short_or_ambiguous_query": true,
+            "min_score_threshold": 1,
+            "query_terms": [
+              "premier",
+              "league"
+            ],
+            "gate_enabled": true
+          },
+          "organize_input_cap": 55,
+          "organize_input_count": 27,
+          "organize_diagnostics": {
+            "article_count": 27,
+            "processed_count": 27,
+            "error_count": 0,
+            "cache_hits": 21,
+            "substeps_seconds": {
+              "parse_seconds": 43.777,
+              "clean_seconds": 9.235,
+              "summarize_seconds": 39.216,
+              "merge_dedup_seconds": 0.021
+            }
+          }
+        },
+        "stages_seconds": {
+          "query_generation_and_cleaning": 1.609,
+          "prefilter_articles": 0.001,
+          "collect_articles_multilanguage": 50.611,
+          "database_retrieval_total": 52.221,
+          "organize_database_articles": 20.324,
+          "organize_parse": 43.777,
+          "organize_clean": 9.235,
+          "organize_summarize": 39.216,
+          "organize_merge_dedup": 0.021,
+          "prepare_reference_snippets": 1.33,
+          "translate_query_for_relevance": 0.119,
+          "relevance_classification": 4.694,
+          "trim_relevant_articles": 0.074,
+          "translate_newsnerd_output": 0.0,
+          "generate_final_response": 38.707,
+          "generate_citations": 0.001,
+          "collect_google_news_multilanguage": 16.3,
+          "translate_google_news_output": 0.0,
+          "synthesize_google_news": 31.61,
+          "translation_total": 58.092,
+          "build_result_payload": 0.0,
+          "persist_chat_history": 0.016
+        },
+        "languages": {
+          "newsnerd_collection": {
+            "italian": {
+              "elapsed_seconds": null,
+              "error": "No Italian source is configured under this factuality tier yet. Please choose 'unknown'."
+            },
+            "german": {
+              "elapsed_seconds": 15.785,
+              "collected_articles": 4,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 105,
+                "filtered_ranked_count": 7,
+                "selected_for_translation": 7,
+                "primary_keep_m": 10,
+                "exploration_count": 0,
+                "widened_once": true,
+                "dropped_before_translation": 98
+              }
+            },
+            "french": {
+              "elapsed_seconds": 22.463,
+              "collected_articles": 7,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 190,
+                "filtered_ranked_count": 65,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 178
+              }
+            },
+            "spanish": {
+              "elapsed_seconds": 29.709,
+              "collected_articles": 12,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 73,
+                "filtered_ranked_count": 21,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 61
+              }
+            },
+            "english": {
+              "elapsed_seconds": 50.61,
+              "collected_articles": 4,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 300,
+                "filtered_ranked_count": 94,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 288
+              }
+            }
+          },
+          "google_news_collection": {
+            "english": {
+              "elapsed_seconds": 1.42,
+              "collected_articles": 12,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 300,
+                "filtered_ranked_count": 94,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 288
+              }
+            },
+            "german": {
+              "elapsed_seconds": 2.879,
+              "collected_articles": 7,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 105,
+                "filtered_ranked_count": 7,
+                "selected_for_translation": 7,
+                "primary_keep_m": 10,
+                "exploration_count": 0,
+                "widened_once": true,
+                "dropped_before_translation": 98
+              }
+            },
+            "french": {
+              "elapsed_seconds": 4.461,
+              "collected_articles": 12,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 190,
+                "filtered_ranked_count": 65,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 178
+              }
+            },
+            "spanish": {
+              "elapsed_seconds": 4.47,
+              "collected_articles": 12,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 73,
+                "filtered_ranked_count": 21,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 61
+              }
+            },
+            "italian": {
+              "elapsed_seconds": 16.298,
+              "collected_articles": 12,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 176,
+                "filtered_ranked_count": 19,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 164
+              }
+            }
+          }
+        }
+      },
+      "citations_count": 27,
+      "citations_preview": [
+        {
+          "title": "How Six Premier League Teams Can Qualify for the Champions League - Sports Illustrated",
+          "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxNUzAzNmVSVjlrOXJGZUl4UUdlTmlVMThWeWxVV3dWZjk2M0NPd25MMHdXQmllZU1xdkZUNk1RSVlxejRMdUVzX2V1SUV3SWgxUXhwcEFwM0VCeVd1ZnZ5UlR1RmlZaUN4UXNld1pHdks3WUtUUi1Pc1JXa2V3VkhfRmdRVzdaQQ?oc=5"
+        },
+        {
+          "title": "Premier League: Arsenal crowned champion of England for the first time since 2004 - France 24",
+          "url": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxOYTdyV2Q3S0xEek8ya2dyU1lXMG9HMXc3TEJsOVZ5X1ZNR0hBalJIckY1TjNUWHNPZUQ5bktDc2pMRFIySURzM216dkdCSFVmVzAwb2hUM1hEVnVhZ0FkTk04M21aOE5lT2Y4QjcwODQyc2tkZ3hFa0JJaDJ4VHBGelIwcXFJZG9jaWJxdmlvaEh1UWtQcFVGTG1YWW11Tk11RXZsNUUyVW5JaERhRy1GMi1LQU5TSzk3VC1lc3VrSW82R0J0ZjFfOE9nZ3pXdU96bGRXaw?oc=5"
+        },
+        {
+          "title": "Inside Arsenal's Premier League triumph and the crucial intervention that turned the title race - The Independent",
+          "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxQNmkzbXFaamp1VkVQZXBJX2g2UVd2c0VOZUFOc1puRmRSNWNDbE1lM3NrelF1OXpIczhSWFFKOXZJa2ptQ0plVnpKamFFM3MzUmN5QnYxVGt2MEFaU255blRhQ2x5S2xVLWo1ZTJGRmtrYTlDNURXUHQ1emJYeVkzdEVmRVAtSTluQjFnRWtHMzhYbWRxNlVWeVg0YWVVWk1CM0E?oc=5"
+        },
+        {
+          "title": "Arsenal XI vs Crystal Palace: Confirmed team news, predicted lineup and injury latest for Premier League - London Evening Standard",
+          "url": "https://news.google.com/rss/articles/CBMi6AFBVV95cUxQWGNwN2FEcThaOHFIT0FuaU5tR1FqZFBVZERRYnpmT0hHeHBYb0JIeXFzR1JaTEZMa28xS1RPSms4U2pQcjlvcnBQT3RvZFd5QzJPd1BRZzB1UHl0T3dRXzRQN0JoekVZcXJnZzdMVXZCd3dUc3p0MEhJWTdXVERtV1hIMGVkZVo4Mi00c3Vwdzh3N2lyVzI2QmlIY2YzUkExMGotS21jWWVVUGtxWFVFSGk1eF9MRnhYNmNZQktaZjZxVkJPY3VoejF1OEpxbzVOOFZ1MW9OREtKbzh1Rml0ckFXYmhpMFVt?oc=5"
+        },
+        {
+          "title": "Resignation after ten years: Pep Guardiola is pulling the plug on Manchester City",
+          "url": "https://www.n-tv.de/sport/fussball/Pep-Guardiola-zieht-sich-bei-Manchester-City-den-Stecker-id30848874.html"
+        },
+        {
+          "title": "Cristiano Ronaldo (finally) wins his first major title with Al-Nassr - Sports - France 24",
+          "url": "https://news.google.com/rss/articles/CBMiygFBVV95cUxPWkRMaFJzd09ET0tkend3em1kLXp1aG4tbkZ1ZVNZbzkwX2NBSHloRzVycWhoaWJWRVAxdFM2UlZ2MGtET04wamp1akxFakRkWXJYdTVKb0lZUmFjcUV3RGRkVlFPTkRxUFVBUkRrbmk3MF9XcGctMlVmc0dKQnNJX0UweVNXbmJiX2lnY2Nra2FBQnl5UGNTTWl1cGJZUGphRnBVZmVDUENDLTFwTV9DWjBSRmVLd3V6SGlfSHRxYjlyTmhrSmxldHFR?oc=5"
+        },
+        {
+          "title": "In Slovenia, the return to power of the ultraconservative Janez Jansa puts an end to pro-Palestinian diplomacy",
+          "url": "https://www.lemonde.fr/international/article/2026/05/22/en-slovenie-le-retour-au-pouvoir-de-l-ultraconservateur-janez-jansa-met-fin-a-la-diplomatie-propalestinienne_6692341_3210.html"
+        },
+        {
+          "title": "Florence Longpré takes the big leap into cinema with The Portraitist",
+          "url": "https://ici.radio-canada.ca/nouvelle/2255931/portraitiste-premier-film-florence-longpre"
+        }
+      ]
+    },
+    {
+      "query": "fifa world cup updates",
+      "wall_seconds": 271.85,
+      "answer": "### Synthesis in English\nBased on the evidence provided, here are the key updates regarding the FIFA World Cup:\n\n1. **Team Selections and Preparations:**\n   - Several national teams have announced their squads and preparations for the upcoming World Cup. For instance, the Bafana Bafana team has made selections that have implications for clubs like Orlando Pirates and Kaizer Chiefs [1][3]. Similarly, the Mexican national team is almost fully assembled for their match against Ghana, indicating readiness [6].\n\n2. **Infrastructure and Economic Impact:**\n   - There are concerns about the economic costs and the suitability of certain venues for the World Cup. For example, Basque institutions are evaluating the feasibility of using San Mamés and Anoeta as venues due to high economic costs and complex security needs [4].\n\n3. **Environmental Concerns:**\n   - The 2026 World Cup, being a large-scale event with three host countries and 48 teams, has raised significant environmental concerns. It is being described as potentially the most environmentally damaging sporting event in history [9].\n\n4. **Ticketing and Promotions:**\n   - There are promotional activities such as a lottery for discounted World Cup tickets beginning on May 25, indicating efforts to boost accessibility and attendance [10].\n\n5. **Player and Team Highlights:**\n   - Notable player selections and exclusions have been highlighted, such as Thomas Tuchel's decision to exclude several star players from England's squad, which has caused significant reactions [7][11].\n\nThese updates provide a snapshot of the preparations, concerns, and activities surrounding the upcoming FIFA World Cup, reflecting the extensive global interest and the multifaceted impact of this major sporting event.",
+      "timing_metrics": {
+        "total_seconds": 271.85,
+        "parallel_workers": {
+          "newsnerd_language_workers": 5,
+          "google_news_language_workers": 5
+        },
+        "pipeline_counts": {
+          "retrieved_count": 39,
+          "kept_after_prefilter_count": 39,
+          "dropped_after_prefilter_count": 0,
+          "translated_count": 108,
+          "summarized_count": 35,
+          "newsnerd_translated_count": 48,
+          "google_translated_count": 60
+        },
+        "translation": {
+          "presentation_language": "english",
+          "query_for_relevance": {
+            "seconds": 0.127,
+            "attempted": true,
+            "translated": true,
+            "source_language": "auto",
+            "target_language": "english"
+          },
+          "newsnerd_output": {
+            "seconds": 0.0,
+            "target_language": "english",
+            "translated": false
+          },
+          "google_news_output": {
+            "seconds": 0.0,
+            "target_language": "english",
+            "translated": false
+          },
+          "no_articles_output": {
+            "seconds": 0.0,
+            "target_language": "english",
+            "translated": false
+          },
+          "aggregate": {
+            "total_seconds": 61.32401910101089,
+            "calls": 323,
+            "translated_calls": 292,
+            "by_pair": {
+              "auto->en": {
+                "seconds": 3.717287298003612,
+                "calls": 31,
+                "translated_calls": 0
+              },
+              "auto->de": {
+                "seconds": 3.8561593350013936,
+                "calls": 24,
+                "translated_calls": 24
+              },
+              "auto->fr": {
+                "seconds": 3.508127664001222,
+                "calls": 24,
+                "translated_calls": 24
+              },
+              "auto->es": {
+                "seconds": 4.403544124998916,
+                "calls": 24,
+                "translated_calls": 24
+              },
+              "fr->en": {
+                "seconds": 13.41107950600508,
+                "calls": 68,
+                "translated_calls": 68
+              },
+              "de->en": {
+                "seconds": 7.590313295000669,
+                "calls": 50,
+                "translated_calls": 50
+              },
+              "es->en": {
+                "seconds": 14.904104252999787,
+                "calls": 72,
+                "translated_calls": 72
+              },
+              "auto->it": {
+                "seconds": 1.241897541999606,
+                "calls": 6,
+                "translated_calls": 6
+              },
+              "it->en": {
+                "seconds": 8.691506083000604,
+                "calls": 24,
+                "translated_calls": 24
+              }
+            },
+            "by_source_language": {
+              "english": {
+                "seconds": 3.717287298003612,
+                "calls": 31,
+                "translated_calls": 0
+              },
+              "german": {
+                "seconds": 11.446472630002063,
+                "calls": 74,
+                "translated_calls": 74
+              },
+              "french": {
+                "seconds": 16.919207170006302,
+                "calls": 92,
+                "translated_calls": 92
+              },
+              "spanish": {
+                "seconds": 19.307648377998703,
+                "calls": 96,
+                "translated_calls": 96
+              },
+              "italian": {
+                "seconds": 9.93340362500021,
+                "calls": 30,
+                "translated_calls": 30
+              }
+            },
+            "by_phase": {
+              "newsnerd_source_collection": {
+                "seconds": 37.53625813200324,
+                "calls": 196,
+                "translated_calls": 172
+              },
+              "relevance_query_translation": {
+                "seconds": 0.1263350420003917,
+                "calls": 1,
+                "translated_calls": 0
+              },
+              "google_news_source_collection": {
+                "seconds": 23.661425927007258,
+                "calls": 126,
+                "translated_calls": 120
+              }
+            },
+            "by_label": {
+              "query_to_source_and_article_to_english": {
+                "seconds": 61.1976840590105,
+                "calls": 322,
+                "translated_calls": 292
+              },
+              "query_to_english_for_relevance": {
+                "seconds": 0.1263350420003917,
+                "calls": 1,
+                "translated_calls": 0
+              }
+            }
+          }
+        },
+        "translation_estimates": {
+          "pretranslation_dropped_article_count": 1246,
+          "estimated_saved_translation_calls": 2492,
+          "estimated_saved_translation_seconds": 472.147,
+          "newsnerd_phase_avg_seconds_per_call": 0.1915,
+          "google_phase_avg_seconds_per_call": 0.1878
+        },
+        "adaptive_retrieval": {
+          "token_count": 4,
+          "short_or_ambiguous": false,
+          "detailed_query": false,
+          "collect_per_language": 14,
+          "prefilter_keep_per_language": 10,
+          "organize_per_language": 7,
+          "min_prefilter_score": 2,
+          "google_collect_per_language": 12,
+          "adaptive_enabled": true,
+          "pretranslation_gate_enabled": true,
+          "prefilter_keep_m_override": 10,
+          "prefilter_min_score_override": -1,
+          "language_count": 5,
+          "query_count_after_adaptive_expansion": 6,
+          "prefilter": {
+            "input_count": 39,
+            "kept_count": 39,
+            "dropped_count": 0,
+            "short_or_ambiguous_query": false,
+            "min_score_threshold": 2,
+            "query_terms": [
+              "fifa",
+              "world",
+              "cup"
+            ],
+            "gate_enabled": true
+          },
+          "organize_input_cap": 35,
+          "organize_input_count": 35,
+          "organize_diagnostics": {
+            "article_count": 35,
+            "processed_count": 35,
+            "error_count": 0,
+            "cache_hits": 29,
+            "substeps_seconds": {
+              "parse_seconds": 208.921,
+              "clean_seconds": 6.128,
+              "summarize_seconds": 43.686,
+              "merge_dedup_seconds": 0.025
+            }
+          }
+        },
+        "stages_seconds": {
+          "query_generation_and_cleaning": 1.77,
+          "prefilter_articles": 0.001,
+          "collect_articles_multilanguage": 49.56,
+          "database_retrieval_total": 51.331,
+          "organize_database_articles": 147.25,
+          "organize_parse": 208.921,
+          "organize_clean": 6.128,
+          "organize_summarize": 43.686,
+          "organize_merge_dedup": 0.025,
+          "prepare_reference_snippets": 1.051,
+          "translate_query_for_relevance": 0.127,
+          "relevance_classification": 5.232,
+          "trim_relevant_articles": 0.006,
+          "translate_newsnerd_output": 0.0,
+          "generate_final_response": 23.019,
+          "generate_citations": 0.001,
+          "collect_google_news_multilanguage": 16.517,
+          "translate_google_news_output": 0.0,
+          "synthesize_google_news": 27.402,
+          "translation_total": 61.324,
+          "build_result_payload": 0.0,
+          "persist_chat_history": 0.015
+        },
+        "languages": {
+          "newsnerd_collection": {
+            "italian": {
+              "elapsed_seconds": null,
+              "error": "No Italian source is configured under this factuality tier yet. Please choose 'unknown'."
+            },
+            "german": {
+              "elapsed_seconds": 18.752,
+              "collected_articles": 1,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 107,
+                "filtered_ranked_count": 30,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 95
+              }
+            },
+            "french": {
+              "elapsed_seconds": 23.238,
+              "collected_articles": 12,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 100,
+                "filtered_ranked_count": 40,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 88
+              }
+            },
+            "spanish": {
+              "elapsed_seconds": 29.592,
+              "collected_articles": 12,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 80,
+                "filtered_ranked_count": 27,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 68
+              }
+            },
+            "english": {
+              "elapsed_seconds": 49.559,
+              "collected_articles": 14,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 322,
+                "filtered_ranked_count": 230,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 310
+              }
+            }
+          },
+          "google_news_collection": {
+            "english": {
+              "elapsed_seconds": 5.092,
+              "collected_articles": 12,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 320,
+                "filtered_ranked_count": 228,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 308
+              }
+            },
+            "spanish": {
+              "elapsed_seconds": 6.114,
+              "collected_articles": 12,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 82,
+                "filtered_ranked_count": 28,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 70
+              }
+            },
+            "german": {
+              "elapsed_seconds": 6.82,
+              "collected_articles": 12,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 104,
+                "filtered_ranked_count": 31,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 92
+              }
+            },
+            "french": {
+              "elapsed_seconds": 8.247,
+              "collected_articles": 12,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 104,
+                "filtered_ranked_count": 41,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 92
+              }
+            },
+            "italian": {
+              "elapsed_seconds": 16.515,
+              "collected_articles": 12,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 135,
+                "filtered_ranked_count": 30,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 123
+              }
+            }
+          }
+        }
+      },
+      "citations_count": 35,
+      "citations_preview": [
+        {
+          "title": "Bafana Bafana FIFA World Cup squad: Good and bad news for Orlando Pirates - The South African",
+          "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxPMUxjVjZhOXZrRHdmU0M1cGprZEFfeG9uVWljVjRWeUNBSFdlU1NRbnZ2UTZ2Vm1Zemp0ODg2cE00WXNmbkNtSFJyQXo2TmpZMktQVWxMZENjcnJlOTJuemJuSmFXRVlsejBNbG8wYm9xZm5PS0RmUlZpQ3V5NnIwbjk5VUh2T3VXR25hUWVJNy15YUZEYTV3X1QyVXIyWERVTktITXZZOHIyVS10RWNZYkFRQkVZTnRybEZvYXJBaGVfMDdObkJYU0MxUjNodkZf?oc=5"
+        },
+        {
+          "title": "Bafana Bafana FIFA World Cup squad: Good and bad news for Kaizer Chiefs - The South African",
+          "url": "https://news.google.com/rss/articles/CBMizgFBVV95cUxNZ0ZaWFhwSU9LTFA0cjFMdkNTY0xCTXdRbVo5MU85Y292MmlpVFNTUDBwQ1dWNnhrVGhkMDJZOUVlXzZTWnZHUkxCQV93ZGZOZVpQWHRfRTVSczR6NW1VNGh6dUplakJqcU1RTjNRajlrNWJuM0taRENNZld1Nk9ZM1NIb0Z3NFJDNkN5emctZXFXbjJ5UUNjMUFXQi1FdWdXcGh5SnpCb0N4a3lvaEp3RUtWLTdqNTRtTzMzWXVkU19ub1lwRmhqSVZmbG9PZw?oc=5"
+        },
+        {
+          "title": "Basque institutions doubt the suitability of San Mamés and Anoeta to host the 2030 World Cup",
+          "url": "https://elpais.com/deportes/futbol/2026-05-22/las-instituciones-vascas-dudan-sobre-la-idoneidad-de-que-san-mames-y-anoeta-sean-sedes-del-mundial-2030.html"
+        },
+        {
+          "title": "Mexican national team: almost complete team to face Ghana",
+          "url": "https://www.sdpnoticias.com/deportes/seleccion-mexicana-equipo-casi-completo-para-enfrentar-a-ghana/"
+        },
+        {
+          "title": "'I am shocked and deeply disappointed': Shock waves in England at World Cup selection announcement",
+          "url": "https://www.lalibre.be/sports/football/coupe-du-monde/2026/05/22/je-suis-choque-et-profondement-decu-onde-de-choc-en-angleterre-a-lannonce-de-la-selection-pour-la-coupe-du-monde-WLOG4YHGQBFKHHJIIXPLLTB5CI/"
+        },
+        {
+          "title": "Shocking data on the World Cup: The most environmentally damaging sporting event in history",
+          "url": "https://www.n-tv.de/sport/fussball-wm/Das-umweltschaedlichste-Sportereignis-der-Geschichte-id30847562.html"
+        },
+        {
+          "title": "A thousand discounted tickets for the World Cup: this city is organizing an exceptional draw",
+          "url": "https://www.lalibre.be/sports/football/coupe-du-monde/2026/05/22/cette-ville-organise-un-tirage-au-sort-exceptionnel-pour-la-coupe-du-monde-un-millier-de-billets-proposes-a-prix-reduits-FMNQXVSA4BCFRLALI2BJIUNTYM/"
+        },
+        {
+          "title": "\"Tuchel Defends Excluding Top Players Like Alexander-Arnold from England's World Cup Squad\"",
+          "url": "https://elpais.com/deportes/futbol/2026-05-22/tuchel-tras-su-polemica-lista-de-inglaterra-para-el-mundial-no-es-necesario-elegir-a-los-26-jugadores-mas-talentosos.html"
+        }
+      ]
+    },
+    {
+      "query": "president trump updates",
+      "wall_seconds": 145.863,
+      "answer": "### Synthesis in English\nBased on the evidence provided from recent articles, here is a summary of the latest updates concerning President Donald Trump:\n\n1. **Tax Investigations and Legal Deals:**\n   - President Donald Trump has reportedly been shielded from future tax investigations into his sons and businesses under a controversial deal [1].\n\n2. **Military and International Relations:**\n   - Trump has expressed intentions to deploy additional U.S. soldiers to Poland, which has been met with mixed reactions from NATO and Poland [2][5].\n   - There are ongoing tensions and strategic maneuvers regarding Iran, impacting NATO's dynamics and Trump's international relations strategies [7].\n\n3. **Personal and Public Appearances:**\n   - Donald Trump missed his son's wedding, citing \"not the right time for me,\" which reflects his current focus on international and national issues rather than personal events [3].\n\n4. **Political Challenges and Party Dynamics:**\n   - There is a growing revolt within the Republican Party against some of Trump's key priorities, indicating internal conflicts and challenges in gaining support for his initiatives [10].\n\n5. **Resignations and Administrative Changes:**\n   - Tulsi Gabbard has resigned as the Director of National Intelligence, which marks a significant change in Trump's administration. This decision was informed to President Trump, highlighting shifts within his intelligence and security team [6].\n\n**Conclusion:**\nThe recent updates on President Donald Trump paint a picture of a presidency engaged in significant international and domestic maneuvers, dealing with internal party challenges, and undergoing notable changes in administration personnel.",
+      "timing_metrics": {
+        "total_seconds": 145.862,
+        "parallel_workers": {
+          "newsnerd_language_workers": 5,
+          "google_news_language_workers": 5
+        },
+        "pipeline_counts": {
+          "retrieved_count": 40,
+          "kept_after_prefilter_count": 40,
+          "dropped_after_prefilter_count": 0,
+          "translated_count": 105,
+          "summarized_count": 40,
+          "newsnerd_translated_count": 47,
+          "google_translated_count": 58
+        },
+        "translation": {
+          "presentation_language": "english",
+          "query_for_relevance": {
+            "seconds": 0.14,
+            "attempted": true,
+            "translated": true,
+            "source_language": "auto",
+            "target_language": "english"
+          },
+          "newsnerd_output": {
+            "seconds": 0.0,
+            "target_language": "english",
+            "translated": false
+          },
+          "google_news_output": {
+            "seconds": 0.0,
+            "target_language": "english",
+            "translated": false
+          },
+          "no_articles_output": {
+            "seconds": 0.0,
+            "target_language": "english",
+            "translated": false
+          },
+          "aggregate": {
+            "total_seconds": 51.55704792600136,
+            "calls": 373,
+            "translated_calls": 332,
+            "by_pair": {
+              "auto->de": {
+                "seconds": 3.9353500020006322,
+                "calls": 32,
+                "translated_calls": 32
+              },
+              "auto->es": {
+                "seconds": 3.77747387600175,
+                "calls": 32,
+                "translated_calls": 32
+              },
+              "auto->fr": {
+                "seconds": 3.900313668002127,
+                "calls": 32,
+                "translated_calls": 32
+              },
+              "auto->en": {
+                "seconds": 5.073744416000409,
+                "calls": 41,
+                "translated_calls": 0
+              },
+              "fr->en": {
+                "seconds": 9.847792206996928,
+                "calls": 66,
+                "translated_calls": 66
+              },
+              "de->en": {
+                "seconds": 8.856267499994829,
+                "calls": 72,
+                "translated_calls": 72
+              },
+              "es->en": {
+                "seconds": 10.605415546002405,
+                "calls": 68,
+                "translated_calls": 68
+              },
+              "auto->it": {
+                "seconds": 0.9181234580000819,
+                "calls": 8,
+                "translated_calls": 8
+              },
+              "it->en": {
+                "seconds": 4.642567253002198,
+                "calls": 22,
+                "translated_calls": 22
+              }
+            },
+            "by_source_language": {
+              "german": {
+                "seconds": 12.79161750199546,
+                "calls": 104,
+                "translated_calls": 104
+              },
+              "spanish": {
+                "seconds": 14.382889422004155,
+                "calls": 100,
+                "translated_calls": 100
+              },
+              "french": {
+                "seconds": 13.748105874999055,
+                "calls": 98,
+                "translated_calls": 98
+              },
+              "english": {
+                "seconds": 5.073744416000409,
+                "calls": 41,
+                "translated_calls": 0
+              },
+              "italian": {
+                "seconds": 5.56069071100228,
+                "calls": 30,
+                "translated_calls": 30
+              }
+            },
+            "by_phase": {
+              "newsnerd_source_collection": {
+                "seconds": 33.324770877002265,
+                "calls": 240,
+                "translated_calls": 208
+              },
+              "relevance_query_translation": {
+                "seconds": 0.13963158300066425,
+                "calls": 1,
+                "translated_calls": 0
+              },
+              "google_news_source_collection": {
+                "seconds": 18.09264546599843,
+                "calls": 132,
+                "translated_calls": 124
+              }
+            },
+            "by_label": {
+              "query_to_source_and_article_to_english": {
+                "seconds": 51.417416343000696,
+                "calls": 372,
+                "translated_calls": 332
+              },
+              "query_to_english_for_relevance": {
+                "seconds": 0.13963158300066425,
+                "calls": 1,
+                "translated_calls": 0
+              }
+            }
+          }
+        },
+        "translation_estimates": {
+          "pretranslation_dropped_article_count": 1103,
+          "estimated_saved_translation_calls": 2206,
+          "estimated_saved_translation_seconds": 304.183,
+          "newsnerd_phase_avg_seconds_per_call": 0.1389,
+          "google_phase_avg_seconds_per_call": 0.1371
+        },
+        "adaptive_retrieval": {
+          "token_count": 3,
+          "short_or_ambiguous": true,
+          "detailed_query": false,
+          "collect_per_language": 20,
+          "prefilter_keep_per_language": 10,
+          "organize_per_language": 11,
+          "min_prefilter_score": 1,
+          "google_collect_per_language": 18,
+          "adaptive_enabled": true,
+          "pretranslation_gate_enabled": true,
+          "prefilter_keep_m_override": 10,
+          "prefilter_min_score_override": -1,
+          "language_count": 5,
+          "query_count_after_adaptive_expansion": 8,
+          "prefilter": {
+            "input_count": 40,
+            "kept_count": 40,
+            "dropped_count": 0,
+            "short_or_ambiguous_query": true,
+            "min_score_threshold": 1,
+            "query_terms": [
+              "president",
+              "trump"
+            ],
+            "gate_enabled": true
+          },
+          "organize_input_cap": 55,
+          "organize_input_count": 40,
+          "organize_diagnostics": {
+            "article_count": 40,
+            "processed_count": 40,
+            "error_count": 0,
+            "cache_hits": 37,
+            "substeps_seconds": {
+              "parse_seconds": 19.092,
+              "clean_seconds": 2.256,
+              "summarize_seconds": 14.436,
+              "merge_dedup_seconds": 0.011
+            }
+          }
+        },
+        "stages_seconds": {
+          "query_generation_and_cleaning": 2.102,
+          "prefilter_articles": 0.001,
+          "collect_articles_multilanguage": 45.877,
+          "database_retrieval_total": 47.98,
+          "organize_database_articles": 14.735,
+          "organize_parse": 19.092,
+          "organize_clean": 2.256,
+          "organize_summarize": 14.436,
+          "organize_merge_dedup": 0.011,
+          "prepare_reference_snippets": 1.374,
+          "translate_query_for_relevance": 0.14,
+          "relevance_classification": 6.685,
+          "trim_relevant_articles": 0.013,
+          "translate_newsnerd_output": 0.0,
+          "generate_final_response": 33.023,
+          "generate_citations": 0.001,
+          "collect_google_news_multilanguage": 12.654,
+          "translate_google_news_output": 0.0,
+          "synthesize_google_news": 29.349,
+          "translation_total": 51.557,
+          "build_result_payload": 0.0,
+          "persist_chat_history": 0.015
+        },
+        "languages": {
+          "newsnerd_collection": {
+            "italian": {
+              "elapsed_seconds": null,
+              "error": "No Italian source is configured under this factuality tier yet. Please choose 'unknown'."
+            },
+            "german": {
+              "elapsed_seconds": 20.093,
+              "collected_articles": 12,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 112,
+                "filtered_ranked_count": 28,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 100
+              }
+            },
+            "french": {
+              "elapsed_seconds": 20.627,
+              "collected_articles": 9,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 152,
+                "filtered_ranked_count": 31,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 140
+              }
+            },
+            "spanish": {
+              "elapsed_seconds": 23.395,
+              "collected_articles": 12,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 100,
+                "filtered_ranked_count": 11,
+                "selected_for_translation": 11,
+                "primary_keep_m": 10,
+                "exploration_count": 1,
+                "widened_once": false,
+                "dropped_before_translation": 89
+              }
+            },
+            "english": {
+              "elapsed_seconds": 45.876,
+              "collected_articles": 7,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 191,
+                "filtered_ranked_count": 12,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 179
+              }
+            }
+          },
+          "google_news_collection": {
+            "english": {
+              "elapsed_seconds": 1.282,
+              "collected_articles": 12,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 191,
+                "filtered_ranked_count": 12,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 179
+              }
+            },
+            "spanish": {
+              "elapsed_seconds": 4.017,
+              "collected_articles": 11,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 100,
+                "filtered_ranked_count": 11,
+                "selected_for_translation": 11,
+                "primary_keep_m": 10,
+                "exploration_count": 1,
+                "widened_once": false,
+                "dropped_before_translation": 89
+              }
+            },
+            "german": {
+              "elapsed_seconds": 4.175,
+              "collected_articles": 12,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 112,
+                "filtered_ranked_count": 28,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 100
+              }
+            },
+            "french": {
+              "elapsed_seconds": 4.608,
+              "collected_articles": 12,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 152,
+                "filtered_ranked_count": 31,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 140
+              }
+            },
+            "italian": {
+              "elapsed_seconds": 12.651,
+              "collected_articles": 11,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 98,
+                "filtered_ranked_count": 11,
+                "selected_for_translation": 11,
+                "primary_keep_m": 10,
+                "exploration_count": 1,
+                "widened_once": false,
+                "dropped_before_translation": 87
+              }
+            }
+          }
+        }
+      },
+      "citations_count": 40,
+      "citations_preview": [
+        {
+          "title": "US President Donald Trump shielded from future tax investigations into sons and businesses under explosive deal - 7NEWS",
+          "url": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxQX2lTSDgxV3pOS2N1TlJuWWwzbXVjY0ZEdC0xd25tRzlBR2xvaEVKMnI0dWR6ckh6NlpvUkkxYkp6TDBCZVhVQm9uSi1QS3N0MlVxcnF3OTdLOGJOWnFiQkhldmR2dmRIalJrMWlnTzVQMklSdDhMWXBhbjQ1cXI5Sk9zMGprNWZyV1V2dlNUT1JSSlZXdFN6Mlo2MXhPQ0ZBZzhVYmtxcmRtMXk1ZTFfN3ZlRXVHX3RWUU5taFhsREEwNUNuUHVabm9mVVlPSUdBSUNGSEJtOGFDY2tPVTFfbm130gHnAUFVX3lxTE95SzNEYkZjYTRTenU3OThmU3h1dUlMZ3dBWEtFQy15NHd4cHBWM2F4NEZKWXl0Y2hwckRjbFFDTWFsQzRpcjRWVFlGSVdEU1FXM3VRXzVDMFRCRW1Ib29LVnVCVEM2bGs4TzZuVXc4ejFIMjFhTXhiXy1WOVZ4dU5Pd3B3Q21RaTBfQkpLajQ4ekwzbm9sTWMwaDF2eXpLUE5WbzE1VFpoUjBtM2ZrSE55UFJReVNVOU8wdzc1Q3dHZ2JMSnAwUWp5UlZCdjRkUWZIZWkzOGQwNlRvdVJYQjUzUjk4LVZfWQ?oc=5"
+        },
+        {
+          "title": "Trump: USA wants to send 5,000 soldiers to Poland",
+          "url": "https://www.tagesschau.de/ausland/amerika/trump-soldaten-polen-100.html"
+        },
+        {
+          "title": "\"Iran and other things\": Donald Trump misses his junior's wedding",
+          "url": "https://www.n-tv.de/politik/Donald-Trump-verpasst-Hochzeit-seines-Juniors-id30849926.html"
+        },
+        {
+          "title": "Confusion after Trump's troop announcement",
+          "url": "https://www.tagesschau.de/ausland/trump-truppen-polen-100.html"
+        },
+        {
+          "title": "Tulsi Gabbard resigning as director of national intelligence",
+          "url": "https://www.wbaltv.com/article/tulsi-gabbard-resigns-director-national-intelligence/71387872"
+        },
+        {
+          "title": "Trump wants concessions: Iran dispute weighs on NATO before summit",
+          "url": "https://www.handelsblatt.com/politik/international/trump-will-zugestaendnisse-iran-streit-belastet-nato-vor-gipfel/100227341.html"
+        },
+        {
+          "title": "Donald Trump Faces Growing Republican Revolt Against Key Priorities - Newsweek",
+          "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxNT0s1NmdiX2JJaDU5VTE2djhJX3c1WWFUQS16QzJLUWs1bHp0SGNQZzJtMWkzNVpyay1mXzRrdWxpNGYwQWRacVJwakt1VFFkVjVnZU9zeWtQZHo1TllOeWdRV01YWHdOTzlYcEd5aWdVTWxxNEZZUllNMC0yNW1NZHFGOG9ySUlEQUVN?oc=5"
+        },
+        {
+          "title": "Trump vows to work \\'very hard\\' to enact permanent daylight saving time",
+          "url": "https://www.wbaltv.com/article/permanent-daylight-saving-time-trump/71385747"
+        }
+      ]
+    },
+    {
+      "query": "usa-iran negotiations",
+      "wall_seconds": 260.591,
+      "answer": "### Synthesis in English\nThe ongoing USA-Iran negotiations are a complex and evolving situation, with several key issues at the forefront. Based on the evidence from the provided articles, here is a detailed analysis of the current state of these negotiations:\n\n**Summary of Evidence**\n1. **Key Figures and Diplomatic Efforts:**\n   - IRGC chief Ahmad Vahidi has emerged as a significant figure in the Iran-US ceasefire negotiations, suggesting high-level involvement and complex diplomatic engagements [2].\n   - US Secretary of State Rubio is actively involved in the negotiations, indicating the importance and urgency of these talks from the US side. However, Rubio has mentioned that while there is some progress, the negotiations are not yet conclusive [7][8][9].\n\n2. **Challenges and Sticking Points:**\n   - The control of the Strait of Hormuz and Iran’s nuclear program are major sticking points in the negotiations, with ongoing difficulties despite mediation efforts by countries like Qatar and Pakistan [6].\n   - Despite some positive signs, as mentioned by Rubio, the negotiations are still facing significant challenges, and there is no imminent peace deal [10][11].\n\n3. **Broader Geopolitical Context:**\n   - The negotiations are occurring against a backdrop of broader geopolitical tensions, including the impact on global markets and regional stability [12][13].\n   - The situation remains critical in regions like Gaza, further complicating the diplomatic landscape [14].\n\n4. **Potential Consequences of Failure:**\n   - There are severe implications if the negotiations fail, including potential military actions, as indicated by statements that the US is 'locked and loaded' for military action if necessary [15].\n\n**Conclusion:**\nThe USA-Iran negotiations are a critical aspect of current international relations, involving complex issues like nuclear policy and regional security. While there are some positive developments, significant challenges remain, with high stakes for both regional and global stability. The involvement of high-level officials from both sides underscores the importance of these talks, but the path to a resolution remains fraught with difficulties.",
+      "timing_metrics": {
+        "total_seconds": 260.591,
+        "parallel_workers": {
+          "newsnerd_language_workers": 5,
+          "google_news_language_workers": 5
+        },
+        "pipeline_counts": {
+          "retrieved_count": 44,
+          "kept_after_prefilter_count": 44,
+          "dropped_after_prefilter_count": 0,
+          "translated_count": 108,
+          "summarized_count": 44,
+          "newsnerd_translated_count": 48,
+          "google_translated_count": 60
+        },
+        "translation": {
+          "presentation_language": "english",
+          "query_for_relevance": {
+            "seconds": 0.133,
+            "attempted": true,
+            "translated": true,
+            "source_language": "auto",
+            "target_language": "english"
+          },
+          "newsnerd_output": {
+            "seconds": 0.0,
+            "target_language": "english",
+            "translated": false
+          },
+          "google_news_output": {
+            "seconds": 0.0,
+            "target_language": "english",
+            "translated": false
+          },
+          "no_articles_output": {
+            "seconds": 0.0,
+            "target_language": "english",
+            "translated": false
+          },
+          "aggregate": {
+            "total_seconds": 57.068639673008875,
+            "calls": 380,
+            "translated_calls": 339,
+            "by_pair": {
+              "auto->de": {
+                "seconds": 3.7944634169989513,
+                "calls": 32,
+                "translated_calls": 32
+              },
+              "auto->fr": {
+                "seconds": 4.2282824150033775,
+                "calls": 32,
+                "translated_calls": 32
+              },
+              "auto->es": {
+                "seconds": 4.7301234180013125,
+                "calls": 32,
+                "translated_calls": 32
+              },
+              "auto->en": {
+                "seconds": 5.277790458003437,
+                "calls": 41,
+                "translated_calls": 0
+              },
+              "de->en": {
+                "seconds": 9.166136127000755,
+                "calls": 72,
+                "translated_calls": 72
+              },
+              "fr->en": {
+                "seconds": 10.836880750005548,
+                "calls": 67,
+                "translated_calls": 67
+              },
+              "es->en": {
+                "seconds": 13.806266419997883,
+                "calls": 72,
+                "translated_calls": 72
+              },
+              "auto->it": {
+                "seconds": 0.9072552080015157,
+                "calls": 8,
+                "translated_calls": 8
+              },
+              "it->en": {
+                "seconds": 4.321441459996095,
+                "calls": 24,
+                "translated_calls": 24
+              }
+            },
+            "by_source_language": {
+              "german": {
+                "seconds": 12.960599543999706,
+                "calls": 104,
+                "translated_calls": 104
+              },
+              "french": {
+                "seconds": 15.065163165008926,
+                "calls": 99,
+                "translated_calls": 99
+              },
+              "spanish": {
+                "seconds": 18.536389837999195,
+                "calls": 104,
+                "translated_calls": 104
+              },
+              "english": {
+                "seconds": 5.277790458003437,
+                "calls": 41,
+                "translated_calls": 0
+              },
+              "italian": {
+                "seconds": 5.22869666799761,
+                "calls": 32,
+                "translated_calls": 32
+              }
+            },
+            "by_phase": {
+              "newsnerd_source_collection": {
+                "seconds": 37.23141817001306,
+                "calls": 243,
+                "translated_calls": 211
+              },
+              "relevance_query_translation": {
+                "seconds": 0.13264308299949334,
+                "calls": 1,
+                "translated_calls": 0
+              },
+              "google_news_source_collection": {
+                "seconds": 19.704578419996324,
+                "calls": 136,
+                "translated_calls": 128
+              }
+            },
+            "by_label": {
+              "query_to_source_and_article_to_english": {
+                "seconds": 56.93599659000938,
+                "calls": 379,
+                "translated_calls": 339
+              },
+              "query_to_english_for_relevance": {
+                "seconds": 0.13264308299949334,
+                "calls": 1,
+                "translated_calls": 0
+              }
+            }
+          }
+        },
+        "translation_estimates": {
+          "pretranslation_dropped_article_count": 1714,
+          "estimated_saved_translation_calls": 3428,
+          "estimated_saved_translation_seconds": 509.998,
+          "newsnerd_phase_avg_seconds_per_call": 0.1532,
+          "google_phase_avg_seconds_per_call": 0.1449
+        },
+        "adaptive_retrieval": {
+          "token_count": 3,
+          "short_or_ambiguous": true,
+          "detailed_query": false,
+          "collect_per_language": 20,
+          "prefilter_keep_per_language": 10,
+          "organize_per_language": 11,
+          "min_prefilter_score": 1,
+          "google_collect_per_language": 18,
+          "adaptive_enabled": true,
+          "pretranslation_gate_enabled": true,
+          "prefilter_keep_m_override": 10,
+          "prefilter_min_score_override": -1,
+          "language_count": 5,
+          "query_count_after_adaptive_expansion": 8,
+          "prefilter": {
+            "input_count": 44,
+            "kept_count": 44,
+            "dropped_count": 0,
+            "short_or_ambiguous_query": true,
+            "min_score_threshold": 1,
+            "query_terms": [
+              "usa",
+              "iran",
+              "negotiations"
+            ],
+            "gate_enabled": true
+          },
+          "organize_input_cap": 55,
+          "organize_input_count": 44,
+          "organize_diagnostics": {
+            "article_count": 44,
+            "processed_count": 44,
+            "error_count": 0,
+            "cache_hits": 41,
+            "substeps_seconds": {
+              "parse_seconds": 132.101,
+              "clean_seconds": 2.899,
+              "summarize_seconds": 21.696,
+              "merge_dedup_seconds": 0.014
+            }
+          }
+        },
+        "stages_seconds": {
+          "query_generation_and_cleaning": 1.333,
+          "prefilter_articles": 0.001,
+          "collect_articles_multilanguage": 47.785,
+          "database_retrieval_total": 49.12,
+          "organize_database_articles": 131.57,
+          "organize_parse": 132.101,
+          "organize_clean": 2.899,
+          "organize_summarize": 21.696,
+          "organize_merge_dedup": 0.014,
+          "prepare_reference_snippets": 1.686,
+          "translate_query_for_relevance": 0.133,
+          "relevance_classification": 6.52,
+          "trim_relevant_articles": 0.005,
+          "translate_newsnerd_output": 0.0,
+          "generate_final_response": 29.012,
+          "generate_citations": 0.001,
+          "collect_google_news_multilanguage": 12.903,
+          "translate_google_news_output": 0.0,
+          "synthesize_google_news": 29.723,
+          "translation_total": 57.069,
+          "build_result_payload": 0.0,
+          "persist_chat_history": 0.016
+        },
+        "languages": {
+          "newsnerd_collection": {
+            "italian": {
+              "elapsed_seconds": null,
+              "error": "No Italian source is configured under this factuality tier yet. Please choose 'unknown'."
+            },
+            "german": {
+              "elapsed_seconds": 19.772,
+              "collected_articles": 12,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 49,
+                "filtered_ranked_count": 18,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 37
+              }
+            },
+            "french": {
+              "elapsed_seconds": 22.854,
+              "collected_articles": 10,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 98,
+                "filtered_ranked_count": 47,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 86
+              }
+            },
+            "spanish": {
+              "elapsed_seconds": 26.518,
+              "collected_articles": 12,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 413,
+                "filtered_ranked_count": 155,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 401
+              }
+            },
+            "english": {
+              "elapsed_seconds": 47.784,
+              "collected_articles": 10,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 288,
+                "filtered_ranked_count": 36,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 276
+              }
+            }
+          },
+          "google_news_collection": {
+            "english": {
+              "elapsed_seconds": 5.993,
+              "collected_articles": 12,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 265,
+                "filtered_ranked_count": 29,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 253
+              }
+            },
+            "german": {
+              "elapsed_seconds": 6.862,
+              "collected_articles": 12,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 49,
+                "filtered_ranked_count": 18,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 37
+              }
+            },
+            "french": {
+              "elapsed_seconds": 8.575,
+              "collected_articles": 12,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 101,
+                "filtered_ranked_count": 50,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 89
+              }
+            },
+            "spanish": {
+              "elapsed_seconds": 9.479,
+              "collected_articles": 12,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 409,
+                "filtered_ranked_count": 159,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 397
+              }
+            },
+            "italian": {
+              "elapsed_seconds": 12.901,
+              "collected_articles": 12,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 150,
+                "filtered_ranked_count": 64,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 138
+              }
+            }
+          }
+        }
+      },
+      "citations_count": 44,
+      "citations_preview": [
+        {
+          "title": "IRGC chief Ahmad Vahidi emerges as key figure in Iran-US ceasefire negotiations: Report - Firstpost",
+          "url": "https://news.google.com/rss/articles/CBMizAFBVV95cUxPOG5HSGpPQXMtbURWTkFkR1hfNnV2Z2NhOFNvZm5KV2dtR3E1Q3JMb1F3Ty1aVVltdGRTbGJPWjRGMXpFLVF5RkY0ay1MeEY2aG4wdzhpV0l2NTJMb3dwSlRtcXRrVjJOLWlnQlZoSVZnOHhMV0lOOFJ2TmdhZVltZjRYb09aSG9Ec2ExMHNuTzZmUllESkp4TloweTlGX2EzOE5meW9jLXNHOE9nTmFTSzl4Z3c2dkxLaGpISUpqVzJFVjZNRlVxV1VjVWHSAdIBQVVfeXFMT3lfY21pakx2cGYxR0xfQjRWUlhzZjVvTlZYeHFjWTF1MW8wcHUtQ3VCTGg1TEp0aGgxTXBvNlM0TzA2OFhOb2R2bkF0cUtfLWxEcEdSX3JXTWI1N2NMTFlmaWtoTHNlZU1zck8wVk9fY1RMNXV5QjFoXzZodVdCdzNoOUhhZDFnNzR3Ym9FZ01KY0Y3c1VscW9tUVJlZ1ZmRjFBUFdFN3hQM1N0QXNDSDNmWDZkaE1IZnZ2bUpPUm5uekp3bGNjdnlSQ3NBZHBNSHln?oc=5"
+        },
+        {
+          "title": "US Secretary of State Rubio sees progress in Iran talks, but says 'not there yet'",
+          "url": "https://www.channelnewsasia.com/world/iran-pakistan-us-talks-rubio-hormuz-uranium-6136501"
+        },
+        {
+          "title": "US and Iran still at odds on key issues, but Rubio sees some \n'good signs' - The Straits Times",
+          "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxQdEU5YlpaRGFLQ2pweDlLWUZBYkxNUFBtOWtwYmIzWlZLTW1RbWIzUTc0SFBkUk1rb1MxSEJSUGRYck1paUtoVkx1VkhReUlnZWdsNzVOUEN5WUJxYXoxenNhb2JnUzhYYjlXMl83Nk5jbDFuQUJwQU9IMDhsNkZZbWwzcnFtZ09WMHNWWXBGM2VFNXVHS0RibzhsTHAxUEFQYXNuSlFMLXJUM2xjOUFKNGI5aUJIZzVr?oc=5"
+        },
+        {
+          "title": "\"Iran-U.S. Peace Deal Not Imminent, Israeli Airstrikes in Lebanon Continue\"",
+          "url": "https://www.lemonde.fr/international/live/2026/05/22/en-direct-guerre-au-moyen-orient-israel-continue-de-bombarder-le-liban-au-moins-dix-morts-vendredi-dans-le-sud-du-pays_6691823_3210.html"
+        },
+        {
+          "title": "United States: intelligence chief Tulsi Gabbard announces her resignation",
+          "url": "https://ici.radio-canada.ca/nouvelle/2256051/cheffe-renseignement-tulsi-gabbard-demission-trump"
+        },
+        {
+          "title": "European stock markets end in the green and hope for an agreement between the United States and Iran",
+          "url": "https://www.lalibre.be/economie/placements/2026/05/22/les-bourses-europeennes-terminent-dans-le-vert-et-esperent-un-accord-entre-les-etats-unis-et-liran-2JU46AMOHJBRVBY4JM6YJD2VX4/"
+        },
+        {
+          "title": "Where is the construction turbo?: Housing construction continues to collapse - even the minister speaks of \\",
+          "url": "https://www.n-tv.de/wirtschaft/Wohnungsbau-Ministerin-gesteht-schlechte-Zahlen-ein-id30847810.html"
+        },
+        {
+          "title": "\"Iranian Diplomacy States No Imminent Agreement with Washington Amid Ongoing Middle East Conflict\"",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "query": "prime minister Modi's visit to italy",
+      "wall_seconds": 154.321,
+      "answer": "### Synthesis in English\nPrime Minister Narendra Modi's visit to Italy was significant in strengthening the strategic partnership between India and Italy. The visit involved outlining a detailed roadmap for collaboration across various sectors, enhancing the bilateral relations between the two nations.\n\n**Summary of Evidence:**\n1. **Strategic Partnership Roadmap:**\n   - The visit by Prime Minister Modi to Italy was marked by the formulation of a strategic partnership roadmap, aiming to bolster cooperation in areas such as trade, defense, and technology [1].\n   \n2. **Enhancement of Bilateral Relations:**\n   - This visit was crucial in reinforcing the ties between India and Italy, setting a foundation for future collaborations and mutual benefits in both economic and cultural exchanges [1].\n\n**Conclusion:**\nPrime Minister Modi's visit to Italy was a pivotal moment in defining and deepening the strategic partnership between the two countries. The discussions and agreements from this visit are expected to bring substantial benefits and strengthen bilateral relations.",
+      "timing_metrics": {
+        "total_seconds": 154.32,
+        "parallel_workers": {
+          "newsnerd_language_workers": 5,
+          "google_news_language_workers": 5
+        },
+        "pipeline_counts": {
+          "retrieved_count": 38,
+          "kept_after_prefilter_count": 38,
+          "dropped_after_prefilter_count": 0,
+          "translated_count": 72,
+          "summarized_count": 35,
+          "newsnerd_translated_count": 30,
+          "google_translated_count": 42
+        },
+        "translation": {
+          "presentation_language": "english",
+          "query_for_relevance": {
+            "seconds": 0.114,
+            "attempted": true,
+            "translated": true,
+            "source_language": "auto",
+            "target_language": "english"
+          },
+          "newsnerd_output": {
+            "seconds": 0.0,
+            "target_language": "english",
+            "translated": false
+          },
+          "google_news_output": {
+            "seconds": 0.0,
+            "target_language": "english",
+            "translated": false
+          },
+          "no_articles_output": {
+            "seconds": 0.0,
+            "target_language": "english",
+            "translated": false
+          },
+          "aggregate": {
+            "total_seconds": 43.54686469601074,
+            "calls": 276,
+            "translated_calls": 245,
+            "by_pair": {
+              "auto->fr": {
+                "seconds": 3.2369774980024886,
+                "calls": 24,
+                "translated_calls": 24
+              },
+              "auto->es": {
+                "seconds": 2.9257612530009283,
+                "calls": 24,
+                "translated_calls": 24
+              },
+              "auto->en": {
+                "seconds": 3.791629540005488,
+                "calls": 31,
+                "translated_calls": 0
+              },
+              "auto->de": {
+                "seconds": 2.9094292910021977,
+                "calls": 24,
+                "translated_calls": 24
+              },
+              "fr->en": {
+                "seconds": 4.975199043999055,
+                "calls": 35,
+                "translated_calls": 35
+              },
+              "de->en": {
+                "seconds": 6.612084992997552,
+                "calls": 48,
+                "translated_calls": 48
+              },
+              "es->en": {
+                "seconds": 10.55564441199931,
+                "calls": 60,
+                "translated_calls": 60
+              },
+              "auto->it": {
+                "seconds": 0.714302374001818,
+                "calls": 6,
+                "translated_calls": 6
+              },
+              "it->en": {
+                "seconds": 7.825836291001906,
+                "calls": 24,
+                "translated_calls": 24
+              }
+            },
+            "by_source_language": {
+              "french": {
+                "seconds": 8.212176542001544,
+                "calls": 59,
+                "translated_calls": 59
+              },
+              "spanish": {
+                "seconds": 13.481405665000239,
+                "calls": 84,
+                "translated_calls": 84
+              },
+              "english": {
+                "seconds": 3.791629540005488,
+                "calls": 31,
+                "translated_calls": 0
+              },
+              "german": {
+                "seconds": 9.52151428399975,
+                "calls": 72,
+                "translated_calls": 72
+              },
+              "italian": {
+                "seconds": 8.540138665003724,
+                "calls": 30,
+                "translated_calls": 30
+              }
+            },
+            "by_phase": {
+              "newsnerd_source_collection": {
+                "seconds": 26.242908493009054,
+                "calls": 185,
+                "translated_calls": 161
+              },
+              "relevance_query_translation": {
+                "seconds": 0.1143732499995167,
+                "calls": 1,
+                "translated_calls": 0
+              },
+              "google_news_source_collection": {
+                "seconds": 17.189582953002173,
+                "calls": 90,
+                "translated_calls": 84
+              }
+            },
+            "by_label": {
+              "query_to_source_and_article_to_english": {
+                "seconds": 43.43249144601123,
+                "calls": 275,
+                "translated_calls": 245
+              },
+              "query_to_english_for_relevance": {
+                "seconds": 0.1143732499995167,
+                "calls": 1,
+                "translated_calls": 0
+              }
+            }
+          }
+        },
+        "translation_estimates": {
+          "pretranslation_dropped_article_count": 795,
+          "estimated_saved_translation_calls": 1590,
+          "estimated_saved_translation_seconds": 271.642,
+          "newsnerd_phase_avg_seconds_per_call": 0.1419,
+          "google_phase_avg_seconds_per_call": 0.191
+        },
+        "adaptive_retrieval": {
+          "token_count": 7,
+          "short_or_ambiguous": false,
+          "detailed_query": false,
+          "collect_per_language": 14,
+          "prefilter_keep_per_language": 10,
+          "organize_per_language": 7,
+          "min_prefilter_score": 2,
+          "google_collect_per_language": 12,
+          "adaptive_enabled": true,
+          "pretranslation_gate_enabled": true,
+          "prefilter_keep_m_override": 10,
+          "prefilter_min_score_override": -1,
+          "language_count": 5,
+          "query_count_after_adaptive_expansion": 6,
+          "prefilter": {
+            "input_count": 38,
+            "kept_count": 38,
+            "dropped_count": 0,
+            "short_or_ambiguous_query": false,
+            "min_score_threshold": 2,
+            "query_terms": [
+              "prime",
+              "minister",
+              "modi",
+              "visit",
+              "italy"
+            ],
+            "gate_enabled": true
+          },
+          "organize_input_cap": 35,
+          "organize_input_count": 35,
+          "organize_diagnostics": {
+            "article_count": 35,
+            "processed_count": 35,
+            "error_count": 0,
+            "cache_hits": 31,
+            "substeps_seconds": {
+              "parse_seconds": 31.669,
+              "clean_seconds": 5.579,
+              "summarize_seconds": 21.882,
+              "merge_dedup_seconds": 0.017
+            }
+          }
+        },
+        "stages_seconds": {
+          "query_generation_and_cleaning": 1.77,
+          "prefilter_articles": 0.001,
+          "collect_articles_multilanguage": 41.944,
+          "database_retrieval_total": 43.715,
+          "organize_database_articles": 16.151,
+          "organize_parse": 31.669,
+          "organize_clean": 5.579,
+          "organize_summarize": 21.882,
+          "organize_merge_dedup": 0.017,
+          "prepare_reference_snippets": 1.301,
+          "translate_query_for_relevance": 0.114,
+          "relevance_classification": 10.604,
+          "trim_relevant_articles": 0.018,
+          "translate_newsnerd_output": 0.0,
+          "generate_final_response": 30.379,
+          "generate_citations": 0.0,
+          "collect_google_news_multilanguage": 16.24,
+          "translate_google_news_output": 0.0,
+          "synthesize_google_news": 35.862,
+          "translation_total": 43.547,
+          "build_result_payload": 0.0,
+          "persist_chat_history": 0.016
+        },
+        "languages": {
+          "newsnerd_collection": {
+            "italian": {
+              "elapsed_seconds": null,
+              "error": "No Italian source is configured under this factuality tier yet. Please choose 'unknown'."
+            },
+            "french": {
+              "elapsed_seconds": 12.275,
+              "collected_articles": 12,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 13,
+                "filtered_ranked_count": 3,
+                "selected_for_translation": 3,
+                "primary_keep_m": 10,
+                "exploration_count": 0,
+                "widened_once": true,
+                "dropped_before_translation": 10
+              }
+            },
+            "german": {
+              "elapsed_seconds": 16.241,
+              "collected_articles": 12,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 11,
+                "filtered_ranked_count": 6,
+                "selected_for_translation": 6,
+                "primary_keep_m": 10,
+                "exploration_count": 0,
+                "widened_once": true,
+                "dropped_before_translation": 5
+              }
+            },
+            "spanish": {
+              "elapsed_seconds": 20.235,
+              "collected_articles": 12,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 25,
+                "filtered_ranked_count": 9,
+                "selected_for_translation": 9,
+                "primary_keep_m": 10,
+                "exploration_count": 0,
+                "widened_once": false,
+                "dropped_before_translation": 16
+              }
+            },
+            "english": {
+              "elapsed_seconds": 41.942,
+              "collected_articles": 2,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 307,
+                "filtered_ranked_count": 114,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 295
+              }
+            }
+          },
+          "google_news_collection": {
+            "english": {
+              "elapsed_seconds": 1.143,
+              "collected_articles": 12,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 307,
+                "filtered_ranked_count": 114,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 295
+              }
+            },
+            "french": {
+              "elapsed_seconds": 2.168,
+              "collected_articles": 3,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 13,
+                "filtered_ranked_count": 3,
+                "selected_for_translation": 3,
+                "primary_keep_m": 10,
+                "exploration_count": 0,
+                "widened_once": true,
+                "dropped_before_translation": 10
+              }
+            },
+            "german": {
+              "elapsed_seconds": 3.036,
+              "collected_articles": 6,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 11,
+                "filtered_ranked_count": 6,
+                "selected_for_translation": 6,
+                "primary_keep_m": 10,
+                "exploration_count": 0,
+                "widened_once": true,
+                "dropped_before_translation": 5
+              }
+            },
+            "spanish": {
+              "elapsed_seconds": 3.642,
+              "collected_articles": 9,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 25,
+                "filtered_ranked_count": 9,
+                "selected_for_translation": 9,
+                "primary_keep_m": 10,
+                "exploration_count": 0,
+                "widened_once": false,
+                "dropped_before_translation": 16
+              }
+            },
+            "italian": {
+              "elapsed_seconds": 16.238,
+              "collected_articles": 12,
+              "pretranslation_gate": {
+                "enabled": true,
+                "input_ranked_count": 155,
+                "filtered_ranked_count": 49,
+                "selected_for_translation": 12,
+                "primary_keep_m": 10,
+                "exploration_count": 2,
+                "widened_once": false,
+                "dropped_before_translation": 143
+              }
+            }
+          }
+        }
+      },
+      "citations_count": 35,
+      "citations_preview": [
+        {
+          "title": "In the Church and in the Government they understand that the visit of Leo XIV to Argentina entered the definition stage",
+          "url": "https://www.lanacion.com.ar/politica/en-la-iglesia-y-en-el-gobierno-entienden-que-la-visita-de-leon-xiv-a-la-argentina-entro-en-etapa-de-nid22052026/"
+        },
+        {
+          "title": "Modi and Meloni outline road map for India-Italy strategic partnership - The Hindu",
+          "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxNVHVEOGtONUZmWm9oVjJyYk1KeU1JMkMtWnpVM3BSakFNLXFkY2FmcTItT1NxYUpfeUVXcnNYZUZMVTRBMWdYaWVHQmdmdjRNM3JqS0dzNVdQLUdleVU0Q1FnMENTZmRqREdjZGZHQlFaSzExZ2M2enNKWVVQLTNEellvQ3A3RFBKbWJQUVVPZzRjWndyZTI0UnVSanlIcWZPOUhQRjdDejV6ZFFnQjZfX2tTc1Zid9IBvAFBVV95cUxNbUNjU0swR3czWWhkSWRIREEtSFpfYWk3ZFcwR1pyT3hjeTVoN0VOSG5fTkRSOGVPVmZRQzI0OHVadjZodW4xLUFaZkRETnhoQ1F0Q0tFZFBQZndGYTR3bEhPVzc2M3JVNjRhb3hwcnQwR0R0emtIeXU3dFRlZkM0TW1YdU1YUHFzT0ttMVNUZ1JvQlNaTXJaSjRMRkJ6eXYzaWNUbmMyMXpqV3pnQTQzeW1Lam9sMUxRVnpEVQ?oc=5"
+        },
+        {
+          "title": "Seven keys to the rescue of Plus Ultra that the judge in the Zapatero case is investigating",
+          "url": "https://www.eldiario.es/politica/siete-claves-rescate-plus-ultra-investiga-juez-caso-zapatero_1_13240595.html"
+        },
+        {
+          "title": "Janša was re-elected as head of government",
+          "url": "https://www.tagesschau.de/ausland/europa/slowenien-regierungschef-jansa-100.html"
+        },
+        {
+          "title": "Julio Núñez: \"The Pope has a Curia around him that manages to cover up scandals\"",
+          "url": "https://www.eldiario.es/sociedad/julio-nunez-papa-alrededor-curia-apana-tapar-escandalos_128_13238754.html"
+        },
+        {
+          "title": "interviú, born free",
+          "url": "https://www.eldiario.es/opinion/tribuna-abierta/interviu-nacida-libre_129_13240172.html"
+        },
+        {
+          "title": "Trump uses the Venezuelan script in his strategy to take Cuba",
+          "url": "https://www.eldiario.es/internacional/trump-utiliza-guion-venezolano-estrategia-cuba_1_13240236.html"
+        },
+        {
+          "title": "Protests in Bolivia: siege of La Paz, a dying economy and a president in trouble protected by the US",
+          "url": "https://www.eldiario.es/internacional/protestas-bolivia-cerco-paz-economia-agonizante-presidente-apuros-protegido-eeuu_129_13238640.html"
+        }
+      ]
+    }
+  ]
+}

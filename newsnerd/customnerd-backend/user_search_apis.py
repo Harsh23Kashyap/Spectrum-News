@@ -8,6 +8,7 @@ import unicodedata
 import threading
 import copy
 import hashlib
+import logging
 from difflib import SequenceMatcher
 import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
@@ -2073,7 +2074,7 @@ def _extract_rss_items(feed_text, source_name, source_language, source_factualit
         slug = re.sub(r"\s+", " ", slug).strip()
         return slug[:180] if slug else ""
 
-    def _append_item(title, description, url, published_at, thumbnail_url="", resolved_source_url=""):
+    def _append_item(title, description, url, published_at, thumbnail_url="", resolved_source_url="", item_source=""):
         title = (title or "").strip()
         description = (description or "").strip()
         url = (url or "").strip()
@@ -2093,7 +2094,7 @@ def _extract_rss_items(feed_text, source_name, source_language, source_factualit
                 "description_original": html.unescape(re.sub(r"<[^>]+>", " ", description)).strip(),
                 "url": url,
                 "publishedAt": published_at,
-                "source": source_name,
+                "source": item_source or source_name,
                 "source_language": source_language,
                 "source_factuality": source_factuality,
                 "thumbnail_url": thumbnail_url,
@@ -2115,6 +2116,12 @@ def _extract_rss_items(feed_text, source_name, source_language, source_factualit
         published_at = (item.findtext("pubDate") or "").strip()
         source_el = item.find("source")
         resolved_source_url = ""
+        item_source = ""
+        # Generic Google News searches name the real publisher per item; use it
+        # so citations and trust badges show "Al Jazeera", not "Google News (en)".
+        # Curated profiles keep their own name (e.g. a Reuters site: feed).
+        if source_el is not None and str(source_name or "").startswith("Google News"):
+            item_source = html.unescape(str(source_el.text or "")).strip()
         if source_el is not None:
             resolved_source_url = str(
                 source_el.attrib.get("url")
@@ -2130,6 +2137,7 @@ def _extract_rss_items(feed_text, source_name, source_language, source_factualit
             published_at,
             _pick_thumbnail_from_element(item),
             resolved_source_url,
+            item_source,
         )
 
     # Atom entries
@@ -5056,6 +5064,15 @@ def collect_google_news_articles(
 
     for article in final_articles:
         article["url"] = _canonicalize_google_news_url(article.get("url", ""))
+
+    # Trust badges for supplemental items too (now that they carry real publisher names).
+    if final_articles:
+        try:
+            from groundnews_loader import annotate_article
+            for art in final_articles:
+                annotate_article(art, source_name_attr="source")
+        except Exception as e:
+            logging.debug(f"[user_search_apis] groundnews annotate skipped: {e}")
 
     diagnostics = {
         "source_language": normalized_source,
