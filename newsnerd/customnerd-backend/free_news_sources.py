@@ -11,13 +11,14 @@ Added on top of the existing RSS and Google News collectors:
 Everything is switched on by default and can be turned off with NEWSNERD_FREE_SOURCES=0.
 Individual sources: NEWSNERD_FREE_BING, NEWSNERD_FREE_HN, NEWSNERD_FREE_GDELT, NEWSNERD_FREE_TOPIC_FEEDS (all default 1).
 """
+import html
 import os
 import re
 import time
 import json
 import threading
 from concurrent.futures import ThreadPoolExecutor
-from urllib.parse import quote_plus
+from urllib.parse import parse_qs, quote_plus, urlparse
 
 try:
     import requests
@@ -191,9 +192,50 @@ def _fetch_rss(url, source, extract_fn, factuality="high"):
     return _cached(("rss", url), run)
 
 
+def _bing_publisher_link(link):
+    """Bing RSS links are apiclick.aspx redirects; the article is in the url= parameter."""
+    try:
+        parsed = urlparse(str(link or ""))
+        if parsed.netloc.endswith("bing.com") and parsed.path.endswith("/apiclick.aspx"):
+            target = (parse_qs(parsed.query).get("url") or [""])[0]
+            if target.startswith(("https://", "http://")):
+                return target
+    except Exception:
+        pass
+    return link
+
+
+def _bing_sources_by_title(feed_text):
+    """Map item title -> <News:Source> publisher name from a Bing News RSS feed."""
+    out = {}
+    for item in re.findall(r"<item>(.*?)</item>", feed_text or "", re.S):
+        title = re.search(r"<title>(.*?)</title>", item, re.S)
+        source = re.search(r"<News:Source>(.*?)</News:Source>", item, re.S)
+        if title and source:
+            out[html.unescape(title.group(1)).strip()] = html.unescape(source.group(1)).strip()
+    return out
+
+
 def bing_news(query, extract_fn):
     url = "https://www.bing.com/news/search?q=%s&format=rss&setlang=en" % quote_plus(query)
-    return _fetch_rss(url, "Bing News", extract_fn, "unknown")
+
+    def run():
+        try:
+            text = _get(url).text
+            items = extract_fn(text, "Bing News", "en", "unknown") or []
+        except Exception:
+            return []
+        # Credit the real publisher and link to its article, not Bing's redirect.
+        publishers = _bing_sources_by_title(text)
+        for item in items:
+            title = str(item.get("title_original") or item.get("title") or "").strip()
+            if publishers.get(title):
+                item["source"] = publishers[title]
+            for key in ("url", "link", "resolved_source_url"):
+                if item.get(key):
+                    item[key] = _bing_publisher_link(item[key])
+        return items
+    return _cached(("rss", url), run)
 
 
 def hacker_news(query):

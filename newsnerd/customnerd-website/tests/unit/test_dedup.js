@@ -91,6 +91,19 @@ tests.test_empty_string_returns_empty = function () {
     assertEqual(dedupSummarySentences('', 0.55), '', 'empty string');
 };
 
+tests.test_bullet_lines_keep_their_line_breaks = function () {
+    // News answers use "Heading:\n- a\n- b" lists; flattening them merged bullets.
+    const input = 'Key facts:\n- Israel ordered a full lockdown of the West Bank [1].\n- Two soldiers were killed in a shooting in Hebron [2].';
+    assertEqual(dedupSummarySentences(input, 0.55), input, 'bullets unchanged');
+};
+
+tests.test_duplicate_bullet_dropped_whole = function () {
+    const input = 'Israel ordered a full lockdown of the occupied West Bank on Friday.\n\nKey facts:\n- Israel ordered a full lockdown of the occupied West Bank on Friday.\n- Two soldiers were killed in Hebron.';
+    const out = dedupSummarySentences(input, 0.55);
+    assertEqual(out.split('\n').filter((l) => l.startsWith('- ')).length, 1, 'duplicate bullet removed, other kept');
+    assertNotIncludes(out, '\n-\n', 'no empty bullet left behind');
+};
+
 tests.test_null_returns_empty = function () {
     assertEqual(dedupSummarySentences(null, 0.55), '', 'null input');
 };

@@ -455,28 +455,36 @@ function dedupSummarySentences(text, threshold) {
     const seen = [];
     const out = [];
     paragraphs.forEach((para) => {
-        // Split paragraph into sentence-like chunks. We keep very short
-        // sentences (1-3 words) verbatim — they're typically labels,
-        // headers, or citation tokens that aren't really "prose".
-        const sentences = para.split(/(?<=[.!?])\s+/);
-        const kept = [];
-        sentences.forEach((s) => {
-            const trimmed = s.trim();
-            if (!trimmed) return;
-            // Keep bullet labels, short headers, citation lines verbatim
-            const wordCount = (trimmed.match(/\S+/g) || []).length;
-            if (wordCount <= 4) { kept.push(trimmed); return; }
-            const grams = trigrams(trimmed);
-            let isDup = false;
-            for (const prev of seen) {
-                if (jaccard(grams, prev.grams) >= t) { isDup = true; break; }
-            }
-            if (!isDup) {
-                kept.push(trimmed);
-                seen.push({ text: trimmed, grams });
-            }
+        // Dedup line by line so single line breaks survive: bullet lists
+        // ("- a\n- b") must not be flattened into one line.
+        const keptLines = [];
+        para.split('\n').forEach((line) => {
+            // Split the line into sentence-like chunks. We keep very short
+            // sentences (1-3 words) verbatim — they're typically labels,
+            // headers, or citation tokens that aren't really "prose".
+            const sentences = line.split(/(?<=[.!?])[ \t]+/);
+            const kept = [];
+            sentences.forEach((s) => {
+                const trimmed = s.trim();
+                if (!trimmed) return;
+                // Keep bullet labels, short headers, citation lines verbatim
+                const wordCount = (trimmed.match(/\S+/g) || []).length;
+                if (wordCount <= 4) { kept.push(trimmed); return; }
+                const grams = trigrams(trimmed);
+                let isDup = false;
+                for (const prev of seen) {
+                    if (jaccard(grams, prev.grams) >= t) { isDup = true; break; }
+                }
+                if (!isDup) {
+                    kept.push(trimmed);
+                    seen.push({ text: trimmed, grams });
+                }
+            });
+            // A bullet whose only sentence was a duplicate is dropped whole.
+            const joined = kept.join(' ');
+            if (joined && !/^[-*]$/.test(joined)) keptLines.push(joined);
         });
-        out.push(kept.join(' '));
+        out.push(keptLines.join('\n'));
     });
     return out.join('\n\n');
 }
@@ -3163,7 +3171,48 @@ function extractDocumentSections(rawText, citations) {
     return { summaryHtml, findingsHtml, timelineHtml, evidenceHtml };
 }
 
+// Section headings written by the news answer prompt (PR #8), e.g. "Key facts:".
+// They render as labeled lists under Key findings. The model's own "Timeline" and
+// the "Sources and timeline" block are not shown: the page already has a
+// citation-date chronology and a sources panel, and model-written dates are unverified.
+const NEWS_ANSWER_SECTIONS = {
+    'key facts': 'Key facts',
+    'what the sources agree on': 'What the sources agree on',
+    'where reports differ': 'Where reports differ',
+    'open questions': 'Open questions',
+    'timeline': null,
+    'sources and timeline': null,
+};
+
+function splitNewsAnswerSections(paragraphs) {
+    const headingRe = /^(?:<strong>)?\s*(key facts|what the sources agree on|where reports differ|open questions|timeline|sources and timeline)\s*:?\s*(?:<\/strong>)?\s*:?\s*(?:<br\s*\/?>|\n)?([\s\S]*)$/i;
+    if (!paragraphs.some((p) => headingRe.test(p))) return null;
+    const summary = [];
+    const groups = [];
+    let current = null;
+    for (const p of paragraphs) {
+        const m = p.match(headingRe);
+        if (m) {
+            const label = NEWS_ANSWER_SECTIONS[m[1].toLowerCase()];
+            current = label ? { label, items: [] } : { label: null, items: [] };
+            if (label) groups.push(current);
+            if (m[2] && m[2].trim()) current.items.push(...(extractListItems(m[2]).length ? extractListItems(m[2]) : [m[2].trim()]));
+            continue;
+        }
+        if (!current) { summary.push(p); continue; }
+        const items = extractListItems(p);
+        current.items.push(...(items.length ? items : [p]));
+    }
+    const findingsHtml = groups.filter((g) => g.items.length).map((g) =>
+        `<p class="nn-doc-paragraph"><strong>${escapeHtml(g.label)}</strong></p>` +
+        `<ul class="nn-doc-findings-list">${g.items.map((it) => `<li class="nn-doc-finding">${it}</li>`).join('')}</ul>`
+    ).join('');
+    return { summaryHtml: summary.map(wrapParagraph).join(''), findingsHtml, timelineHtml: '', evidenceHtml: '' };
+}
+
 function splitByHeadings(paragraphs) {
+    const newsSections = splitNewsAnswerSections(paragraphs);
+    if (newsSections) return newsSections;
     const out = { summaryHtml: '', findingsHtml: '', timelineHtml: '', evidenceHtml: '' };
     let bucket = 'summary';
     const buckets = { summary: [], findings: [], timeline: [], evidence: [] };

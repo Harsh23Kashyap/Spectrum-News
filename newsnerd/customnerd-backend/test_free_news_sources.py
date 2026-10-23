@@ -66,6 +66,24 @@ class FreeSources(unittest.TestCase):
             items, _ = fns.collect_free_items(["NHL Houston"], fake_extract)
         self.assertEqual(items, [])
 
+    def test_bing_items_credit_real_publisher_and_link(self):
+        feed = (
+            "<rss><channel><item><title>Israel orders West Bank lockdown</title>"
+            "<link>http://www.bing.com/news/apiclick.aspx?ref=FexRss&amp;aid=&amp;url=https%3a%2f%2fwww.nbcnews.com%2fworld%2fstory-1&amp;mkt=en-us</link>"
+            "<News:Source>NBC News</News:Source></item></channel></rss>"
+        )
+
+        def extract(text, source, lang, factuality):
+            # Mirrors the real RSS extractor: Bing's redirect link and a feed-level source.
+            return [{"title_original": "Israel orders West Bank lockdown", "source": source,
+                     "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&url=https%3a%2f%2fwww.nbcnews.com%2fworld%2fstory-1&mkt=en-us",
+                     "resolved_source_url": ""}]
+
+        with mock.patch.object(fns, "_get", return_value=mock.Mock(text=feed)):
+            items = fns.bing_news("West Bank lockdown", extract)
+        self.assertEqual(items[0]["source"], "NBC News")
+        self.assertEqual(items[0]["url"], "https://www.nbcnews.com/world/story-1")
+
 
 if __name__ == "__main__":
     unittest.main()
