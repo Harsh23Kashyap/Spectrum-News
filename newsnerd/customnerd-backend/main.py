@@ -1053,7 +1053,7 @@ def fix_mojibake(text):
         fixed = value.encode("cp1252").decode("utf-8")
     except (UnicodeEncodeError, UnicodeDecodeError):
         fixed = value.replace("Â", "")
-    return re.sub(r"[   ]+", " ", fixed)
+    return re.sub(r"[\u00a0\u202f\u2002]+", " ", fixed)
 
 
 def _query_anchor_terms(user_query):
@@ -3605,3 +3605,4 @@ if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=8000)
    
    
+
