@@ -6,7 +6,8 @@ const root = 'newsnerd/customnerd-website/';
 const store = () => { const data = new Map(); return {getItem: k => data.get(k) || null, setItem: (k,v) => data.set(k,v), removeItem: k => data.delete(k)}; };
 function context(storage) {
     const target = {innerText: '', innerHTML: ''};
-    const c = {console, localStorage: storage, URLSearchParams, window: {location: {search: ''}}, document: {getElementById: () => target}};
+    // URL is needed by reference.js's safeHttpUrl (PR #5), as in a browser.
+    const c = {console, localStorage: storage, URL, URLSearchParams, window: {location: {search: ''}}, document: {getElementById: () => target}};
     vm.createContext(c);
     vm.runInContext(fs.readFileSync(root+'reference_snapshots.js','utf8'),c);
     c.NewsReferenceSnapshots = c.window.NewsReferenceSnapshots;

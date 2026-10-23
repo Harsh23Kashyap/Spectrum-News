@@ -21,6 +21,8 @@ assert(referenceJs.includes("['http:', 'https:'].includes(parsed.protocol)"), 'r
 
 const sandbox = {};
 vm.runInNewContext([
+  // index.js global from PR #9 (citation snapshots); null = no saved snapshot.
+  'var referenceResultId = null;',
   slice('function escapeHtml(value) {'),
   slice('const formatText = (input, disclaimer) => {'),
   slice('function getCitationScopeNote(citation) {'),

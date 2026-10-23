@@ -48,7 +48,9 @@ class EntityAnchorGate(unittest.TestCase):
         self.assertEqual([a["title"] for a in out], ["NHL owners discuss Houston franchise"])
 
     def test_lowercase_query_unchanged(self):
-        pool = [art("climate report"), art("sports news")]
+        # Both match the query terms: since PRs #3/#4 the prefilter drops
+        # zero-overlap headlines, so this isolates "no anchors, no anchor filtering".
+        pool = [art("climate report"), art("new climate report released")]
         out, _ = main._fast_prefilter_articles(pool, "climate report", {"short_or_ambiguous": False, "min_prefilter_score": 1})
         self.assertEqual(len(out), 2)
 

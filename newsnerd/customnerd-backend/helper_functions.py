@@ -2819,6 +2819,23 @@ def print_referenced_articles(final_output, json_data):
             continue
         seen.add(key)
         final_citations.append(payload)
+
+    # Selective escalation (PR #8, off by default): json_data was already narrowed
+    # to the selected evidence by selected_for(), so every selected article is a
+    # citation even when the answer names a duplicate copy only once.
+    if os.environ.get('NEWSNERD_AGENTIC') == '1' and os.environ.get('NEWSNERD_SELECTIVE_HEAVY') == '1':
+        for article in json_data or []:
+            payload = to_citation_payload(article or {})
+            if thumbnail_fallback_budget > 0:
+                thumbnail_fallback_budget -= 1
+                payload, enriched = maybe_enrich_thumbnail(payload)
+            from citation_links import apply
+            payload = apply(payload, article.get('url'))
+            key = citation_key(payload)
+            if key in seen:
+                continue
+            seen.add(key)
+            final_citations.append(payload)
     return final_citations
 
 # Function to recursively replace the invalid values with "Not Available"
