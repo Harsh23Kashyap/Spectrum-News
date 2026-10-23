@@ -191,22 +191,18 @@ function loadReferenceContent() {
     localStorage.removeItem('url'); // never reuse a previous publisher link for an invalid reference
     const refIndex = getQueryParameter('ref');
     const referenceGroup = String(getQueryParameter('group') || 'main').trim().toLowerCase();
-    const referenceStorageKey = referenceGroup === 'google' ? 'googleReferenceObject' : 'referenceObject';
-    let referenceObject = null;
-    try {
-        referenceObject = JSON.parse(localStorage.getItem(referenceStorageKey));
-    } catch (error) {
-        console.error('Failed to parse reference object from storage:', error);
-        referenceObject = null;
-    }
-    
+    // No legacy latest-array fallback: a missing snapshot must fail visibly.
+    const resultId = getQueryParameter('result');
+    localStorage.removeItem('url');
+    const referenceObject = NewsReferenceSnapshots.load(localStorage, resultId, referenceGroup);
+
     if (!referenceObject || !Array.isArray(referenceObject)) {
-        document.getElementById('reference-content').innerText = 'No reference data found.';
+        document.getElementById('reference-content').innerText = 'This reference snapshot is unavailable or expired. Return to the original answer or run a new search.';
         return;
     }
 
     // Convert refIndex to integer
-    const index = parseInt(refIndex, 10);
+    const index = /^\d+$/.test(String(refIndex || '')) ? Number(refIndex) : NaN;
     
     if (isNaN(index) || index < 0 || index >= referenceObject.length) {
         document.getElementById('reference-content').innerText = 'Reference not found.';
