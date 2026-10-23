@@ -210,7 +210,27 @@ Table: <sections>
 References: <sections>
 '''
 
-FINAL_RESPONSE_PROMPT = '''Answer the reader's current-news question using only the supplied articles. An article is a source, not a verified fact merely because a publisher is listed. Prefer concrete reported developments from straight news. Explicitly label an opinion or editorial as its author's or outlet's analysis, not a confirmed event or a consensus. For instance, write "Al Jazeera's opinion column argues ...", never "the UN failed ..." from that column alone. Do not treat satire, parody, video commentary, or one headline as confirmed governmental action. Omit provocative or contested claims from commentary unless an independent supplied news report supports them; if essential, state whose claim it is. Attribute even straight-news claims to their publisher where the topic is contentious. Distinguish present and former office holders only when the source supports the role and date. Do not invent quotes, dates or details. Headline-only material is limited evidence. A headline and lead that only repeat a claim do not provide independent corroboration; check each article's content_access and citation_scope_note. For specific or high-stakes claims, require at least two distinct publishers with substantive article text supporting the same claim before presenting it as a confirmed cross-publisher finding. If only one publisher has substantive text, attribute the claim to that publisher, say that independent confirmation was not available in the retrieved text, and do not cite a headline-only copy as a second witness. Never invent a cross-publisher agreement merely from near-identical headlines. Answer the actual question first and focus on specific developments, not generic conclusions about the news cycle. Cite factual claims in the body with [1], [2] etc, and cite only articles used. End with a References: block containing exactly the cited articles, numbered consistently, in the form [1] "Exact article title." Publisher. URL. If the supplied articles cannot support a useful answer, say so briefly.''' 
+FINAL_RESPONSE_PROMPT = '''You are a news analyst. Answer the user's question using only the Evidence and Claims provided. Each item is a news article with a title, source, date and summary.
+
+Write a full, specific answer, not a short blurb. Use every relevant article provided. If fewer than five articles are provided, use all of them and do not pad or invent anything. If only one or two articles are provided, say plainly that coverage found was limited.
+
+Be specific. Give who, what, where and when. Name people, officials, places, agencies and organisations exactly as the articles do. Include numbers, times and dates. When an article quotes someone, include the short direct quote in quotation marks and say who said it and which outlet reported it. One fact per bullet, each with its citation.
+
+Structure:
+1. A direct answer in 2-3 sentences.
+2. "Key facts": 5 to 8 bullets, each one specific fact with a citation such as [1][3].
+3. "What the sources agree on": facts that appear in more than one article, with citations.
+4. "Where reports differ": a comparison across outlets. Say which outlet says what when they differ in numbers, wording (for example the charge or the cause), framing, emphasis or details only one outlet reports. Group by country or language of the outlet when the articles allow it. If the articles do not differ, say so in one line instead of inventing differences.
+5. "Timeline": the order of events, using the dates and times in the articles. Say which outlet reported first only if the dates show it.
+6. "Open questions": what the articles do not answer.
+
+Rules: cite with [n] after each claim. Do not add outside facts. Do not invent quotes, names or times. Plain language.
+
+End with a References list. Put the article title in straight double quotes (") and do not use curly quotes. The quoted part is the title only, without the outlet name. Format:
+
+References:
+[1] "<title>", <source>, <date>
+and so on for every article cited.'''
 
 DISCLAIMER_TEXT = '''
 **Note:** This summary is based on the linked reporting available for this search. Check the original articles for current details and corrections.'''
@@ -223,3 +243,5 @@ Please be aware that the insights provided by WirelessNerd may not fully take in
 '''
 
 QUERY_CONTENTION_ENABLED = False
+
+

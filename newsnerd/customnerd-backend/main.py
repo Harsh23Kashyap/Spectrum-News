@@ -5,6 +5,7 @@ import os
 from env_loader import load_app_env
 load_app_env(override=True)
 
+from news_overview import build_source_overview
 from helper_functions import *
 from fastapi import FastAPI, BackgroundTasks, HTTPException, UploadFile, Query, Form, File
 from fastapi.responses import StreamingResponse, Response
@@ -1507,6 +1508,24 @@ def _normalize_recency_window_request(recency_days=None, recency_days_min=None, 
         min_value, max_value = max_value, min_value
     return min_value, max_value
 
+@app.post("/reference_chat")
+async def reference_chat(question: str = Form(...)):
+    """Window 2: historical background from free reference documents only. Off unless NEWSNERD_AGENTIC=1."""
+    def _llm(system, user):
+        import openai_executions
+        r = openai_executions.client.chat.completions.create(
+            model="gpt-6-luna",
+            messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+        )
+        return r.choices[0].message.content
+    try:
+        import agentic_engine
+        from fastapi.concurrency import run_in_threadpool
+        return await run_in_threadpool(agentic_engine.reference_answer, question.strip(), _llm)
+    except Exception as e:
+        return {"answer": "Reference window is unavailable.", "sources": [], "used": False, "error": type(e).__name__}
+
+
 @app.post("/process_detailed_combined_query")
 async def process_detailed_combined_query(
     background_tasks: BackgroundTasks,
@@ -2248,6 +2267,15 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
                     if source_language in metrics_by_language
                 ]
 
+                try:
+                    # Agentic engine (off unless NEWSNERD_AGENTIC=1): adds on-topic extra-source articles; never raises.
+                    import agentic_engine
+                    aggregated_articles, _agentic_report = agentic_engine.augment(input_text, aggregated_articles)
+                    if _agentic_report.get("used"):
+                        dispatch_update(unique_id, "Added %d articles from extra sources." % _agentic_report.get("added", 0))
+                except Exception as _agentic_error:
+                    print("Agentic engine skipped:", type(_agentic_error).__name__)
+
                 canonicalize_google_news_url_func = globals().get("_canonicalize_google_news_url")
                 if canonicalize_google_news_url_func and callable(canonicalize_google_news_url_func):
                     canonicalized_aggregated_articles = []
@@ -2619,7 +2647,18 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
             final_synthesis_start = time.perf_counter()
             english_final_result = generate_final_response(all_relevant_items, input_text)
             english_final_result = sanitize_news_disclaimer(english_final_result)
+            try:
+                # Critic loop (only when NEWSNERD_AGENTIC=1): safe deterministic repairs; never raises.
+                import agentic_engine
+                english_final_result, _critic_report = agentic_engine.finalize(english_final_result, all_relevant_items, input_text)
+                if _critic_report.get("used"):
+                    print("Critic:", _critic_report.get("mode"), _critic_report.get("trace"))
+                if _critic_report.get("used") or locals().get("_agentic_report", {}).get("used"):
+                    print(agentic_engine.trace_line(input_text, locals().get("_agentic_report"), _critic_report))
+            except Exception as _critic_error:
+                print("Critic skipped:", type(_critic_error).__name__)
             display_english_result = strip_inline_references_block(english_final_result)
+            display_english_result = append_coverage_before_disclaimer(display_english_result, build_source_overview(all_relevant_items))
             final_translation_start = time.perf_counter()
             if set_translation_context_fn and callable(set_translation_context_fn):
                 set_translation_context_fn(
@@ -2823,6 +2862,7 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
                 english_google_result = generate_final_response(google_articles_for_synthesis, input_text)
                 english_google_result = sanitize_news_disclaimer(english_google_result)
                 display_google_result = strip_inline_references_block(english_google_result)
+                display_google_result = append_coverage_before_disclaimer(display_google_result, build_source_overview(google_articles_for_synthesis))
                 google_translation_start = time.perf_counter()
                 if set_translation_context_fn and callable(set_translation_context_fn):
                     set_translation_context_fn(

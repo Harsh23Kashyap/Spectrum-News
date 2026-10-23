@@ -1,3 +1,4 @@
+import shutil
 from dotenv import load_dotenv
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from collections import Counter
@@ -1155,6 +1156,15 @@ def url_to_summary(url: str):
     """Fetch publisher text directly; a Google News HTML shell is not evidence."""
     if not url:
         return "", "headline_lead_only"
+    if os.environ.get("NEWSNERD_AGENTIC") == "1" and os.environ.get("NEWSNERD_FULLTEXT", "1") == "1" and not shutil.which("lynx"):
+        try:
+            import fulltext
+            _t = clean_text(fulltext.fetch_text(url))
+        except Exception:
+            _t = ""
+        if _t:
+            return _t, _infer_content_access(_t)
+        return "", "headline_lead_only"
     resolved = _resolve_canonical_article_url(url)
     if _is_google_news_url(resolved):
         return "", "headline_lead_only"
@@ -1346,6 +1356,10 @@ def _resolve_canonical_article_url(url: str) -> str:
         result = gnewsdecoder(url, interval=0.1)
         candidate = str(result.get("decoded_url") or "").strip()
         if result.get("success") and candidate.startswith(("https://", "http://")) and not _is_google_news_url(candidate):
+            if os.environ.get('NEWSNERD_AGENTIC') == '1':
+                from citation_links import article_candidate
+                if not article_candidate(candidate):
+                    return url
             return candidate
     except Exception as exc:
         logging.warning("Google News article URL decode unavailable: %s", exc)
@@ -1533,6 +1547,10 @@ def _resolve_article_page_from_search(title: str, source_url: str = "", source_n
                 continue
             if not link.startswith(("http://", "https://")):
                 continue
+            if os.environ.get('NEWSNERD_AGENTIC') == '1':
+                from citation_links import article_candidate
+                if not article_candidate(link):
+                    continue
             if any(skip in link.lower() for skip in ("bing.com", "microsoft.com", "search.yahoo.com")):
                 continue
             candidate_host = _domain_from_url(link)
@@ -1646,6 +1664,9 @@ def select_featured_article_image(articles, scan_limit: int | None = None) -> Di
         title = str(article.get("title_original") or article.get("title") or "").strip()
         source = str(article.get("source") or "").strip()
         source_url = str(article.get("resolved_source_url") or article.get("url") or "").strip()
+        if os.environ.get('NEWSNERD_AGENTIC') == '1':
+            from citation_links import citation_url
+            source_url = citation_url(article.get('url'), source_url)
         existing_thumbnail = _existing_article_thumbnail(article)
         canonical_url = _resolve_canonical_article_url(source_url)
         if canonical_url:
@@ -2431,11 +2452,22 @@ def generate_final_response(all_relevant_articles, query):
     - final_output (str): Final response to the user question.
     """
     llm_client = get_llm_client()
+    if os.environ.get('NEWSNERD_AGENTIC') == '1' and os.environ.get('NEWSNERD_SELECTIVE_HEAVY') == '1':
+        if llm_client != 'openai':
+            raise RuntimeError('Selective escalation currently requires OpenAI support validation')
+        import escalation_live, openai_executions
+        def synthesize(evidence, question):
+            return generate_final_response_openai(evidence, question, FINAL_RESPONSE_PROMPT, DISCLAIMER_TEXT)
+        return escalation_live.execute(query, all_relevant_articles, synthesize, openai_executions.client)
     
     if llm_client == 'openai':
-        return generate_final_response_openai(all_relevant_articles, query, FINAL_RESPONSE_PROMPT, DISCLAIMER_TEXT)
+        answer = generate_final_response_openai(all_relevant_articles, query, FINAL_RESPONSE_PROMPT, DISCLAIMER_TEXT)
     else:
-        return generate_final_response_gemini(all_relevant_articles, query, FINAL_RESPONSE_PROMPT, DISCLAIMER_TEXT)
+        answer = generate_final_response_gemini(all_relevant_articles, query, FINAL_RESPONSE_PROMPT, DISCLAIMER_TEXT)
+    if os.environ.get('NEWSNERD_AGENTIC') == '1':
+        from abstention import clean_answer
+        answer = clean_answer(answer)
+    return answer
 
 
 """### Write Final Output to Database"""
@@ -2545,6 +2577,15 @@ def print_referenced_articles(final_output, json_data):
         list: List of matched articles with specified fields
     """
 
+    if os.environ.get('NEWSNERD_AGENTIC') == '1' and os.environ.get('NEWSNERD_SELECTIVE_HEAVY') == '1':
+        from escalation_live import selected_for
+        json_data = selected_for(final_output, json_data)
+
+    if os.environ.get('NEWSNERD_AGENTIC') == '1':
+        from abstention import is_abstention
+        if is_abstention(final_output):
+            return []  # Never fall back to unrelated top articles on an abstention.
+
     # 1) Find references block (support 'References', 'References:', '### References') and stop at disclaimer
     try:
         header_match = re.search(r"(?im)^(#+\s*)?references\s*:?[\t ]*$", final_output)
@@ -2589,6 +2630,10 @@ def print_referenced_articles(final_output, json_data):
         # A Google wrapper can still be used as a fallback for navigation,
         # but it is not mislabeled as a verified publisher URL.
         resolved_source_url = citation_url if citation_url and not _is_google_news_url(citation_url) else ""
+        if os.environ.get('NEWSNERD_AGENTIC') == '1':
+            from citation_links import citation_url as safe_citation_url
+            citation_url = safe_citation_url(article.get('url'), resolved_source_url)
+            resolved_source_url = citation_url
         thumbnail_url = _existing_article_thumbnail(article or {})
         return {
             "title": article.get('title', ''),
@@ -2652,8 +2697,9 @@ def print_referenced_articles(final_output, json_data):
                 page_image_url = _extract_thumbnail_from_url(resolved_article_url)
                 extraction_reason = _THUMBNAIL_EXTRACTION_REASON_CACHE.get(resolved_article_url, extraction_reason)
                 if page_image_url:
-                    payload["resolved_source_url"] = resolved_article_url
-                    payload["source_url"] = resolved_article_url
+                    if os.environ.get('NEWSNERD_AGENTIC') != '1':
+                        payload["resolved_source_url"] = resolved_article_url
+                        payload["source_url"] = resolved_article_url
 
         if page_image_url:
             payload["resolved_thumbnail_url"] = page_image_url
@@ -2687,14 +2733,14 @@ def print_referenced_articles(final_output, json_data):
     # Pre-normalize article fields
     pool = [{
         "article": a,
-        "title_norm": normalize_title(a.get("title", "")),
+        "title_norm": normalize_title(a.get("title") or a.get("title_original") or ""),
         "doi_norm": (a.get("doi", "") or "").lower().strip(),
     } for a in json_data]
 
     def extract_title_and_doi(ref: str):
         doi_match = re.search(r"\b10\.\d{4,9}/\S+\b", ref, flags=re.I)
         doi_found = (doi_match.group(0).rstrip('.,);').lower() if doi_match else "")
-        q = re.search(r'"([^"]+)"', ref)
+        q = re.search(r'["“]([^"”]+)["”]', ref)
         if q:
             return q.group(1).strip(), doi_found
         tmp = re.sub(r"^\[\d+\]\s*", "", ref).strip()
@@ -2755,6 +2801,9 @@ def print_referenced_articles(final_output, json_data):
             if thumbnail_fallback_budget > 0:
                 thumbnail_fallback_budget -= 1
                 payload, enriched = maybe_enrich_thumbnail(payload)
+            if os.environ.get('NEWSNERD_AGENTIC') == '1':
+                from citation_links import apply
+                payload = apply(payload, found.get('url'))
             matched_articles.append(payload)
         else:
             print(f"❌ NO RELIABLE MATCH for: {ref_line}")
