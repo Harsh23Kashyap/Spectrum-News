@@ -8,8 +8,8 @@
     <meta http-equiv="Expires" content="0">
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" type="text/css" href="index.css?v=20260816_20">
-    <link href="https://fonts.googleapis.com/css?family=Open+Sans" rel="stylesheet">
+    <link rel="stylesheet" type="text/css" href="index.css?v=20260927_27">
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
 </head>
 <body>
@@ -34,8 +34,7 @@
 
         <!-- Navigation Bar -->
         <header class="nn-nav">
-            <a class="nn-brand" href="index.html">
-            </a>
+            <a class="nn-brand" href="index.html" aria-label="NewsNerd home"><span class="nn-brand-mark" aria-hidden="true">N</span><span>NewsNerd</span></a>
             <nav class="nn-links">
                 <a href="index.html" class="active">Home</a>
                 <a href="about.html">About</a>
@@ -53,8 +52,9 @@
         <!-- Hero -->
         <section class="nn-hero" id="nn-hero">
             <div class="nn-hero-glass">
-                <h1>NewsNerd</h1>
-                <p class="nn-lede">Search beyond the headlines.</p>
+                <span class="nn-home-kicker"><span aria-hidden="true" class="nn-kicker-dot"></span> INDEPENDENT NEWS RESEARCH</span>
+                <h1>Less noise.<br><em>More signal.</em></h1>
+                <p class="nn-lede">Ask about the news. See what the reporting actually says.</p>
                 <div class="nn-rotator" aria-live="polite">
                     <span class="nn-rotator-prefix">Comparing perspectives.</span>
                     <span class="nn-rotator-track">
@@ -65,6 +65,16 @@
                     </span>
                 </div>
             </div>
+        </section>
+
+        <section class="nn-evidence-route" aria-label="How NewsNerd builds an answer">
+            <span class="nn-route-label">The research path</span>
+            <ol class="nn-route-steps">
+                <li><span class="nn-route-num">01</span><strong>Search</strong><small>Selected publishers</small></li>
+                <li><span class="nn-route-num">02</span><strong>Read</strong><small>Article context</small></li>
+                <li><span class="nn-route-num">03</span><strong>Compare</strong><small>Relevant reporting</small></li>
+                <li><span class="nn-route-num">04</span><strong>Cite</strong><small>Check the sources</small></li>
+            </ol>
         </section>
 
         <!-- Search Box -->
@@ -180,6 +190,7 @@
                         </svg>
                     </button>
                 </div>
+                <div class="nn-library-slot" id="nn-library-slot"></div>
                 <nav class="nn-compact-nav" aria-label="Primary">
                     <a href="index.html" class="nn-compact-nav-link is-active">Home</a>
                     <a href="about.html" class="nn-compact-nav-link">About</a>
@@ -233,7 +244,7 @@
                     <span class="nn-pipeline-live-sources-pulse" aria-hidden="true"></span>
                     <span class="nn-pipeline-live-sources-eyebrow-label">Reading sources</span>
                 </span>
-                <span class="nn-pipeline-live-sources-count" id="nn-pipeline-live-sources-count">0 collected</span>
+                <span class="nn-pipeline-live-sources-count" id="nn-pipeline-live-sources-count">0 collected · 0 screened · 0 cited</span>
             </header>
             <!-- 7-stage animated stepper. Each <li> flips from pending →
                  active → done as the corresponding stage_status SSE event
@@ -575,6 +586,7 @@
                         <div class="nn-doc-related-list" id="nn-doc-related-list"></div>
                     </section>
                     <p class="nn-doc-disclaimer">Everything on this page is for educational purposes only. <strong>Always verify with primary sources.</strong></p>
+                    <p class="nn-doc-disclaimer">Questions and answers are saved to help us study and improve this research tool. Please do not enter personal information.</p>
                 </footer>
             </article>
 
@@ -589,6 +601,7 @@
                         <span class="nn-doc-sources-count" id="nn-doc-sources-count"></span>
                     </div>
                     <p class="nn-doc-sources-sub" id="nn-doc-sources-sub" aria-hidden="true"></p>
+                    <a class="nn-source-catalog-link" href="source-catalog.html">Catalog &amp; methods</a>
                     <div class="nn-doc-sources-progressbar" aria-hidden="true">
                         <div class="nn-doc-sources-progressbar-fill" id="nn-doc-sources-progressbar-fill"></div>
                     </div>
@@ -659,12 +672,12 @@
     <script src="env.js?v=20260612_01"></script>
     <script src="user_env.js?v=20260718_11"></script>
     <script src="user_based.js?v=20260612_01"></script>
-    <script src="user_flow.js?v=20260719_34"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+    <script src="user_flow.js?v=20260927_40"></script>
+    
+    
     <!-- Main App Logic -->
-    <script src="index.js?v=20260816_06"></script>
-<script src="pipeline.js?v=20260816_09"></script>
+    <script src="index.js?v=20260927_37"></script>
+<script src="pipeline.js?v=20260927_02"></script>
 
     <!-- Shell behaviour: submit button, chip clicks, refine toggle, results pill -->
     <script>
@@ -1126,148 +1139,6 @@
     })();
     </script>
 
-    <!-- Animated cursor + trail. The system cursor is hidden via
-         `cursor: none` on html/body; the .nn-cursor-pointer below is
-         a JS-tracked DOM element that replaces it. The .nn-cursor-trail
-         is a soft brand ring that follows behind. Both are hidden on
-         touch devices via @media (pointer: coarse). -->
-    <div class="nn-cursor-pointer" id="nn-cursor-pointer" aria-hidden="true">
-      <svg viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg" width="18" height="18">
-        <defs>
-          <radialGradient id="nn-cursor-body" cx="32%" cy="28%" r="75%">
-            <stop offset="0%" stop-color="#A5B4FC"/>
-            <stop offset="45%" stop-color="#7C3AED"/>
-            <stop offset="100%" stop-color="#4C1D95"/>
-          </radialGradient>
-          <radialGradient id="nn-cursor-halo" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="#7C3AED" stop-opacity="0.30"/>
-            <stop offset="55%" stop-color="#7C3AED" stop-opacity="0.08"/>
-            <stop offset="100%" stop-color="#7C3AED" stop-opacity="0"/>
-          </radialGradient>
-        </defs>
-        <!-- Outer soft halo (brand color) — gives the cursor ambient
-             presence on any background. -->
-        <circle cx="9" cy="9" r="8.5" fill="url(#nn-cursor-halo)"/>
-        <!-- White "rim" — a thin white ring that acts as a high-contrast
-             edge against dark backgrounds. On light backgrounds it
-             blends into the page; on dark backgrounds it lights up. -->
-        <circle cx="9" cy="9" r="6.7" fill="none" stroke="#FFFFFF" stroke-width="0.55" opacity="0.85"/>
-        <!-- Brand ring (purple) — sits inside the white rim, so on
-             light backgrounds the brand color reads clearly. -->
-        <circle cx="9" cy="9" r="5.7" fill="none" stroke="#7C3AED" stroke-width="0.7" opacity="0.55"/>
-        <!-- Soft drop shadow underneath the body, for grounding. -->
-        <circle cx="9.6" cy="9.8" r="4.2" fill="#1E1B4B" opacity="0.22"/>
-        <!-- Inner edge ring (thinner, deeper purple) for orb crispness. -->
-        <circle cx="9" cy="9" r="4" fill="none" stroke="#4C1D95" stroke-width="0.4" opacity="0.55"/>
-        <!-- Main 3D body — radial gradient (light indigo → purple → deep). -->
-        <circle cx="9" cy="9" r="3.8" fill="url(#nn-cursor-body)"/>
-        <!-- Specular highlight (small white circle, top-left). -->
-        <circle cx="7.4" cy="7.2" r="1.1" fill="#fff" opacity="0.75"/>
-        <!-- Bright core dot (extra pop). -->
-        <circle cx="7" cy="6.8" r="0.5" fill="#fff"/>
-      </svg>
-    </div>
-    <div class="nn-cursor-trail" id="nn-cursor-trail" aria-hidden="true"></div>
-    <script>
-    (function() {
-      // Skip on touch / coarse-pointer devices — there is no "cursor" to
-      // replace and the system already shows a touch indicator.
-      var coarseMq = window.matchMedia('(hover: none), (pointer: coarse)');
-      if (coarseMq && coarseMq.matches) return;
-      var cursor = document.getElementById('nn-cursor-pointer');
-      var trail = document.getElementById('nn-cursor-trail');
-      if (!cursor || !trail) return;
 
-      // Use direct transform updates (not left/top) so the browser can
-      // composite on the GPU and avoid layout thrash on every mousemove.
-      var x = -100, y = -100;           // current rendered position
-      var tx = -100, ty = -100;          // target position (mouse)
-      var idleTimer = null;
-      var rafId = null;
-
-      // The cursor snaps 1:1 to the mouse; the trail lerps behind for a
-      // "physical" follow feel. Both use the same rAF loop.
-      function loop() {
-        // Trail: lerp toward the mouse (gentle follow).
-        x += (tx - x) * 0.22;
-        y += (ty - y) * 0.22;
-        trail.style.transform = 'translate3d(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px, 0) scale(1)';
-        // Cursor: 1:1 tracking (snappy, no perceived lag).
-        cursor.style.transform = 'translate3d(' + tx.toFixed(1) + 'px, ' + ty.toFixed(1) + 'px, 0) scale(1)';
-        rafId = requestAnimationFrame(loop);
-      }
-
-      function onMove(e) {
-        tx = e.clientX;
-        ty = e.clientY;
-        // First move: snap both into place (no fade-in flash).
-        if (x < -50) { x = tx; y = ty; }
-        trail.classList.add('is-moving');
-        trail.classList.remove('is-idle');
-        clearTimeout(idleTimer);
-        idleTimer = setTimeout(function() {
-          trail.classList.remove('is-moving');
-          trail.classList.add('is-idle');
-        }, 140);
-      }
-
-      function onDown() {
-        cursor.classList.add('is-down');
-        trail.classList.add('is-clicking');
-      }
-      function onUp() {
-        cursor.classList.remove('is-down');
-        // After the click ripple peaks, ease back to the moving/idle state.
-        setTimeout(function() {
-          trail.classList.remove('is-clicking');
-        }, 80);
-      }
-
-      // When the cursor enters a clickable element, scale it up with a
-      // brand glow so the user knows the element is interactive. This
-      // replaces the `cursor: pointer` browser affordance we hid.
-      function onOver(e) {
-        var t = e.target;
-        // Walk up to the nearest interactive ancestor. We allow a few
-        // extra element types so labels, summaries, and ARIA buttons all
-        // count as "clickable".
-        if (t.closest && t.closest('a, button, input, select, textarea, label, summary, [role="button"], [tabindex]:not([tabindex="-1"])')) {
-          cursor.classList.add('is-over-interactive');
-        }
-      }
-      function onOut(e) {
-        // Only clear if the new target isn't also inside an interactive.
-        var t = e.relatedTarget;
-        if (!t || !(t.closest && t.closest('a, button, input, select, textarea, label, summary, [role="button"], [tabindex]:not([tabindex="-1"])')) ||
-            !cursor.contains(t)) {
-          cursor.classList.remove('is-over-interactive');
-        }
-      }
-
-      // Mouse listeners — passive so we don't block scrolling.
-      window.addEventListener('mousemove', onMove, { passive: true });
-      window.addEventListener('mousedown', onDown, { passive: true });
-      window.addEventListener('mouseup', onUp, { passive: true });
-      document.addEventListener('mouseover', onOver, { passive: true });
-      document.addEventListener('mouseout', onOut, { passive: true });
-      // Hide when the cursor leaves the window.
-      window.addEventListener('mouseleave', function() {
-        cursor.style.opacity = '0';
-        trail.style.opacity = '0';
-      });
-      window.addEventListener('mouseenter', function() {
-        cursor.style.opacity = '';
-        trail.style.opacity = '';
-      });
-
-      // Kick off the rAF loop.
-      rafId = requestAnimationFrame(loop);
-
-      // Tear down on page hide to avoid leaking frames.
-      window.addEventListener('pagehide', function() {
-        if (rafId) cancelAnimationFrame(rafId);
-      });
-    })();
-    </script>
 </body>
 </html>

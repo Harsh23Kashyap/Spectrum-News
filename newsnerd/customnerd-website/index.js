@@ -28,9 +28,7 @@ const resolveApiBaseUrl = () => {
 const baseURL = resolveApiBaseUrl();
 window.NEWSNERD_RESOLVED_API_URL = baseURL;
 const disclaimer = `
-DietNerd is an exploratory tool designed to enrich your conversations with a registered dietitian or registered dietitian nutritionist, who can then review your profile before providing recommendations.
-Please be aware that the insights provided by DietNerd may not fully take into consideration all potential medication interactions or pre-existing conditions.
-To find a local expert near you, use this website: https://www.eatright.org/find-a-nutrition-expert
+NewsNerd is an exploratory news-research tool. Verify important claims against the linked sources and other reliable reporting before relying on an answer.
 `
 
 const ANSWER_STORAGE_KEYS = [
@@ -50,6 +48,30 @@ const ANSWER_STORAGE_KEYS = [
 ];
 
 let activeGenerationToken = 0;
+let activeSearchCancel = null;
+function ensureSearchCancelButton() {
+    const head = document.querySelector('#nn-pipeline-live-sources .nn-pipeline-live-sources-head');
+    if (!head) return null;
+    let button = head.querySelector('.nn-search-cancel');
+    if (!button) {
+        button = document.createElement('button');
+        button.type = 'button'; button.className = 'nn-search-cancel';
+        button.textContent = 'Stop and go home';
+        button.addEventListener('click', () => {
+            if (typeof activeSearchCancel === 'function') activeSearchCancel();
+            resetToHomeState({focusInput:true});
+        });
+        head.appendChild(button);
+    }
+    button.textContent = 'Stop and go home';
+    button.hidden = false;
+    return button;
+}
+function hideSearchCancelButton() {
+    const button = document.querySelector('.nn-search-cancel');
+    if (button) button.hidden = true;
+}
+
 let isProcessingQuery = false;
 
 function clearAnswerStorage() {
@@ -92,6 +114,8 @@ function resetToHomeState(options) {
     const opts = options || {};
     const focusInput = opts.focusInput !== false;
 
+    if (typeof activeSearchCancel === 'function') activeSearchCancel();
+    hideSearchCancelButton();
     exitSearchMode();
 
     const results = document.getElementById('results');
@@ -167,7 +191,10 @@ function resetToHomeState(options) {
 
 async function check_valid(userQuery) {
     try {
-        const response = await fetch(`${baseURL}/check_valid/${userQuery}`, {
+        // Encode so punctuation (/ ? # % & + etc.) stays part of the question.
+        // Line breaks/tabs become spaces: the backend path route can't match them.
+        const validationQuery = String(userQuery ?? '').replace(/\s+/g, ' ').trim();
+        const response = await fetch(`${baseURL}/check_valid/${encodeURIComponent(validationQuery)}`, {
             method: 'GET',
             headers: {
                 'Accept': 'application/json',
@@ -256,10 +283,16 @@ const formatRawReferences = (rawText) => {
         return '';
     }
 
-    let formattedText = rawText.trim();
+    let formattedText = escapeHtml(rawText.trim());
+
+    // Italicise quoted titles on the escaped text, before links add attribute quotes.
+    formattedText = formattedText.replace(
+        /&quot;(.+?)&quot;/g,
+        '<em>&quot;$1&quot;</em>'
+    );
 
     formattedText = formattedText.replace(
-        /(https?:\/\/[^\s<>"]+)/gi,
+        /(https?:\/\/[^\s<>"]+?)(?=&quot;|&#39;|&lt;|&gt;|[\s<>"]|$)/gi,
         '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>'
     );
 
@@ -281,11 +314,6 @@ const formatRawReferences = (rawText) => {
     }).filter(line => line !== '');
 
     formattedText = processedLines.join('<br><br>');
-
-    formattedText = formattedText.replace(
-        /"([^"]+)"/g,
-        '<em>"$1"</em>'
-    );
 
     formattedText = formattedText.replace(/\s+/g, ' ');
 
@@ -311,13 +339,13 @@ function formatReferencesFromData(citationObj, referencesContent, sectionTitle, 
             if (!citation) return null;
 
             if (typeof citation === 'string') {
-                return `<strong>[${refNum}] ${citation}</strong>`;
+                return `<strong>[${refNum}] ${escapeHtml(citation)}</strong>`;
             }
 
             const title = citation.title_original || citation.title || citation.url || `Reference ${refNum}`;
-            const titleWithScope = withCitationScopeNote(title, citation);
-            const authorOrSource = citation.author_name || citation.source || '';
-            const journalOrSource = citation.journal || citation.source || '';
+            const titleWithScope = escapeHtml(withCitationScopeNote(title, citation));
+            const authorOrSource = escapeHtml(citation.author_name || citation.source || '');
+            const journalOrSource = escapeHtml(citation.journal || citation.source || '');
             const citationToDisplay = `<strong>[${refNum}] ${titleWithScope}</br>${authorOrSource}<br>${journalOrSource}</strong>`;
             return `<a href="reference.html?ref=${refIndex}&group=${encodeURIComponent(referenceGroup)}" target="_blank">${citationToDisplay}</a>`;
         }).filter(Boolean).join('<br><br>');
@@ -652,7 +680,8 @@ const getAnalysisText = (fullText) => {
  * @return {string} The formatted text.
  */
 const formatText = (input, disclaimer) => {
-    let formattedText = String(input || '');
+    // Escape untrusted model/provider text first; only the markdown below becomes HTML.
+    let formattedText = escapeHtml(String(input || ''));
     // Heading: `### text` → <h3 class="nn-doc-h3">text</h3>
     formattedText = formattedText.replace(/^###\s+(.+)$/gm, '<h3 class="nn-doc-h3">$1</h3>');
     // Heading: `## text` → <h2 class="nn-doc-h2">text</h2>
@@ -693,9 +722,9 @@ function addInlineCitationHyperlinks(text, citationsObj, refGroup = 'main') {
         if (source) tooltipParts.push(source);
         if (title) tooltipParts.push(title);
         if (date) tooltipParts.push(date);
-        const tooltip = tooltipParts.join(' · ').replace(/"/g, '&quot;');
+        const tooltip = escapeHtml(tooltipParts.join(' · '));
         const refId = `${groupPrefix}${refNumber}`;
-        return `<a class="nn-doc-cite" href="#nn-doc-sources" data-ref="${refNumber}" data-ref-id="${refId}" data-tooltip="${tooltip}">${fullMatch}</a>`;
+        return `<a class="nn-doc-cite" href="#nn-doc-sources" aria-label="Find reference ${refNumber} in Sources" data-ref="${refNumber}" data-ref-id="${refId}" data-tooltip="${tooltip}">${fullMatch}</a>`;
     });
 }
 
@@ -1424,6 +1453,25 @@ async function runGeneration(
     const answerElement = document.getElementById('output');
     answerElement.innerText = '✓ Connected to NewsNerd\n';
     const generationToken = ++activeGenerationToken;
+    const controller = new AbortController();
+    let canceled = false;
+    let rejectGeneration = null;
+    let serverSessionId = null;
+    const stopServerJob = (id) => {
+        if (!id) return;
+        const body = new FormData(); body.append('session_id', id);
+        // Deliberately independent of the UI AbortController. Stop must reach the backend.
+        fetch(`${baseURL}/cancel_session`, {method:'POST', body, mode:'cors', keepalive:true})
+            .catch((error) => console.warn('Server stop request failed:', error));
+    };
+    activeSearchCancel = () => {
+        if (canceled) return;
+        canceled = true;
+        stopServerJob(serverSessionId);
+        // Do not abort a pending POST: its returned session ID is needed to stop the job.
+        if (serverSessionId) controller.abort();
+        if (rejectGeneration) rejectGeneration(new Error('Search stopped'));
+    };
     clearAnswerStorage();
     setAnswerQuestionContext(userQuery);
 
@@ -1463,13 +1511,15 @@ async function runGeneration(
     formData.append('pmids', JSON.stringify(cleanedPmids));
     pdfFiles.forEach((file) => formData.append('files', file));
     return new Promise(async (resolve, reject) => {
+        rejectGeneration = reject;
+        let postDeadline;
         const pollForFinalResult = async (sessionId, timeoutMs = 12 * 60 * 1000) => {
             const pollStart = Date.now();
-            while (Date.now() - pollStart < timeoutMs) {
+            while (!canceled && generationToken === activeGenerationToken && Date.now() - pollStart < Math.min(timeoutMs, 240000)) {
                 try {
                     const pollResponse = await fetch(`${baseURL}/session_result?session_id=${encodeURIComponent(sessionId)}`, {
                         method: 'GET',
-                        mode: 'cors'
+                        mode: 'cors', signal:controller.signal
                     });
                     if (pollResponse.ok) {
                         const pollData = await pollResponse.json();
@@ -1484,32 +1534,73 @@ async function runGeneration(
                 } catch (pollError) {
                     console.error('Polling /session_result failed:', pollError);
                 }
+                if (canceled || generationToken !== activeGenerationToken) return null;
                 await new Promise((r) => setTimeout(r, 2000));
             }
             return null;
         };
 
         try {
+            postDeadline = setTimeout(() => controller.abort(), 30000);
             const response = await fetch(`${baseURL}/process_detailed_combined_query`, {
-                method: 'POST',
-                body: formData,
-                mode: 'cors'
+                method: 'POST', body: formData, mode: 'cors', signal: controller.signal
             });
-
+            clearTimeout(postDeadline);
             if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 
             const data = await response.json();
             const sessionId = data.session_id;
+            serverSessionId = sessionId;
+            if (canceled || generationToken !== activeGenerationToken) {
+                stopServerJob(sessionId);
+                return;
+            }
             let finalResponseReceived = false;
             let sseErrorCount = 0;
             const sessionStartMs = Date.now();
-            const maxStreamWaitMs = 12 * 60 * 1000;
+            const maxStreamWaitMs = 4 * 60 * 1000;
             let lastStreamMessageMs = Date.now();
             const maxSilentMs = 20 * 1000;
             const maxRetryCount = 4;
 
             answerElement.innerText += `Analyzing your question...\n`;
             const eventSource = new EventSource(`${baseURL}/sse?session_id=${sessionId}`);
+            activeSearchCancel = () => {
+                if (canceled) return;
+                canceled = true;
+                stopServerJob(sessionId);
+                eventSource.close(); controller.abort(); clearInterval(resultWatch);
+                reject(new Error('Search stopped'));
+            };
+            let settled = false;
+            const settleFromPoll = async () => {
+                if (settled || canceled || generationToken !== activeGenerationToken) return;
+                const elapsed = Date.now() - sessionStartMs;
+                if (elapsed > 120000 && !document.querySelector('#nn-pipeline-live-sources.is-has-sources')) {
+                    settled = true; eventSource.close(); clearInterval(resultWatch); controller.abort();
+                    reject(new Error('No sources returned within two minutes')); return;
+                }
+                if (elapsed > 240000) {
+                    settled = true; eventSource.close(); clearInterval(resultWatch); controller.abort();
+                    reject(new Error('Search timed out')); return;
+                }
+                try {
+                    const response = await fetch(`${baseURL}/session_result?session_id=${encodeURIComponent(sessionId)}`, {signal:controller.signal});
+                    if (!response.ok) return;
+                    const data = await response.json();
+                    if (data.status === 'running') return;
+                    settled = true; eventSource.close(); clearInterval(resultWatch);
+                    if (generationToken !== activeGenerationToken) return;
+                    if (['failed', 'expired', 'interrupted', 'canceled'].includes(data.status)) { reject(new Error('Search ended before an answer was ready')); return; }
+                    const payload = data.result;
+                    if (!payload?.end_output) { reject(new Error('No answer was returned')); return; }
+                    localStorage.setItem('generatedAnswer', JSON.stringify(payload));
+                    saveLocalAnswer(payload, userQuery);
+                    resolve();
+                } catch (e) { if (e.name !== 'AbortError') console.warn('Result check failed', e); }
+            };
+            const resultWatch = setInterval(settleFromPoll, 5000);
+
             eventSource.onmessage = (event) => {
                 let data;
                 try {
@@ -1518,6 +1609,7 @@ async function runGeneration(
                     console.error('Failed to parse SSE payload:', parseError);
                     return;
                 }
+                if (settled || canceled || generationToken !== activeGenerationToken) return;
                 lastStreamMessageMs = Date.now();
                 const payload = Object.prototype.hasOwnProperty.call(data, 'update') ? data.update : data;
 
@@ -1581,7 +1673,7 @@ async function runGeneration(
                             if (typeof np.updateLiveSource === 'function') {
                                 // updateLiveSource honors is_relevant; the same
                                 // helper handles both organize + score updates.
-                                np.updateLiveSource(payload.source);
+                                np.updateLiveSource(payload.source, true);
                             }
                             return;
                         }
@@ -1630,15 +1722,16 @@ async function runGeneration(
                         return;
                     }
                     finalResponseReceived = true;
-                    localStorage.setItem('generatedAnswer', JSON.stringify(payload)); // Store answer
-                    eventSource.close();
+                    localStorage.setItem('generatedAnswer', JSON.stringify(payload));
+                    saveLocalAnswer(payload, userQuery); // Store answer
+                    settled = true; eventSource.close(); clearInterval(resultWatch); activeSearchCancel = null;
                     resolve();
                 }
             };
 
             eventSource.onerror = (error) => {
                 console.error('EventSource failed:', error);
-                if (finalResponseReceived) {
+                if (finalResponseReceived || settled || canceled || generationToken !== activeGenerationToken) {
                     return;
                 }
 
@@ -1666,6 +1759,7 @@ async function runGeneration(
                                     return;
                                 }
                                 localStorage.setItem('generatedAnswer', JSON.stringify(fallbackPayload));
+                                saveLocalAnswer(fallbackPayload, userQuery);
                                 finalResponseReceived = true;
                                 resolve();
                             } else {
@@ -1688,6 +1782,7 @@ async function runGeneration(
                             return;
                         }
                         localStorage.setItem('generatedAnswer', JSON.stringify(fallbackPayload));
+                                saveLocalAnswer(fallbackPayload, userQuery);
                         finalResponseReceived = true;
                         resolve();
                     } else {
@@ -1701,7 +1796,8 @@ async function runGeneration(
 
         } catch (error) {
             console.error('Error:', error);
-            answerElement.innerText += `Error: ${error.message}\n`;
+            clearTimeout(postDeadline);
+            if (!canceled) answerElement.innerText += `Error: ${error.message}\n`;
             reject(error);
         }
     });
@@ -1855,8 +1951,9 @@ function getFeaturedArticleWithImage(citations, options = {}) {
 }
 
 function buildArticleVisualStrip(citations, options = {}) {
-    const featuredArticle = normalizeFeaturedArticle(options.featuredArticle, options.featuredSourceUrl)
-        || getFeaturedArticleWithImage(citations, options);
+    // Featured art must belong to an article actually cited in this answer.
+    // A topically unrelated retrieved headline must never front the story.
+    const featuredArticle = getFeaturedArticleWithImage(citations, options);
     if (featuredArticle) {
         const imageUrl = getArticleThumbnailUrl(featuredArticle) || String(featuredArticle.image_url || featuredArticle.thumbnail_url || featuredArticle.resolved_thumbnail_url || '').trim();
         const title = String(featuredArticle?.title || featuredArticle?.title_original || 'Featured article').trim();
@@ -1866,7 +1963,7 @@ function buildArticleVisualStrip(citations, options = {}) {
             <div class="article-visual-hero">
                 <a class="article-visual-hero-link" href="${escapeHtml(sourceUrl)}" target="_blank" rel="noreferrer noopener" title="${escapeHtml(title)}">
                     <div class="article-visual-hero-media">
-                        <img class="article-visual-hero-image" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+                        <img class="article-visual-hero-image" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.closest('.article-visual-hero').remove()">
                         <div class="article-visual-hero-overlay">
                             <div class="article-visual-hero-kicker">Featured article image</div>
                             <div class="article-visual-hero-title">${escapeHtml(title)}</div>
@@ -2159,16 +2256,17 @@ const getAnswer = async (question) => {
     }
 
     const output = String(parsedAnswer.end_output || '');
-    const citations_obj = Array.isArray(parsedAnswer.citations_obj) ? parsedAnswer.citations_obj : [];
+    const knowledgeOnly = parsedAnswer.is_knowledge_based === true && parsedAnswer.knowledge_query === question;
+    const citations_obj = knowledgeOnly ? [] : (Array.isArray(parsedAnswer.citations_obj) ? parsedAnswer.citations_obj : []);
     const headline_top_words = Array.isArray(parsedAnswer.headline_top_words) ? parsedAnswer.headline_top_words : [];
     const timing_metrics = parsedAnswer.timing_metrics && typeof parsedAnswer.timing_metrics === 'object'
         ? parsedAnswer.timing_metrics
         : null;
-    const google_news_output_raw = String(parsedAnswer.google_news_end_output || '').trim();
-    const google_news_citations_obj = Array.isArray(parsedAnswer.google_news_citations_obj)
+    const google_news_output_raw = knowledgeOnly ? '' : String(parsedAnswer.google_news_end_output || '').trim();
+    const google_news_citations_obj = knowledgeOnly ? [] : (Array.isArray(parsedAnswer.google_news_citations_obj)
         ? parsedAnswer.google_news_citations_obj
-        : [];
-    const featured_article_image = parsedAnswer.featured_article_image && typeof parsedAnswer.featured_article_image === 'object'
+        : []);
+    const featured_article_image = !knowledgeOnly && parsedAnswer.featured_article_image && typeof parsedAnswer.featured_article_image === 'object'
         ? parsedAnswer.featured_article_image
         : null;
     const google_news_featured_article_image = parsedAnswer.google_news_featured_article_image && typeof parsedAnswer.google_news_featured_article_image === 'object'
@@ -2178,9 +2276,11 @@ const getAnswer = async (question) => {
     const legacySplit = extractLegacyGoogleSection(output);
     const outputForMainSection = google_news_output_raw ? output : legacySplit.mainOutput;
     const googleOutputEffective = google_news_output_raw || legacySplit.googleOutput;
-    const googleCitationSource = Array.isArray(google_news_citations_obj) && google_news_citations_obj.length > 0
+    // An absent supplemental answer has no supplemental citations. Reusing
+    // primary citations here doubles article counts and invents coverage.
+    const googleCitationSource = google_news_output_raw && google_news_citations_obj.length
         ? google_news_citations_obj
-        : citations_obj;
+        : [];
 
     const splitMain = splitOutputAndReferences(outputForMainSection, citations_obj);
     let mainContent = String(splitMain.mainContent || '');
@@ -2264,17 +2364,13 @@ const getAnswer = async (question) => {
     // latency. Trigram dedup runs in <1ms on a typical answer.
     mainContent = dedupSummarySentences(mainContent, 0.55);
 
-    mainContent = addInlineCitationHyperlinks(mainContent, citations_obj, 'main');
+    // Keep the model text raw here. Renderers escape it, then add citation chips.
 
     let googleMainContent = '';
     let googleReferencesContent = 'No references to be shown.';
     if (googleOutputEffective) {
         const splitGoogle = splitOutputAndReferences(googleOutputEffective, googleCitationSource);
-        googleMainContent = addInlineCitationHyperlinks(
-            cleanGoogleNewsMainContent(splitGoogle.mainContent || ''),
-            googleCitationSource,
-            'google'
-        );
+        googleMainContent = cleanGoogleNewsMainContent(splitGoogle.mainContent || '');
         googleReferencesContent = splitGoogle.referencesContent || 'No references to be shown.';
     } else {
         googleMainContent = 'No Google News supplemental articles matched the selected recency window.';
@@ -2297,6 +2393,7 @@ const getAnswer = async (question) => {
         googleReferencesContent,
         googleCitationsObj: googleCitationSource,
         googleFeaturedArticleImage: google_news_featured_article_image,
+        isKnowledgeBased: knowledgeOnly,
     };
 };
 
@@ -2414,45 +2511,108 @@ document.getElementById('submit').addEventListener('click', async (e) => {
     // do NOT start the pipeline here.
 });
 
-async function fetchRecentQuestions(limit = 3, first = true) {
+// Device-local saved answers only. This browser profile has no NewsNerd user
+// accounts: a shared browser profile shares these records, and clearing site
+// data or switching devices removes them. Never fetch another visitor's history.
+const NN_LOCAL_HISTORY_KEY = 'newsnerd.localHistory.v1';
+function readLocalHistory() {
     try {
-        const res = await fetch(`${baseURL}/history_recent?limit=${limit}&first=${first ? 'true' : 'false'}`);
-        if (!res.ok) return [];
-        const data = await res.json();
-        return Array.isArray(data.items) ? data.items : [];
-    } catch (e) {
-        console.error('Failed to fetch recent history', e);
-        return [];
-    }
+        const value = JSON.parse(localStorage.getItem(NN_LOCAL_HISTORY_KEY) || '[]');
+        return Array.isArray(value) ? value.filter(x => x && typeof x.question === 'string' && x.result && typeof x.result === 'object').slice(0, 20) : [];
+    } catch (_) { return []; }
 }
-
-async function renderRecentQuestions() {
+function citedArticleKeys(result) {
+    const cited = [...(Array.isArray(result?.citations_obj) ? result.citations_obj : []),
+                   ...(Array.isArray(result?.google_news_citations_obj) ? result.google_news_citations_obj : [])];
+    return [...new Set(cited.map(c => String(c?.resolved_source_url || c?.url || '').trim()).filter(Boolean))].sort();
+}
+function saveLocalAnswer(result, question) {
+    const q = String(question || document.getElementById('question')?.value || '').trim();
+    if (!q || !result || !result.end_output) return;
+    try {
+        const list = readLocalHistory();
+        const previous = list.find(x => x.question === q);
+        const oldKeys = previous ? citedArticleKeys(previous.result) : [];
+        const newKeys = citedArticleKeys(result);
+        const changed = !!previous && JSON.stringify(oldKeys) !== JSON.stringify(newKeys);
+        const kept = list.filter(x => x.question !== q);
+        kept.unshift({ question:q, savedAt:new Date().toISOString(), result,
+            previousSavedAt: previous?.savedAt || null,
+            citedLinksChanged: changed });
+        localStorage.setItem(NN_LOCAL_HISTORY_KEY, JSON.stringify(kept.slice(0, 20)));
+        renderRecentQuestions();
+    } catch (error) { console.warn('Browser storage unavailable; answer not saved', error); }
+}
+function removeLocalAnswer(index) {
+    try {
+        const list = readLocalHistory();
+        const removed = list.splice(index, 1)[0];
+        localStorage.setItem(NN_LOCAL_HISTORY_KEY, JSON.stringify(list));
+        if (removed?.question === localStorage.getItem('answerQuestion')) clearAnswerStorage();
+    } catch (_) { /* private browsing/storage disabled */ }
+    renderRecentQuestions();
+}
+function renderRecentQuestions() {
     const container = document.getElementById('recent-questions');
     if (!container) return;
-    const items = await fetchRecentQuestions(3, true);
-    if (!items.length) {
-        container.classList.add('hidden');
-        return;
-    }
-    container.classList.remove('hidden');
-    container.innerHTML = '';
+    const items = readLocalHistory();
+    container.hidden = !items.length;
+    container.classList.toggle('hidden', !items.length);
+    container.replaceChildren();
+    if (!items.length) return;
+    const disclosure = document.createElement('details');
+    disclosure.className = 'nn-history-disclosure';
+    const summary = document.createElement('summary');
+    summary.setAttribute('aria-label', `Open saved answers, ${items.length} saved`);
+    summary.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h14v15l-7-4-7 4v-15z"/><path d="M9 8h6M9 11h5"/></svg><span>Saved</span><span class="nn-library-count">' + items.length + '</span>';
+    disclosure.appendChild(summary);
+    const content = document.createElement('div');
+    content.className = 'nn-history-content';
+    disclosure.appendChild(content);
+    container.appendChild(disclosure);
+    const librarySlot = document.getElementById('nn-library-slot');
+    if (librarySlot && container.parentElement !== librarySlot) librarySlot.appendChild(container);
+    const heading = document.createElement('p');
+    heading.className = 'nn-history-note';
+    heading.textContent = 'Stored on this browser. Anyone using this browser profile can open them.';
+    content.appendChild(heading);
     items.forEach((item, idx) => {
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.className = 'recent-question-chip';
-        chip.textContent = item.input_text || `Previous Question ${idx+1}`;
-        chip.title = 'Click to view the saved answer';
-        chip.addEventListener('click', () => {
-            if (item && item.result) {
-                try {
-                    localStorage.setItem('generatedAnswer', JSON.stringify(item.result));
-                    // Directly display the stored answer without re-generating
-                    displayStoredAnswer(item.input_text || '');
-                } catch (e) { console.error('Error loading historical answer', e); }
-            }
+        const row = document.createElement('div'); row.className = 'nn-history-row';
+        const open = document.createElement('button'); open.type='button'; open.className='recent-question-chip';
+        open.textContent = item.question; open.title = 'Open saved answer';
+        open.addEventListener('click', () => {
+            localStorage.setItem('generatedAnswer', JSON.stringify(item.result));
+            displayStoredAnswer(item.question);
         });
-        container.appendChild(chip);
+        const del = document.createElement('button'); del.type='button'; del.className='nn-history-delete';
+        del.textContent='Delete'; del.setAttribute('aria-label', `Delete saved answer: ${item.question}`);
+        del.addEventListener('click', () => { removeLocalAnswer(idx); container.querySelector('.nn-history-disclosure')?.setAttribute('open', ''); });
+        row.append(open, del); content.appendChild(row);
+        if (item.citedLinksChanged) {
+            const note=document.createElement('p'); note.className='nn-history-change';
+            note.textContent='Cited article links changed since the last run of this question. This does not prove the story changed.';
+            content.appendChild(note);
+        }
     });
+    const clear = document.createElement('button'); clear.type='button'; clear.className='nn-history-clear';
+    clear.textContent='Delete all saved answers';
+    clear.addEventListener('click', () => {
+        let confirmRow = content.querySelector('.nn-history-confirm');
+        if (confirmRow) { confirmRow.remove(); return; }
+        confirmRow = document.createElement('div'); confirmRow.className='nn-history-confirm';
+        const text = document.createElement('span'); text.textContent='Delete every saved answer on this browser?';
+        const yes = document.createElement('button'); yes.type='button'; yes.textContent='Delete all';
+        yes.addEventListener('click', () => {
+            try { localStorage.removeItem(NN_LOCAL_HISTORY_KEY); } catch (_) {}
+            clearAnswerStorage(); renderRecentQuestions();
+        });
+        const no = document.createElement('button'); no.type='button'; no.textContent='Cancel';
+        no.addEventListener('click', () => confirmRow.remove());
+        confirmRow.append(text, yes, no); content.appendChild(confirmRow);
+    });
+    content.appendChild(clear);
+    // Opening a saved answer should leave the library out of the reading path.
+    document.querySelector('#results')?.addEventListener('click', () => { disclosure.open = false; }, { once:true });
 }
 
 function renderGoogleNewsSection(answerPayload) {
@@ -2473,7 +2633,7 @@ function renderGoogleNewsSection(answerPayload) {
     const googleCitations = Array.isArray(answerPayload?.googleCitationsObj) ? answerPayload.googleCitationsObj : [];
     const googleNeedsPlaceholder = /no relevant articles|not enough information|no articles were available|no configured sources matched|no google news supplemental articles matched/i.test(googleMainContent);
     googleOutputElement.innerHTML = renderContentWithVisuals(
-        decodeHTML(formatText(googleMainContent)),
+        addInlineCitationHyperlinks(formatText(googleMainContent), googleCitations, 'google'),
         googleCitations,
         {
             emptyState: googleNeedsPlaceholder,
@@ -2495,7 +2655,7 @@ function renderGoogleNewsSection(answerPayload) {
     if (window.referenceSection && window.referenceSection.visible) {
         googleReferencesElement.classList.remove('hidden');
         googleReferencesElement.style.display = 'block';
-        googleReferencesElement.innerHTML = decodeHTML(formattedGoogleReferences);
+        googleReferencesElement.innerHTML = formattedGoogleReferences;
     } else {
         googleReferencesElement.classList.add('hidden');
         googleReferencesElement.style.display = 'none';
@@ -2527,6 +2687,30 @@ async function displayStoredAnswer(questionText) {
         }
 
         renderAnswerDocument(answerPayload);
+        // A knowledge-only fallback must stay visibly unsourced after reload
+        // or after returning from Article Analysis. Do not present it as news.
+        try {
+            const stored = JSON.parse(localStorage.getItem('generatedAnswer') || '{}');
+            if (stored.is_knowledge_based && stored.knowledge_query === questionText) {
+                const evidenceSection = document.getElementById('nn-doc-evidence');
+                if (evidenceSection) evidenceSection.hidden = true;
+                const evidenceNav = document.querySelector('#nn-doc-toc a[href="#nn-doc-evidence"]');
+                if (evidenceNav) { evidenceNav.hidden = true; evidenceNav.style.display = 'none'; }
+                    const summaryNav = document.querySelector('#nn-doc-toc a[href="#nn-doc-summary"]');
+                    if (summaryNav) summaryNav.classList.add('is-active');
+                const sourcesRail = document.getElementById('nn-doc-sources');
+                if (sourcesRail) sourcesRail.hidden = true;
+                const summary = document.getElementById('nn-doc-summary-body');
+                if (summary) {
+                    summary.innerHTML = renderKnowledgeAnswer({
+                        answer: stored.end_output,
+                        caveat: stored.knowledge_caveat,
+                        suggested_sources: stored.knowledge_sources,
+                    }, questionText);
+                    summary.hidden = false;
+                }
+            }
+        } catch (_) { /* The normal answer remains available if storage is malformed. */ }
         // Timing metrics: hidden unless Dev Mode is on.
         applyDevModeVisibility();
         // Fetch related questions in the background.
@@ -2554,32 +2738,29 @@ function buildDocumentStats(answerPayload, citations) {
     });
     const articleCount = citations.length;
     const publisherCount = sourceSet.size;
+    const knowledgeOnly = answerPayload?.isKnowledgeBased === true;
     const readingTime = estimateReadingTime(answerPayload.mainContent);
-    const trust = dominantTrustLabel(citations);
+    const trust = knowledgeOnly ? null : dominantTrustLabel(citations);
     return {
-        heroLine: [
+        heroLine: knowledgeOnly ? 'Unsourced knowledge answer' : [
             `${articleCount} article${articleCount === 1 ? '' : 's'}`,
             `${publisherCount || '—'} publisher${publisherCount === 1 ? '' : 's'}`,
-            `${readingTime} min read`,
+            `${readingTime} read`,
         ].join(' · '),
         trust,
+        publisherCount,
         advanced: buildAdvancedDetails(answerPayload, citations, sourceSet),
     };
 }
 
 function dominantTrustLabel(citations) {
-    let hasVeryHigh = false, hasHigh = false, hasMixed = false;
-    citations.forEach((c) => {
-        if (!c || typeof c !== 'object') return;
-        const t = trustBadgeFor(c);
-        if (t.modifier === 'very-high') hasVeryHigh = true;
-        else if (t.modifier === 'high') hasHigh = true;
-        else hasMixed = true;
-    });
-    if (hasVeryHigh) return { tier: 'Very High factuality', modifier: 'very-high' };
-    if (hasHigh)     return { tier: 'High factuality',      modifier: 'high' };
-    if (hasMixed)    return { tier: 'Mixed factuality',     modifier: 'mixed' };
-    return { tier: 'Mixed factuality', modifier: 'mixed' };
+    const tiers = (Array.isArray(citations) ? citations : []).filter(c => c && typeof c === 'object').map(c => trustBadgeFor(c).tier);
+    if (!tiers.length) return null;
+    const unique = [...new Set(tiers)];
+    if (unique.length !== 1) return { tier: 'Mixed catalog labels', modifier: 'mixed' };
+    const tier = unique[0];
+    const modifier = tier === 'Very High' ? 'very-high' : tier === 'High' ? 'high' : tier === 'Unknown' ? 'unknown' : 'mixed';
+    return { tier: `${tier} catalog label`, modifier };
 }
 
 function buildAdvancedDetails(answerPayload, citations, sourceSet) {
@@ -2590,13 +2771,31 @@ function buildAdvancedDetails(answerPayload, citations, sourceSet) {
         if (country) countrySet.add(country);
     });
     const rows = [];
+    if (answerPayload?.isKnowledgeBased) return rows;
     if (answerPayload?.timingMetrics?.total_seconds) {
         rows.push({ label: 'Synthesized in', value: `${answerPayload.timingMetrics.total_seconds.toFixed(1)} s` });
     }
     rows.push({ label: 'Articles', value: `${citations.length}` });
     rows.push({ label: 'Publishers', value: `${sourceSet.size || 0}` });
-    rows.push({ label: 'Countries', value: `${countrySet.size || 0}` });
-    rows.push({ label: 'Generated', value: 'just now' });
+    // Publisher name patterns are not reliable geography; do not report inferred countries.
+    const counts = answerPayload?.timingMetrics?.pipeline_counts || {};
+    const count = (key) => Number.isInteger(counts[key]) && counts[key] >= 0 ? counts[key] : null;
+    const retrieved = count('retrieved_count');
+    const duplicateDropped = count('dropped_duplicate_count');
+    const prefilterDropped = count('dropped_after_prefilter_count');
+    const rejected = count('relevance_rejected_count');
+    const depthLimited = count('limited_depth_count');
+    const opinionWithheld = count('explicit_opinion_withheld_count');
+    const googleOpinionWithheld = count('google_explicit_opinion_withheld_count');
+    const screened = count('relevance_screened_count');
+    if (retrieved !== null) rows.push({ label: 'Retrieved after URL/title dedupe', value: `${retrieved} publisher articles` });
+    if (duplicateDropped !== null) rows.push({ label: 'Collapsed variants', value: `${duplicateDropped} same-story candidates` });
+    if (screened !== null) rows.push({ label: 'Relevance screened after query-fit and cap', value: `${screened} publisher articles` });
+    if (prefilterDropped !== null) rows.push({ label: 'Excluded before reading (query-fit)', value: `${prefilterDropped}` });
+    if (rejected !== null) rows.push({ label: 'Not approved by classifier (off-topic or uncertain)', value: `${rejected}` });
+    if (depthLimited !== null) rows.push({ label: 'Withheld: no full article text', value: `${depthLimited}` });
+    if (opinionWithheld !== null && opinionWithheld > 0) rows.push({ label: 'Opinion withheld', value: `${opinionWithheld} explicitly marked opinion/editorial article${opinionWithheld === 1 ? '' : 's'} withheld from event synthesis` });
+    if (googleOpinionWithheld !== null && googleOpinionWithheld > 0) rows.push({ label: 'Supplemental opinion withheld', value: `${googleOpinionWithheld} explicitly marked opinion/editorial article${googleOpinionWithheld === 1 ? '' : 's'}` });
     return rows;
 }
 
@@ -2633,6 +2832,12 @@ function estimateReadingTime(text) {
 }
 
 function renderAnswerDocument(answerPayload) {
+    const evidenceSection = document.getElementById('nn-doc-evidence');
+    if (evidenceSection) evidenceSection.hidden = false;
+    const evidenceNav = document.querySelector('#nn-doc-toc a[href="#nn-doc-evidence"]');
+    if (evidenceNav) { evidenceNav.hidden = false; evidenceNav.style.display = ''; }
+    const sourcesRail = document.getElementById('nn-doc-sources');
+    if (sourcesRail) sourcesRail.hidden = false;
             const citations = Array.isArray(answerPayload.citationsObj) ? answerPayload.citationsObj : [];
 
     const questionEl = document.getElementById('nn-doc-question');
@@ -2652,13 +2857,18 @@ function renderAnswerDocument(answerPayload) {
         const trustPill = stats.trust
             ? `<span class="nn-doc-trust-pill nn-doc-trust-pill--${escapeHtml(stats.trust.modifier)}">${escapeHtml(stats.trust.tier)}</span>`
             : '';
+        const singlePublisherCaveat = !answerPayload?.isKnowledgeBased && allCitations.length && stats.publisherCount === 1
+            ? '<p class="nn-doc-single-publisher">Only one publisher is cited. This answer does not show independent cross-publisher confirmation; verify important claims against the original article.</p>'
+            : '';
         statsEl.innerHTML = `
             <div class="nn-doc-stats-hero">
                 <span class="nn-doc-stats-line">${escapeHtml(stats.heroLine)}</span>
                 ${trustPill}
             </div>
+            ${singlePublisherCaveat}
+            ${!answerPayload?.isKnowledgeBased && allCitations.length > 1 ? '<p class="nn-doc-cross-publisher-caveat">Several publishers are cited, but this does not show that each claim is independently confirmed. Open the cited articles and check the specific passage.</p>' : ''}
             <details class="nn-doc-stats-advanced">
-                <summary>Advanced details</summary>
+                <summary>How this answer was assembled</summary>
                 <dl class="nn-doc-stats-grid">
                     ${stats.advanced.map((r) => `<dt>${escapeHtml(r.label)}</dt><dd>${escapeHtml(r.value)}</dd>`).join('')}
                 </dl>
@@ -2680,7 +2890,7 @@ function renderAnswerDocument(answerPayload) {
     // Order matters: formatText runs before addInlineCitationHyperlinks so the
     // citation regex doesn't see asterisks inside `**[N]**` as markdown.
     const mainRaw = stripSynthesisLabel(answerPayload.mainContent || '');
-    const mainFormatted = decodeHTML(formatText(mainRaw));
+    const mainFormatted = formatText(mainRaw);
     const mainWithCitations = addInlineCitationHyperlinks(mainFormatted, citations, 'main');
     const sections = extractDocumentSections(mainWithCitations, citations);
 
@@ -2739,10 +2949,37 @@ function renderAnswerDocument(answerPayload) {
 
     const timelineSection = document.getElementById('nn-doc-timeline');
     const timelineBody = document.getElementById('nn-doc-timeline-body');
-    if (!emptyResult && sections.timelineHtml) {
-        timelineBody.innerHTML = sections.timelineHtml;
+    // A synthesized answer's date-looking bullet is not independently verified
+    // as a story event. Show publication chronology only from cited metadata.
+    const citedForChronology = [
+        ...(Array.isArray(citations) ? citations.map(c => ({...c, _pool: 'NewsNerd'})) : []),
+        ...(Array.isArray(answerPayload.googleCitationsObj) ? answerPayload.googleCitationsObj.map(c => ({...c, _pool: 'Google News supplemental'})) : []),
+    ];
+    const dated = citedForChronology.map(c => {
+        const raw = String(c.date || c.publishedAt || '').trim();
+        const iso = raw.match(/^\d{4}-\d{2}-\d{2}/);
+        const date = iso ? iso[0] : '';
+        const publisher = String(c.source || c.journal || '').trim();
+        const title = String(c.title_original || c.title || '').trim();
+        const language = String(c.source_language || '').trim().toLowerCase();
+        return {date, publisher, title, language, pool:c._pool};
+    }).filter(c => c.date && c.publisher && c.title).sort((a,b) => a.date.localeCompare(b.date) || a.publisher.localeCompare(b.publisher));
+    // Events and publications are different clocks. Without article-grounded
+    // event timestamps, do not render a synthetic "story timeline".
+    if (!emptyResult && dated.length >= 2) {
+        const languages = new Map();
+        dated.forEach(c => {
+            const key = c.language || 'not recorded';
+            languages.set(key, (languages.get(key) || 0) + 1);
+        });
+        const languageText = [...languages].map(([lang,n]) => `${escapeHtml(lang)}: ${n}`).join(' · ');
+        timelineBody.innerHTML = '<p class="nn-chronology-caveat">Publication dates of cited articles, not a verified timeline of events. Different publication dates or languages do not prove independent corroboration of a claim.</p>' +
+          `<p class="nn-chronology-languages">Cited article languages: ${languageText}</p>` +
+          '<ol class="nn-chronology-list">' + dated.map(c => `<li><time>${escapeHtml(c.date)}</time><div><strong>${escapeHtml(c.publisher)}</strong> · ${escapeHtml(c.language || 'language not recorded')} · ${escapeHtml(c.pool)}<br>${escapeHtml(c.title)}</div></li>`).join('') + '</ol>';
+        timelineSection.querySelector('.nn-doc-section-title').textContent = 'Publication chronology';
         timelineSection.hidden = false;
     } else {
+        timelineBody.innerHTML = '';
         timelineSection.hidden = true;
     }
 
@@ -2761,7 +2998,7 @@ function renderAnswerDocument(answerPayload) {
     if (answerPayload.googleMainContent && answerPayload.googleMainContent.trim() && !/^no google news supplemental/i.test(answerPayload.googleMainContent.trim())) {
         const googleClean = stripSynthesisLabel(answerPayload.googleMainContent);
         const googleHtml = renderContentWithVisuals(
-            decodeHTML(formatText(googleClean)),
+            addInlineCitationHyperlinks(formatText(googleClean), Array.isArray(answerPayload.googleCitationsObj) ? answerPayload.googleCitationsObj : [], 'google'),
             Array.isArray(answerPayload.googleCitationsObj) ? answerPayload.googleCitationsObj : [],
             { featuredArticle: answerPayload?.googleFeaturedArticleImage || null }
         );
@@ -2780,7 +3017,29 @@ function renderAnswerDocument(answerPayload) {
         ...newsnerdSidebarCitations.map((c, i) => ({ ...c, _refId: `n${i + 1}`, _refNum: i + 1, _refGroup: 'main' })),
         ...googleSidebarCitations.map((c, i) => ({ ...c, _refId: `g${i + 1}`, _refNum: i + 1, _refGroup: 'google' })),
     ];
+    // Collected and screened counts come only from live source events. The
+    // result payload provides a separate, deduplicated count of cited sources.
+    const liveCount = document.getElementById('nn-pipeline-live-sources-count');
+    const liveList = document.getElementById('nn-pipeline-live-sources-list');
+    if (liveCount && liveList) {
+        const seen = [...liveList.querySelectorAll('.nn-pipeline-live-source')];
+        const screened = Number(window.nnPipeline?.screenedCount?.() || 0);
+        const cited = new Set(sidebarCitations.map(item => String(item.resolved_source_url || item.url || item.source_url || ((item.source || '') + '|' + (item.title_original || item.title || ''))).trim().toLowerCase()).filter(Boolean)).size;
+        liveCount.textContent = `${seen.length} collected · ${screened} screened · ${cited} cited`;
+    }
     renderSourcesSidebar(sidebarCitations);
+    const inlineRefCount = document.querySelectorAll('#nn-doc-summary-body .nn-doc-cite').length;
+    if (inlineRefCount > 0) {
+        const groups = document.querySelectorAll('#nn-doc-sources-list .nn-doc-source-group');
+        groups.forEach((group) => {
+            const refs = group.querySelectorAll('.nn-doc-ref-chip:not(.nn-doc-ref-chip--overflow)');
+            const seen = new Set();
+            refs.forEach((chip) => {
+                const key = chip.getAttribute('data-ref');
+                if (seen.has(key)) chip.remove(); else seen.add(key);
+            });
+        });
+    }
     try {
         if (typeof clearLiveSourcesPanel === 'function') clearLiveSourcesPanel();
     } catch (_) { /* non-fatal */ }
@@ -2834,7 +3093,10 @@ function extractDocumentSections(rawText, citations) {
     for (const p of paragraphs) {
         const isBullet = /^\s*<li>|^[-*]\s+|^\d+\.\s+/i.test(p);
         const isColonFollowed = findingsFollow(p);
-        if (!isBullet && !isColonFollowed && summaryParasUsed < 1 && p.length >= 80 && p.length <= 900) {
+        // Citation chips carry metadata attributes that inflate HTML length.
+        // Pick the summary by visible prose length, not serialized markup.
+        const visibleLength = stripHtml(p).trim().length;
+        if (!isBullet && !isColonFollowed && summaryParasUsed < 1 && visibleLength >= 80 && visibleLength <= 1200) {
             summaryParas.push(p);
             summaryParasUsed += 1;
             } else {
@@ -3001,9 +3263,25 @@ function renderSourcesSidebar(citations) {
         if (subEl) subEl.textContent = '';
         return;
     }
-    if (countEl) countEl.textContent = `${items.length}`;
+    const unique = new Map();
+    items.forEach((item) => {
+        const rawUrl = String(item.resolved_source_url || item.url || item.source_url || '').trim();
+        let canonical = rawUrl.toLowerCase();
+        try {
+            const u = new URL(rawUrl);
+            u.hash = '';
+            ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'fbclid', 'gclid'].forEach((param) => u.searchParams.delete(param));
+            canonical = `${u.origin.toLowerCase()}${u.pathname.replace(/\/$/, '').toLowerCase()}${u.search}`;
+        } catch (_) { /* Use the literal URL when parsing fails. */ }
+        const key = canonical || `${String(item.source || '').toLowerCase()}|${String(item.title_original || item.title || '').toLowerCase()}`;
+        // If the same story is present in both pools, keep the NewsNerd
+        // reference. This avoids two cards pointing at the same publisher URL.
+        if (!unique.has(key) || (unique.get(key)._refGroup === 'google' && item._refGroup === 'main')) unique.set(key, item);
+    });
+    const distinctItems = Array.from(unique.values());
+    if (countEl) countEl.textContent = `${distinctItems.length}`;
     const groups = new Map();
-    items.forEach((c, idx) => {
+    distinctItems.forEach((c, idx) => {
         const key = (c.source || c.journal || 'Source').trim();
         if (!groups.has(key)) groups.set(key, []);
         if (typeof c._refNum !== 'number') {
@@ -3015,7 +3293,7 @@ function renderSourcesSidebar(citations) {
     });
     if (subEl) {
         const publisherCount = groups.size;
-        const articleCount = items.length;
+        const articleCount = distinctItems.length;
         const pluralP = publisherCount === 1 ? 'publisher' : 'publishers';
         const pluralA = articleCount === 1 ? 'article' : 'articles';
         subEl.innerHTML =
@@ -3055,8 +3333,8 @@ function renderSourcesSidebar(citations) {
     listEl.querySelectorAll('.nn-doc-source[data-href]').forEach((el) => {
         el.addEventListener('click', (e) => {
             e.stopPropagation();
-            const url = el.getAttribute('data-href');
-            if (url && url !== '#') window.open(url, '_blank', 'noopener,noreferrer');
+            const url = el.getAttribute('data-analysis');
+            if (url) { sessionStorage.setItem('nn-return-from-analysis', '1'); window.location.assign(url); }
         });
     });
 
@@ -3139,8 +3417,12 @@ function renderSourceGroup(source, group) {
         const refId = c._refId || '';
         const refNum = c._refNum || g.refNumber || '';
         const groupTag = c._refGroup || 'main';
+        const poolLabel = groupTag === 'google' ? 'Google News supplemental' : 'NewsNerd';
+        const analysisUrl = `reference.html?ref=${encodeURIComponent(String(Number(refNum) - 1))}&group=${encodeURIComponent(groupTag)}`;
+        const access = String(c.content_access || '').toLowerCase();
+        const depth = access === 'full_text' ? 'Article text fetched' : access === 'headline_lead_only' ? 'Headline + lead only' : 'Reading depth unknown';
         return `
-            <button type="button" class="nn-doc-source" data-href="${escapeHtml(url)}" data-ref-id="${escapeHtml(refId)}" data-ref-num="${escapeHtml(String(refNum))}" data-ref-group="${escapeHtml(groupTag)}">
+            <button type="button" class="nn-doc-source" aria-label="Analyze reference ${escapeHtml(String(refNum))}: ${escapeHtml(title)}" data-href="${escapeHtml(url)}" data-analysis="${escapeHtml(analysisUrl)}" data-ref-id="${escapeHtml(refId)}" data-ref-num="${escapeHtml(String(refNum))}" data-ref-group="${escapeHtml(groupTag)}">
                 <span class="nn-doc-source-ref" aria-label="Reference ${escapeHtml(String(refNum))}">${escapeHtml(String(refNum))}</span>
                 <span class="nn-doc-source-body">
                     <span class="nn-doc-source-title">${escapeHtml(title)}</span>
@@ -3150,7 +3432,9 @@ function renderSourceGroup(source, group) {
                             ${escapeHtml(date)}
                         </span>` : ''}
                         ${relevance ? `<span class="nn-doc-source-relevance">${escapeHtml(relevance)} relevance</span>` : ''}
-                        <span class="nn-doc-source-open">
+                        <span class="nn-doc-source-pool">${poolLabel}</span>
+                        <span class="nn-doc-source-depth" title="Reading depth, not claim verification">${escapeHtml(depth)}</span>
+                        <span class="nn-doc-source-analysis">Analyze</span><span class="nn-doc-source-open">
                             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
                         </span>
                     </span>
@@ -3165,7 +3449,6 @@ function renderSourceGroup(source, group) {
     return `
         <div class="nn-doc-source-group" data-tier="${trust.modifier}">
             <button type="button" class="nn-doc-source-group-head" aria-expanded="false">
-                <span class="nn-doc-source-avatar nn-doc-source-avatar--${avatarTone}" aria-hidden="true">${escapeHtml(initials)}</span>
                 <span class="nn-doc-source-group-text">
                     <span class="nn-doc-source-group-row">
                         <span class="nn-doc-source-group-name">${escapeHtml(source)}</span>
@@ -3190,9 +3473,7 @@ function renderSourceGroup(source, group) {
                                 : '';
                             return `<span class="nn-doc-source-group-refs" data-refs-total="${refs.length}">${chipsHtml}${hiddenHtml}${overflowBtn}</span>`;
                         })()}
-                        <span class="nn-doc-source-tier nn-doc-source-tier--${trust.modifier}" aria-label="${trust.aria}">
-                            <span class="nn-doc-source-tier-dot" aria-hidden="true"></span>${escapeHtml(tierLabel)}
-                        </span>
+                        <span class="nn-doc-source-tier nn-doc-source-tier--${trust.modifier}" aria-label="Source factuality rating: ${trust.aria}">${escapeHtml(tierLabel)} factuality</span>
                         <span class="nn-doc-source-group-count">${count} ${count === 1 ? 'article' : 'articles'}</span>
                     </span>
                 </span>
@@ -3245,21 +3526,20 @@ function renderSourceCard(citation, refNumber) {
 }
 
 function trustBadgeFor(citation) {
-    // Map source name + journal hints to a 4-tier trust label that matches
-    // the user's Reliability filter ("Very High / High / Mixed / Unknown").
-    // No more star ratings — stars implied review scores, which are wrong
-    // for news sources.
-    const name = String(citation.source || citation.journal || '').toLowerCase();
-    const veryHigh = ['reuters', 'apnews', 'associated press', 'bbc', 'the new york times', 'washington post', 'the guardian', 'bloomberg', 'financial times', 'le monde', 'spiegel', 'nikkei', 'scmp', 'economist'];
-    const high     = ['cnn', 'politico', 'axios', 'the hill', 'usa today', 'time', 'newsweek', 'forbes', 'business insider', 'abc news', 'nbc news', 'espn', 'sky news', 'le figaro', 'corriere della sera', 'folha de s.paulo'];
-    if (veryHigh.some((h) => name.includes(h))) return { tier: 'Very High', modifier: 'very-high', aria: 'Highly trusted source' };
-    if (high.some((h) => name.includes(h)))     return { tier: 'High',      modifier: 'high',      aria: 'Trusted source' };
-    // If the article itself declares a factuality tier, honor it.
-    const declared = String(citation.factuality || '').toLowerCase();
-    if (declared.includes('very')) return { tier: 'Very High', modifier: 'very-high', aria: 'Highly trusted source' };
-    if (declared.includes('high'))  return { tier: 'High',      modifier: 'high',      aria: 'Trusted source' };
-    if (declared.includes('mixed')) return { tier: 'Mixed',     modifier: 'mixed',     aria: 'Mixed reliability' };
-    return { tier: 'Mixed', modifier: 'mixed', aria: 'Mixed reliability' };
+    // Source catalog labels are maintained internally and have no audited
+    // per-publisher rating provenance. Never infer a tier from the name.
+    const raw = String(citation?.source_factuality || citation?.factuality || '').toLowerCase().replace(/[\s-]+/g, '_');
+    const tiers = {
+        very_high: {tier:'Very High',modifier:'very-high'},
+        high: {tier:'High',modifier:'high'},
+        mixed: {tier:'Mixed',modifier:'mixed'},
+        low: {tier:'Low',modifier:'mixed'},
+        very_low: {tier:'Very Low',modifier:'mixed'},
+        unknown: {tier:'Unknown',modifier:'mixed'}
+    };
+    const label = tiers[raw] || tiers.unknown;
+    const modifier = raw in tiers ? label.modifier : 'unknown';
+    return {...label, modifier, aria: `Internal publisher catalog label: ${label.tier}; not independently verified`};
 }
 
 function formatRelativeDate(dateStr) {
@@ -3318,7 +3598,7 @@ function truncateSnippet(text, maxLen) {
 const TOC_LABELS = {
     summary:  'Summary',
     findings: 'Key findings',
-    timeline: 'Timeline',
+    timeline: 'Publications',
     evidence: 'Evidence',
     coverage: 'Coverage',
     google:   'Coverage',
@@ -3375,7 +3655,8 @@ function setupDocumentScrollSpy() {
         for (const s of sections) {
             if (s.offsetTop <= y) active = s;
         }
-        tocLinks.forEach((a) => a.classList.toggle('is-active', a.getAttribute('href') === '#' + (active?.id || '')));
+        const activeId = active?.hidden ? (sections.find((s) => !s.hidden)?.id || '') : (active?.id || '');
+        tocLinks.forEach((a) => a.classList.toggle('is-active', !a.hidden && a.getAttribute('href') === '#' + activeId));
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -3479,9 +3760,13 @@ function buildNoArticlesEmptyState(answerPayload) {
                 </ul>
             </div>` : ''}
             <div class="nn-doc-empty-foot">
-                <button type="button" class="nn-doc-empty-action" data-relax="all">
-                    <span class="nn-doc-empty-action-label">Try again with broader defaults</span>
-                    <span class="nn-doc-empty-action-sub">Reset all filters and re-run the same query.</span>
+                <button type="button" class="nn-doc-empty-action" data-relax="freshness">
+                    <span class="nn-doc-empty-action-label">Broaden freshness</span>
+                    <span class="nn-doc-empty-action-sub">Search up to 30 days back with the same question.</span>
+                </button>
+                <button type="button" class="nn-doc-empty-action" data-relax="audience">
+                    <span class="nn-doc-empty-action-label">Lower audience floor</span>
+                    <span class="nn-doc-empty-action-sub">Include local publishers with the same question.</span>
                 </button>
                 <button type="button" class="nn-doc-empty-refine" data-action="expand-refine">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -3495,7 +3780,7 @@ function buildNoArticlesEmptyState(answerPayload) {
                         <path d="M12 8v4"/>
                         <path d="M12 16h.01"/>
                     </svg>
-                    <span>Get a knowledge-based answer</span>
+                    <span>Get an unsourced knowledge answer</span>
                 </button>
             </div>
         </div>
@@ -3555,7 +3840,7 @@ function renderKnowledgeAnswer(payload, userQuery) {
     const formattedBody = formatText(safeAnswer);
     const sourcesHtml = sources.length
         ? '<div class="nn-doc-knowledge-sources">' +
-            '<p class="nn-doc-knowledge-sources-title">Suggested sources to verify</p>' +
+            '<p class="nn-doc-knowledge-sources-title">Suggested reading (not used as evidence)</p>' +
             '<ul class="nn-doc-knowledge-sources-list">' +
                 sources.map((s) => (
                     '<li class="nn-doc-knowledge-source-item">' +
@@ -3572,7 +3857,7 @@ function renderKnowledgeAnswer(payload, userQuery) {
     return (
         '<div class="nn-doc-knowledge">' +
             '<header class="nn-doc-knowledge-head">' +
-                '<span class="nn-doc-knowledge-pill">Knowledge-based answer</span>' +
+                '<span class="nn-doc-knowledge-pill">Unsourced knowledge answer</span>' +
                 (userQuery ? '<span class="nn-doc-knowledge-query">for <em>' + escapeHtml(userQuery) + '</em></span>' : '') +
             '</header>' +
             (safeCaveat ? '<p class="nn-doc-knowledge-caveat">' + escapeHtml(safeCaveat) + '</p>' : '') +
@@ -3640,7 +3925,7 @@ function wireNoArticlesEmptyState(answerPayload) {
         btn.dataset.bound = 'true';
         btn.addEventListener('click', async (ev) => {
             ev.preventDefault();
-            const originalLabel = btn.querySelector('span')?.textContent || 'Get a knowledge-based answer';
+            const originalLabel = btn.querySelector('span')?.textContent || 'Get an unsourced knowledge answer';
             btn.disabled = true;
             btn.classList.add('is-loading');
             const spanEl = btn.querySelector('span');
@@ -3654,6 +3939,14 @@ function wireNoArticlesEmptyState(answerPayload) {
                 if (summaryBody) {
                     summaryBody.innerHTML = html;
                     summaryBody.hidden = false;
+                    const evidenceSection = document.getElementById('nn-doc-evidence');
+                    if (evidenceSection) evidenceSection.hidden = true;
+                    const evidenceNav = document.querySelector('#nn-doc-toc a[href="#nn-doc-evidence"]');
+                    if (evidenceNav) { evidenceNav.hidden = true; evidenceNav.style.display = 'none'; }
+                    const summaryNav = document.querySelector('#nn-doc-toc a[href="#nn-doc-summary"]');
+                    if (summaryNav) summaryNav.classList.add('is-active');
+                    const sourcesRail = document.getElementById('nn-doc-sources');
+                    if (sourcesRail) sourcesRail.hidden = true;
                     // Persist the knowledge answer in localStorage so the
                     // user sees the same content if they refresh.
                     try {
@@ -3667,6 +3960,10 @@ function wireNoArticlesEmptyState(answerPayload) {
                             knowledge_query: question,
                         });
                         localStorage.setItem('generatedAnswer', JSON.stringify(next));
+                        const stats = document.getElementById('nn-doc-stats');
+                        if (stats) {
+                            stats.innerHTML = '<div class="nn-doc-stats-hero"><span class="nn-doc-stats-line">Unsourced knowledge answer</span></div>';
+                        }
                     } catch (_) { /* non-fatal */ }
                 }
                 // Update the empty-state foot: the user has now seen a
@@ -3687,58 +3984,25 @@ function wireNoArticlesEmptyState(answerPayload) {
     });
 
     function applyRelaxations(relax) {
-        const applyReader = window.getSelectedSearchStrategies;
-        const audienceSel = document.getElementById('readership-min-daily-select');
-        if (audienceSel) audienceSel.value = 'local';
-        const recencyMax = document.getElementById('news-recency-days-range-max');
-        if (recencyMax) recencyMax.value = 30;
-        const recencyMin = document.getElementById('news-recency-days-range-min');
-        if (recencyMin) recencyMin.value = 0;
-        if (relax === 'factuality' || relax === 'all') {
-            try {
-                const value = relax === 'factuality' ? 'mixed' : 'recommended';
-                const facSelect = document.getElementById('factuality-select');
-                if (facSelect) facSelect.value = value;
-                const nativeFac = document.querySelector('select[name="factuality"]');
-                if (nativeFac) nativeFac.value = value;
-            } catch (_) { /* non-fatal */ }
-        }
+        const currentQuestion = document.getElementById('question');
+        if (currentQuestion) currentQuestion.value = question;
         try {
-            enterSearchMode();
-            if (typeof window.nnPulseSubmit === 'function') window.nnPulseSubmit();
-            if (typeof window.nnShowSearching === 'function') window.nnShowSearching(true);
-            if (typeof window.nnPipeline === 'object') window.nnPipeline.start();
-            try {
-                window.__lastLiveStage = null;
-                updatePipelineLiveView('understand');
-                window.__lastLiveStage = 'understand';
-            } catch (_) {}
-            if (typeof window.collapseRefineSection === 'function') window.collapseRefineSection();
-            if (typeof window.runGeneration === 'function' && typeof window.getSelectedSearchStrategies === 'function') {
-                const sel = window.getSelectedSearchStrategies();
-                const src = sel['source-language']?.value || 'english';
-                const langs = Array.isArray(src) ? src : [String(src)];
-                const fac = sel['factuality']?.value || 'recommended';
-                const pres = sel['presentation-language']?.value || 'default';
-                const recRange = sel['news-recency-days']?.value || { min: 0, max: 30 };
-                const audRange = sel['readership-min-daily']?.value || { min: 0, max: 50000 };
-                window.runGeneration(
-                    question,
-                    sel['upload-articles']?.selected || false,
-                    sel['insert-pmids']?.selected || false,
-                    sel['search-pubmed']?.selected || false,
-                    [],
-                    [],
-                    langs,
-                    fac,
-                    pres,
-                    recRange.max,
-                    recRange.min,
-                    recRange.max,
-                    audRange.min,
-                    audRange.max
-                );
-        }
+            // Rebuild the normal search controls, then choose the one filter to
+            // relax. Starting runGeneration directly here bypasses normal cleanup
+            // and loses the visible selection when the refine sheet is recreated.
+            document.getElementById('submit')?.click();
+            if (relax === 'audience') {
+                const local = document.querySelector('#readership-min-daily-segmented button[data-value="local"]');
+                if (!local) throw new Error('Audience control unavailable');
+                local.click();
+            } else {
+                const month = document.querySelector('#news-recency-days-presets label[data-preset="month"]');
+                const radio = month?.querySelector('input[type="radio"]');
+                if (!radio) throw new Error('Freshness control unavailable');
+                radio.checked = true;
+                radio.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            document.getElementById('confirm-submit')?.click();
     } catch (e) {
             console.error('Failed to re-run with broader defaults:', e);
         }
@@ -4047,15 +4311,15 @@ function flashExportToast(message) {
 }
 
 async function fetchSimilarQuestions(query, threshold = 0.7, limit = 3) {
-    try {
-        const res = await fetch(`${baseURL}/similar_questions?` + new URLSearchParams({ query, threshold, limit }).toString());
-        if (!res.ok) return [];
-        const data = await res.json();
-        return Array.isArray(data.items) ? data.items : [];
-    } catch (e) {
-        console.error('Failed to fetch similar questions', e);
-        return [];
-    }
+    // Suggest only this browser's saved questions. Never query global history.
+    const words = text => new Set(String(text || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || []);
+    const q = words(query);
+    return readLocalHistory().map(item => {
+        const other = words(item.question);
+        const overlap = [...q].filter(word => other.has(word)).length;
+        return {...item, input_text:item.question, score:overlap / Math.max(1, new Set([...q, ...other]).size)};
+    }).filter(item => item.question.toLowerCase() !== String(query || '').toLowerCase() && item.score >= threshold)
+      .sort((a,b) => b.score - a.score).slice(0,limit);
 }
 
 function renderSimilarSuggestions(items, originalQuestion) {
@@ -4537,7 +4801,7 @@ function renderLiveSourcesFromPublishers(publishers) {
                     : '';
         const delay = Math.min(idx, 10) * 55;
         return (
-            '<li class="nn-source-progress-item is-entering is-done' + toneClass + '" style="animation-delay:' + delay + 'ms">' +
+            '<li class="nn-source-progress-item is-entering is-eligible' + toneClass + '" style="animation-delay:' + delay + 'ms">' +
                 '<span class="nn-source-progress-glyph" aria-hidden="true"></span>' +
                 '<span class="nn-source-progress-text">' + escapeHtml(name) + '</span>' +
             '</li>'
@@ -4605,9 +4869,44 @@ async function primeLiveSourcesWithEligiblePublishers() {
         if (!response.ok) return;
         const payload = await response.json();
         const publishers = Array.isArray(payload && payload.publishers) ? payload.publishers : [];
-        if (publishers.length === 0) return;
+        if (publishers.length === 0 || !isProcessingQuery) return;
         renderLiveSourcesFromPublishers(publishers);
     } catch (_) { /* non-fatal */ }
+}
+
+function showSearchTerminalState(message) {
+    const text = String(message || 'No results found. Try another question.');
+    const output = document.getElementById('output');
+    if (output) output.textContent = text;
+    if (typeof renderEmptyDocument === 'function') renderEmptyDocument(text);
+    const progress = document.getElementById('nn-doc-pipeline');
+    if (progress) progress.hidden = true;
+    const sourceProgress = document.getElementById('nn-doc-sources-progress');
+    if (sourceProgress) sourceProgress.hidden = true;
+    const sourceAside = document.getElementById('nn-doc-sources');
+    if (sourceAside) { sourceAside.hidden = true; sourceAside.style.display = 'none'; }
+    const exportButton = document.getElementById('nn-doc-export-btn');
+    if (exportButton) exportButton.hidden = true;
+    const evidence = document.getElementById('nn-doc-evidence');
+    if (evidence) { evidence.hidden = true; evidence.style.display = 'none'; }
+    document.body.classList.remove('is-search-mode-pipeline');
+    const summary = document.getElementById('nn-doc-summary-body');
+    if (summary) {
+        summary.hidden = false; summary.closest('#nn-doc-summary')?.removeAttribute('hidden');
+        const action = document.createElement('button');
+        action.type = 'button'; action.className = 'nn-terminal-back'; action.textContent = 'Back to search';
+        action.addEventListener('click', () => resetToHomeState({focusInput:true}));
+        summary.appendChild(action);
+    }
+    for (const el of document.querySelectorAll('[id$="-skel"]')) el.hidden = true;
+    const empty = document.querySelector('.nn-pipeline-live-sources-empty-text');
+    if (empty) empty.textContent = text;
+    const spinner = document.querySelector('.nn-pipeline-live-sources-empty-spinner');
+    if (spinner) spinner.style.display = 'none';
+    const dots = document.querySelector('.nn-pipeline-live-sources-empty-dots');
+    if (dots) dots.style.display = 'none';
+    const button = ensureSearchCancelButton();
+    if (button) button.textContent = 'Back to home';
 }
 
 async function handleProcessQuery(question) {
@@ -4615,6 +4914,7 @@ async function handleProcessQuery(question) {
         return;
     }
     isProcessingQuery = true;
+    let requestToken = ++activeGenerationToken;
     document.getElementById('search-strategy-container').style.display = 'none';
 
     try {
@@ -4622,6 +4922,19 @@ async function handleProcessQuery(question) {
         if (typeof window.nnPulseSubmit === 'function') window.nnPulseSubmit();
         if (typeof window.nnShowSearching === 'function') window.nnShowSearching(true);
         if (typeof window.nnPipeline === 'object') window.nnPipeline.start();
+        const livePanel = document.getElementById('nn-pipeline-live-sources');
+        if (livePanel) { livePanel.style.display = ''; livePanel.style.opacity = ''; livePanel.style.maxHeight = ''; livePanel.style.overflow = ''; livePanel.style.paddingTop = ''; livePanel.style.paddingBottom = ''; }
+        window.nnPipeline?.resetLiveSources?.();
+        const sourcesAside = document.getElementById('nn-doc-sources');
+        if (sourcesAside) sourcesAside.style.display = '';
+        const exportButton = document.getElementById('nn-doc-export-btn');
+        if (exportButton) exportButton.hidden = false;
+        const evidenceSection = document.getElementById('nn-doc-evidence');
+        if (evidenceSection) evidenceSection.style.display = '';
+        ensureSearchCancelButton();
+        const empty = document.querySelector('.nn-pipeline-live-sources-empty-text');
+        if (empty) empty.textContent = 'Listening to the search backend for the first source';
+        for (const el of document.querySelectorAll('.nn-pipeline-live-sources-empty-spinner, .nn-pipeline-live-sources-empty-dots')) el.style.display = '';
         try {
             window.__lastLiveStage = null;
             updatePipelineLiveView('understand');
@@ -4658,8 +4971,9 @@ async function handleProcessQuery(question) {
     try {
         // Check if the question is valid
         const checkValid = await check_valid(question);
-        if (checkValid["response"] !== "good") {
-            answerElement.innerText = checkValid["response"];
+        if (requestToken !== activeGenerationToken) return;
+        if (checkValid?.response !== 'good') {
+            showSearchTerminalState(checkValid?.response || 'Could not check this question. Please try again.');
             return;
         }
 
@@ -4678,17 +4992,23 @@ async function handleProcessQuery(question) {
         const defaultRecencyRange = getDefaultRecencyRange();
         const recencyStrategy = selectedStrategies['news-recency-days'];
         const recencyRangeValue = recencyStrategy?.value;
+        // 0 is a real choice ("Today" = last 24 hours), so only fall back to
+        // the default when the value is missing or not a number.
+        const toRecencyDays = (value, fallback) => {
+            const parsed = Number.parseInt(String(value ?? ''), 10);
+            return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+        };
         const recencyDaysMin = recencyStrategy?.selected
             ? (
                 recencyRangeValue && typeof recencyRangeValue === 'object'
-                    ? (Number.parseInt(String(recencyRangeValue.min || defaultRecencyRange.min), 10) || defaultRecencyRange.min)
-                    : (Number.parseInt(String(recencyRangeValue || defaultRecencyRange.min), 10) || defaultRecencyRange.min)
+                    ? toRecencyDays(recencyRangeValue.min, defaultRecencyRange.min)
+                    : toRecencyDays(recencyRangeValue, defaultRecencyRange.min)
             )
             : defaultRecencyRange.min;
         const recencyDaysMax = recencyStrategy?.selected
             ? (
                 recencyRangeValue && typeof recencyRangeValue === 'object'
-                    ? (Number.parseInt(String(recencyRangeValue.max || defaultRecencyRange.max), 10) || defaultRecencyRange.max)
+                    ? Math.max(recencyDaysMin, toRecencyDays(recencyRangeValue.max, defaultRecencyRange.max))
                     : defaultRecencyRange.max
             )
             : defaultRecencyRange.max;
@@ -4698,7 +5018,7 @@ async function handleProcessQuery(question) {
         const readershipMinDaily = readershipStrategy?.selected
             ? (
                 readershipRangeValue && typeof readershipRangeValue === 'object'
-                    ? (Number.parseInt(String(readershipRangeValue.min || defaultReadershipRange.min), 10) || defaultReadershipRange.min)
+                    ? (Number.isFinite(Number(readershipRangeValue.min)) ? Math.max(0, Number.parseInt(String(readershipRangeValue.min), 10) || 0) : defaultReadershipRange.min)
                     : (Number.parseInt(String(readershipRangeValue || defaultReadershipRange.min), 10) || defaultReadershipRange.min)
             )
             : defaultReadershipRange.min;
@@ -4712,7 +5032,7 @@ async function handleProcessQuery(question) {
         const pmids = insertPMIDs ? selectedStrategies['insert-pmids'].value.split(';').map(pmid => pmid.trim()) : [];
         const pdfFiles = uploadArticles ? selectedStrategies['upload-articles'].files || [] : [];
 
-        await runGeneration(
+        const generationPromise = runGeneration(
             question,
             uploadArticles,
             insertPMIDs,
@@ -4728,19 +5048,24 @@ async function handleProcessQuery(question) {
             readershipMinDaily,
             readershipMaxDaily
         );
+        const generationToken = activeGenerationToken;
+        requestToken = generationToken;
+        await generationPromise;
+        if (generationToken !== activeGenerationToken) return;
 
         const answerPayload = await getAnswer(question);
 
+        if (generationToken !== activeGenerationToken) return;
         if (answerPayload && answerPayload.mainContent) {
             resultsElement.classList.remove('hidden');
             resultsElement.classList.add('is-visible');
             resultsElement.style.display = 'flex';
-            const formattedAnswer = formatText(answerPayload.mainContent);
+            const formattedAnswer = addInlineCitationHyperlinks(formatText(answerPayload.mainContent), Array.isArray(answerPayload.citationsObj) ? answerPayload.citationsObj : [], 'main');
             const formattedReferences = formatReferences();
             const citations = Array.isArray(answerPayload.citationsObj) ? answerPayload.citationsObj : [];
             const needsPlaceholder = /no relevant articles|not enough information|no articles were available|no configured sources matched/i.test(answerPayload.mainContent || '');
             answerElement.innerHTML = renderContentWithVisuals(
-                decodeHTML(formattedAnswer),
+                formattedAnswer,
                 citations,
                 {
                     emptyState: needsPlaceholder,
@@ -4751,7 +5076,7 @@ async function handleProcessQuery(question) {
             if (window.referenceSection.visible) {
                 referencesElement.classList.remove('hidden');
                 referencesElement.style.display = 'block';
-                referencesElement.innerHTML = decodeHTML(formattedReferences);
+                referencesElement.innerHTML = formattedReferences;
             } else {
                 referencesElement.classList.add('hidden');
                 referencesElement.style.display = 'none';
@@ -4777,31 +5102,33 @@ async function handleProcessQuery(question) {
 
             const generatePdfButton = document.getElementById('generate-pdf-button');
             generatePdfButton.classList.remove("hidden");
+            hideSearchCancelButton();
+            const exportButton = document.getElementById('nn-doc-export-btn');
+            if (exportButton) exportButton.hidden = false;
 
         } else {
-            answerElement.innerHTML = `<textarea readonly>Sorry, we couldn't retrieve an answer at this time.</textarea>`;
+            showSearchTerminalState('No answer was returned. Try a clearer question or a wider freshness window.');
             renderTimingMetrics(null);
-            try {
-                if (typeof renderEmptyDocument === 'function') {
-                    renderEmptyDocument('No stored answer found.');
-                }
-            } catch (_) { /* non-fatal */ }
         }
 
     } catch (error) {
-        console.error("Error processing query:", error);
-        const errorMessage = String(error?.message || error || '');
-        const isBackendOffline =
-            /Failed to fetch|NetworkError|ERR_CONNECTION_REFUSED|Load failed/i.test(errorMessage);
-        if (isBackendOffline) {
-            answerElement.innerHTML = `<textarea readonly>Backend is offline. Start backend at http://127.0.0.1:8000 and try again.</textarea>`;
-        } else {
-            answerElement.innerHTML = `<textarea readonly>Error generating the answer. Please try again.</textarea>`;
-        }
-        renderTimingMetrics(null);
+        if (requestToken !== activeGenerationToken) return;
+        console.error('Error processing query:', error);
+        const message = String(error?.message || '');
+        showSearchTerminalState(/No sources returned/i.test(message)
+            ? 'No sources were returned after two minutes. Try another question or a wider freshness window.'
+            : /timed out/i.test(message)
+            ? 'Search timed out. You can try again or broaden the filters.'
+            : /Failed to fetch|NetworkError|ERR_CONNECTION_REFUSED|Load failed/i.test(message)
+            ? 'The search service is unavailable. Please try again shortly.'
+            : 'This search could not finish. Please try again, or refine the question.');
     } finally {
-        isProcessingQuery = false;
-        if (typeof window.nnShowSearching === 'function') window.nnShowSearching(false);
+        // A canceled search must not clear the controls belonging to a newer search.
+        if (requestToken === activeGenerationToken) {
+            isProcessingQuery = false; activeSearchCancel = null;
+            if (!document.querySelector('.nn-search-cancel')?.textContent?.includes('Back to home')) hideSearchCancelButton();
+            if (typeof window.nnShowSearching === 'function') window.nnShowSearching(false);
+        }
     }
 }
 
@@ -5118,6 +5445,22 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    // Returning from same-tab Article Analysis: restore only the exact
+    // completed answer saved by the search, and only when the question is
+    // still present. Fresh visits remain on the normal homepage.
+    try {
+        if (sessionStorage.getItem('nn-return-from-analysis') === '1') {
+            sessionStorage.removeItem('nn-return-from-analysis');
+            const storedQuestion = (localStorage.getItem('answerQuestion') || '').trim();
+            if (storedQuestion && localStorage.getItem('generatedAnswer')) {
+                enterSearchMode();
+                const compactQuestion = document.getElementById('compact-question');
+                if (compactQuestion) compactQuestion.value = storedQuestion;
+                displayStoredAnswer(storedQuestion);
+            }
+        }
+    } catch (_) { /* keep homepage usable if storage is unavailable */ }
+
     setupQuestionsCircularScroll();
     wireHomepageQuestionClicks();
 
@@ -5166,9 +5509,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Load recent questions if chat history is enabled
     try {
         const chatHistoryEnabled = (window.env && window.env.USER_FLOW && window.env.USER_FLOW.chat_history && window.env.USER_FLOW.chat_history.visible) || false;
-        if (chatHistoryEnabled) {
-            renderRecentQuestions();
-        }
+        renderRecentQuestions();
     } catch (e) { console.warn('Could not determine chat history setting', e); }
 
     checkMissingModules();

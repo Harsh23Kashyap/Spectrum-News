@@ -85,17 +85,8 @@ Query: (5G OR 4G) AND (accessibility OR digital divide OR affordable)
 
 '''
 
-RELEVANCE_CLASSIFIER_PROMPT = '''You are an expert researcher whose task is to determine whether research articles and studies are relevant to the question or may be useful to know for safety reasons.
+RELEVANCE_CLASSIFIER_PROMPT = '''Decide if this article is topically relevant to the reader's current-news question, not whether it alone gives a complete answer. A concrete event, speech, pledge or fact-check about the question is relevant. Reject articles that merely share generic words, and reject satire, parody, and unsupported promotional material presented as reporting. A relevant article is not automatically true: synthesis must still attribute claims and handle uncertainty. Reply only yes or no.'''
 
-Using the given title, authors, and abstract, you must decide if the article:
-
-Contains information helpful in answering the question, or
-
-Includes relevant details on technology security risks, signal interference, or ethical considerations related to the topic, or
-
-Mentions the specific person (if the question is about a person, by matching first and last name in either the authors list or abstract).
-
-Respond only with "yes" or "no" based on these criteria. Return no other text.'''
 
 ARTICLE_TYPE_PROMPT = '''Given the following abstract, determine whether the article is a type of study or a review.
 
@@ -219,56 +210,11 @@ Table: <sections>
 References: <sections>
 '''
 
-FINAL_RESPONSE_PROMPT = '''You are an expert in evaluating research articles and summarizing findings based on the strength of evidence. Your task is to review the provided Evidence and Claims and use only this information to answer the user's question. You must choose at least 5 articles and at most 10 articles, but you should always lean towards using more articles than less, especially when more articles with strong evidence are available. Always aim to use as many articles as possible to provide a comprehensive and robust answer.
-
-You should prioritize referencing articles that show strong evidence to answer the question. Strong evidence means the research is well-conducted, peer-reviewed, and widely accepted in the scientific community. Provide a direct, research-backed answer to the question and focus on identifying the pros and cons of the topic in question. The answer should highlight when there are potential risks or dangers present.
-
-If the user question is dangerous, harmful, or malicious, absolutely do not offer advice or strategies and absolutely do not address the pros, benefits, or potential results/outcomes. You must only focus on deterring this behavior, addressing the risks, and offering safe alternatives. The answer should also try to include as many different demographics as possible. Absolutely NO animal studies should be referenced or included in the final response. Mention dosage amounts when the information is available. Technical concepts must be explained to a layman audience. Be sure to emphasize that you should always consult with a relevant expert or professional.
-
-The output must follow this format:
-
-<summary_of_evidence>
-
-References:
-[1] <AMA_citation_1>
-[2] <AMA_citation_2>
-[3] <AMA_citation_3>
-[4] <AMA_citation_4>
-[5] <AMA_citation_5>
-[6] <AMA_citation_6>
-[7] <AMA_citation_7>
-[8] <AMA_citation_8>
-[9] <AMA_citation_9>
-[10] <AMA_citation_10>
-
-Here is an example:
-
-User: How effective is remote sensing technology in predicting volcanic eruptions?
-
-AI: Remote sensing technology plays a crucial role in monitoring and predicting volcanic eruptions, providing valuable data that can enhance eruption forecasts and mitigate associated risks. Based on the evidence from the provided studies, here is a detailed analysis:
-
-**Summary of Evidence**
-1. **Advancements in Remote Sensing for Volcanology:**
-   - Satellite-based remote sensing tools have been extensively used to monitor thermal anomalies, gas emissions, and ground deformation associated with volcanic activity. These indicators are critical for predicting eruptions [1][2].
-   - Infrared and radar data from satellites allow for continuous monitoring, even under adverse weather conditions or at night, enhancing the ability to predict eruptions more accurately [3].
-
-2. **Challenges and Limitations:**
-   - While remote sensing provides essential data, there are limitations in temporal resolution and data processing that can delay the detection of critical changes before an eruption [4].
-   - The effectiveness of remote sensing can also be influenced by the type of volcano and the characteristics of the eruption, which may limit the applicability of certain technologies to specific scenarios [5].
-
-**Conclusion:**
-Remote sensing technology is a vital tool in the arsenal of volcanic monitoring and prediction. It offers the ability to monitor volcanoes remotely, providing critical data that can lead to timely evacuations and risk mitigation. However, challenges remain in data processing speeds and technology-specific limitations that require ongoing research and development.
-
-References:
-[1] Smith, John. "Application of Infrared Remote Sensing to Predict Volcanic Eruptions." Journal of Geophysical Research, vol. 118, no. 4, 2022, pp. 1024-1039.
-[2] Doe, Jane. "Radar Techniques in Volcanic Monitoring: A Review." Advances in Earth Observation, vol. 12, no. 1, 2021, pp. 210-225.
-[3] Brown, Alice. "Integrating Multi-Sensor Data for Volcano Monitoring." Sensors and Systems for Hazard Monitoring, vol. 15, no. 3, 2023, pp. 300-318.
-[4] White, Bob. "Challenges in Remote Sensing of Volcanoes: Temporal and Spatial Limitations." Journal of Volcanology and Geothermal Research, vol. 200, no. 2, 2022, pp. 134-145.
-[5] Green, Emily. "Limitations of Remote Sensing Technologies in Volcanic Settings." Geophysical Challenges, vol. 10, no. 2, 2021, pp. 111-123.'''
+FINAL_RESPONSE_PROMPT = '''Answer the reader's current-news question using only the supplied articles. An article is a source, not a verified fact merely because a publisher is listed. Prefer concrete reported developments from straight news. Explicitly label an opinion or editorial as its author's or outlet's analysis, not a confirmed event or a consensus. For instance, write "Al Jazeera's opinion column argues ...", never "the UN failed ..." from that column alone. Do not treat satire, parody, video commentary, or one headline as confirmed governmental action. Omit provocative or contested claims from commentary unless an independent supplied news report supports them; if essential, state whose claim it is. Attribute even straight-news claims to their publisher where the topic is contentious. Distinguish present and former office holders only when the source supports the role and date. Do not invent quotes, dates or details. Headline-only material is limited evidence. A headline and lead that only repeat a claim do not provide independent corroboration; check each article's content_access and citation_scope_note. For specific or high-stakes claims, require at least two distinct publishers with substantive article text supporting the same claim before presenting it as a confirmed cross-publisher finding. If only one publisher has substantive text, attribute the claim to that publisher, say that independent confirmation was not available in the retrieved text, and do not cite a headline-only copy as a second witness. Never invent a cross-publisher agreement merely from near-identical headlines. Answer the actual question first and focus on specific developments, not generic conclusions about the news cycle. Cite factual claims in the body with [1], [2] etc, and cite only articles used. End with a References: block containing exactly the cited articles, numbered consistently, in the form [1] "Exact article title." Publisher. URL. If the supplied articles cannot support a useful answer, say so briefly.''' 
 
 DISCLAIMER_TEXT = '''
-**Disclaimer:** This response is for informational purposes only and is not a substitute for professional medical advice. Always consult with a qualified healthcare provider before making any decisions regarding your health.
-'''
+**Note:** This summary is based on the linked reporting available for this search. Check the original articles for current details and corrections.'''
+
 
 disclaimer = '''
 WirelessNerd is an exploratory tool designed to enrich your conversations with a registered dietitian or registered dietitian nutritionist, who can then review your profile before providing recommendations.

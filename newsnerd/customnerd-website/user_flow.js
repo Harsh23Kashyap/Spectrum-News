@@ -103,6 +103,24 @@ function ensureReadershipSliderStyles() {
   cursor: grabbing;
 }
   `;
+  styleEl.textContent += `\n/* The same numbered console, now a light sheet instead of a dark-framed dialog. */
+body.is-search-mode .nn-refine[aria-expanded=true],body.is-search-mode .nn-refine.is-open{background:#FFFFFF;border-color:#DFE7F3;border-radius:16px;box-shadow:0 20px 60px rgba(33,56,91,.18),0 3px 12px rgba(33,56,91,.07)}
+.nn-strategy-modal{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif}
+.nn-modal-header{background:linear-gradient(135deg,#F8FBFF,#EDF4FD);border-bottom:1px solid #D8E5F4;color:#152A49}
+.nn-modal-title,.nn-strategy-modal .nn-modal-title{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Neue',sans-serif!important;font-weight:750!important;color:#152A49!important;letter-spacing:-.055em}
+.nn-modal-title span{color:#2563EB!important}
+.nn-modal-subtitle{color:#586D8C}
+.nn-question-pill{background:#FFFFFF;border:1px solid #D4E1F2;border-radius:8px}
+.nn-question-pill-label{color:#587DB0}
+.nn-question-pill-text{color:#253E60}
+.nn-section-rows{border-radius:10px}
+.nn-segmented button,.nn-presets .nn-preset,.nn-cta,.nn-dd-trigger{font-family:inherit}
+.nn-modal-footer{background:rgba(248,251,255,.96);backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%)}
+.nn-cta{background:#2563EB;border-radius:9px}
+.nn-cta:hover:not(:disabled){background:#1D4ED8}
+body.nn-refine-modal-open .nn-refine-close{background:#E7EEF8;color:#274365;border-radius:50%}
+body.nn-refine-modal-open .nn-refine-close:hover{background:#D5E4F8;color:#183B6E}
+\n`;
   document.head.appendChild(styleEl);
 }
 
@@ -131,7 +149,7 @@ function resolveApiBaseUrlForUserFlow() {
     }
   }
 
-  return isLocalHost ? localDefaultApi : 'http://44.200.140.10:8000';
+  return isLocalHost ? localDefaultApi : '/api';
 }
 
 const userFlowApiBaseURL = resolveApiBaseUrlForUserFlow();
@@ -491,6 +509,8 @@ function setupReadershipSlider(strategy) {
       noUpperLimitCheckbox.checked = false;
     }
     applyCurrentRange();
+    // The preset rail is a real range preview, not a Custom-only decoration.
+    shellEl.addEventListener('nn-audience-preset', applyCurrentRange);
 
     minRangeEl.addEventListener('input', () => {
       const hardCap = Number(maxRangeEl.value || sliderScale);
@@ -758,8 +778,8 @@ function audienceBadgeFor(value) {
 function recencyLabelFor(days) {
   const d = Math.max(0, Math.round(Number(days) || 0));
   if (d <= 0) return 'Today';
-  if (d <= 1) return 'Week';
-  if (d <= 7) return 'Month';
+  if (d <= 7) return 'Week';
+  if (d <= 30) return 'Month';
   return `Custom (${d}d)`;
 }
 
@@ -785,19 +805,19 @@ function injectStrategyStyles() {
   --nn-card-bg: rgba(255, 255, 255, 0.85);
 
   /* Audience semantic colors */
-  --aud-local:    #6B7280;
-  --aud-regional: #3B82F6;
-  --aud-national: #6366F1;
+  --aud-local:    #64748B;
+  --aud-regional: #2563EB;
+  --aud-national: #2563EB;
   --aud-global:   #2563EB;
-  --aud-custom:   #9333EA;
+  --aud-custom:   #64748B;
 
   /* Freshness semantic colors */
-  --fr-today:  #16A34A;
+  --fr-today:  #2563EB;
   --fr-week:   #2563EB;
-  --fr-month:  #7C3AED;
-  --fr-custom: #D97706;
+  --fr-month:  #2563EB;
+  --fr-custom: #64748B;
 
-  font-family: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', system-ui, sans-serif;
   /* Apple Settings layout: wide, calm, breathing.
      IMPORTANT: the modal is appended inline to .nn-refine-body (max-width: 720px),
      so cap the width by the *parent's* available space — never overflow it. */
@@ -1147,7 +1167,7 @@ function injectStrategyStyles() {
 /* Floating value bubbles — only visible while dragging a thumb. */
 .nn-slider-float {
   position: absolute;
-  top: -42px;
+  top: -45px;
   left: 0;
   background: #0F172A;
   color: #FFFFFF;
@@ -1214,6 +1234,20 @@ function injectStrategyStyles() {
 .nn-matched-badge,
 .nn-slider-ticks,
 .nn-axis { display: none !important; }
+
+/* A compact receipt keeps the selected scope visible without implying evidence coverage. */
+.nn-refine-receipt { flex:1 1 200px; min-width:0; color:#55635d; font-size:11px; line-height:1.4; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.nn-refine-reset { flex:0 0 auto; border:1px solid #cbd4ca; border-radius:7px; background:#f8f8f3; color:#27463c; padding:7px 10px; font:inherit; font-size:11px; cursor:pointer; }
+.nn-refine-reset:focus-visible { outline:2px solid #4d785f; outline-offset:2px; }
+@media(max-width:620px) { .nn-refine-receipt { white-space:normal; flex-basis:auto; } }
+
+@media(max-width:620px) {
+  .nn-modal-footer { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"receipt reset" "submit submit"; gap:8px 10px; align-items:center; }
+  .nn-refine-receipt { grid-area:receipt; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; font-size:10px; }
+  .nn-refine-reset { grid-area:reset; min-height:44px; }
+  .nn-modal-footer .nn-footer-hint { display:none; }
+  .nn-modal-footer .nn-cta { grid-area:submit; min-height:44px; }
+}
 
 /* Sticky footer / CTA */
 .nn-modal-footer {
@@ -1481,7 +1515,207 @@ function injectStrategyStyles() {
 
 /* Recency custom slider wrapper */
 .nn-recency-slider { margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--nn-divider); }
+
+/* Refine panel polish: compact editorial controls rather than a tall card stack. */
+.nn-strategy-modal { --nn-divider:#E5EAF3; --nn-text:#192944; --nn-text-muted:#62728E; --nn-text-faint:#7B8AA2; --nn-section-grey:#F4F7FC; padding:0 24px; margin:0 auto; }
+.nn-modal-header { padding:22px 0 20px; align-items:flex-start; gap:13px; }
+.nn-modal-header-icon { width:36px; height:36px; color:#285FB6; background:#EAF1FF; border:1px solid #DBE7FA; }
+.nn-modal-title { font-size:20px; letter-spacing:-.035em; line-height:1.2; }
+.nn-modal-subtitle { font-size:12px; line-height:1.45; }
+.nn-question-pill { border:1px solid #E5EBF5; background:#F7F9FD; padding:8px 12px; max-width:42%; }
+.nn-modal-body { padding:19px 0 0; }
+.nn-section + .nn-section { margin-top:26px; }
+.nn-section-label { width:auto; margin:0 0 13px; padding:0; border:0; color:#667896; font-size:10px; letter-spacing:.12em; gap:9px; }
+.nn-section-label::before { width:3px; height:11px; opacity:1; }
+.nn-section-rows { gap:12px; align-items:stretch; }
+.nn-row { padding:17px; border-radius:13px; gap:13px; background:#FFFFFF; box-shadow:0 2px 8px rgba(35,64,112,.025); }
+.nn-row:hover, .nn-row:focus-within { border-color:#9DBBF0; box-shadow:0 4px 16px rgba(45,85,151,.08); }
+.nn-row-head { gap:8px; }
+.nn-row-title-block { gap:3px; }
+.nn-row-label { font-size:14px; font-weight:700; letter-spacing:-.015em; }
+.nn-row-current { font-size:11px; }
+.nn-row-helper { font-size:11px; line-height:1.4; margin-top:3px; }
+.nn-segmented { padding:0; gap:5px; }
+.nn-segmented button { height:36px; min-width:72px; padding:0 8px; border-radius:8px; font-size:11px; }
+.nn-segmented button.is-selected { background:#EDF4FF; border-color:#82A9EC; color:#2253A5; box-shadow:0 0 0 1px rgba(52,109,208,.08); }
+.nn-segmented button::before { width:5px; height:5px; margin-right:5px; }
+.nn-range-readout { margin-bottom:7px; font-size:11px; }
+.nn-slider-ends { font-size:10px; }
+.nn-modal-footer { margin:22px -24px 0; padding:13px 24px; box-shadow:0 -5px 18px rgba(35,64,112,.04); }
+.nn-footer-hint { font-size:11px; }
+.nn-cta { height:40px; border-radius:9px; font-size:12px; font-weight:700; box-shadow:0 5px 12px rgba(37,99,235,.16); }
+.nn-cta:focus-visible, .nn-segmented button:focus-visible { outline:2px solid #2563EB; outline-offset:2px; }
+@media(max-width:900px) { .nn-section-rows { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; } .nn-strategy-modal { max-width:100%; margin:0 auto; } .nn-row { padding:14px; } .nn-section + .nn-section { margin-top:23px; } }
+@media(max-width:620px) { .nn-strategy-modal { padding:0 14px; } .nn-section-rows { grid-template-columns:1fr; } .nn-modal-header { padding:17px 0 15px; } .nn-question-pill { max-width:100%; width:100%; } .nn-modal-footer { margin:18px -14px 0; padding:12px 14px; } .nn-row { padding:15px; } }
+@media(prefers-reduced-motion:no-preference) {
+ .nn-row { animation:nn-filter-arrive .34s ease-out both; }
+ .nn-row:nth-child(2) { animation-delay:.06s; }
+ .nn-section:nth-child(2) .nn-row { animation-delay:.11s; }
+ .nn-section:nth-child(3) .nn-row { animation-delay:.16s; }
+ .nn-segmented button.is-selected { animation:nn-filter-select .24s ease-out; }
+}
+@keyframes nn-filter-arrive { from { opacity:.65; transform:translateY(7px); } to { opacity:1; transform:none; } }
+@keyframes nn-filter-select { from { box-shadow:0 0 0 6px rgba(37,99,235,.12); } to { box-shadow:0 0 0 1px rgba(52,109,208,.08); } }
+/* Dropdowns must stack above the following section, not below its cards. */
+.nn-section { position:relative; z-index:1; }
+.nn-section:has(.nn-dd-trigger[aria-expanded="true"]) { z-index:20; }
+.nn-row { position:relative; }
+.nn-row:has(.nn-dd-trigger[aria-expanded="true"]) { z-index:30; }
+.nn-dd-menu:not([hidden]) { z-index:40; }
+.nn-strategy-modal:has(.nn-dd-trigger[aria-expanded="true"]) .nn-modal-footer { z-index:1; }
+.nn-strategy-modal:has(.nn-dd-trigger[aria-expanded="true"]) .nn-modal-body { position:relative; z-index:10; }
+
+/* Reliability custom matrix matches the new segmented controls. */
+.nn-advanced-body { gap:6px; }
+.nn-advanced-body .nn-dd-row { min-height:34px; padding:6px 11px; border-radius:8px; border-color:#DCE6F4; font-size:11px; color:#556985; transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease, background-color .18s ease; }
+.nn-advanced-body .nn-dd-row .nn-dd-radio { width:12px; height:12px; border-color:#8AA6CF; }
+.nn-advanced-body .nn-dd-row:hover { background:#F4F8FF; border-color:#A9C2EC; color:#244F94; transform:translateY(-2px); box-shadow:0 4px 10px rgba(37,99,235,.08); }
+.nn-advanced-body .nn-dd-row:active { transform:scale(.98); }
+.nn-advanced-body .nn-dd-row:has(input:checked) { background:#EDF4FF; color:#2253A5; border-color:#82A9EC; font-weight:700; box-shadow:0 0 0 1px rgba(52,109,208,.08); }
+.nn-advanced-body .nn-dd-row:has(input:checked) .nn-dd-radio { background:#2B62B8; border-color:#2B62B8; box-shadow:inset 0 0 0 3px #EDF4FF; }
+.nn-advanced-body .nn-dd-row:has(input:focus-visible) { outline:2px solid #2563EB; outline-offset:2px; }
+.nn-advanced-body .nn-dd-row:has(input:checked) { animation:nn-filter-select .24s ease-out; }
+.nn-presets .nn-preset { transition:transform .18s ease, background-color .18s ease, box-shadow .18s ease, border-color .18s ease; }
+.nn-presets .nn-preset:hover { transform:translateY(-2px); background:#F5F9FF; box-shadow:0 3px 9px rgba(37,99,235,.07); }
+.nn-presets .nn-preset.is-selected { border-color:#8EB1EA; background:#EDF4FF; color:#2253A5; }
+.nn-presets .nn-preset:has(input:focus-visible) { outline:2px solid #2563EB; outline-offset:2px; }
+/* Range values are the visual anchor; tracks respond to interaction. */
+.nn-range-readout { gap:7px; margin:3px 0 12px; color:#64748B; }
+.nn-range-wrap:has(.nn-slider-float) .nn-range-readout { margin-bottom:60px; }
+.nn-range-wrap:has(.nn-slider-float) { padding-top:4px; }
+.nn-slider-float { z-index:12; }
+.nn-range-wrap:has(.nn-slider-float) .nn-slider-float { top:-38px; }
+.nn-row:has(.nn-slider-float.is-visible) { z-index:25; }
+.nn-range-readout strong { font-size:12px; font-weight:700; color:#23395B; }
+.nn-range-caption { color:#657793; font-size:11px; font-weight:600; }
+.nn-matched-pub { color:#45628E; font-size:11px; font-weight:600; }
+.nn-matched-pub-text:not(.is-loading) { transition:color .2s ease, opacity .2s ease; }
+.nn-no-upper-limit { color:#5A6D89; font-weight:550; }
+.nn-no-upper-limit input { width:15px; height:15px; accent-color:#3268BD; }
+.nn-no-upper-limit:has(input:focus-visible) { outline:2px solid #2563EB; outline-offset:3px; }
+.readership-dual-range { cursor:grab; }
+.readership-dual-range:active { cursor:grabbing; }
+.readership-dual-slider-fill { transition:background-color .18s ease; }
+.nn-range-wrap:focus-within .readership-dual-slider-fill, .nn-recency-slider:focus-within .readership-dual-slider-fill { background:#2058AE; }
+/* Explicit control feedback. Keep the selected state legible at rest. */
+.nn-toggle-slider { transition:background-color .2s ease, box-shadow .2s ease; }
+.nn-toggle:hover .nn-toggle-slider { box-shadow:0 0 0 4px rgba(37,99,235,.09); }
+.nn-toggle input:focus-visible + .nn-toggle-slider { outline:2px solid #2563EB; outline-offset:3px; }
+.nn-toggle input:checked + .nn-toggle-slider::before { transition:transform .24s cubic-bezier(.17,1.35,.38,1); }
+.nn-segmented button { transition:background-color .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease; }
+.nn-segmented button:hover { transform:translateY(-2px); background:#F6F9FF; box-shadow:0 3px 9px rgba(37,99,235,.09); }
+.nn-segmented button:active { transform:translateY(0) scale(.98); }
+.nn-segmented button.is-selected::before { animation:nn-control-dot .28s ease-out; }
+.nn-dd-trigger { transition:border-color .18s ease, box-shadow .18s ease, background-color .18s ease; }
+.nn-dd-trigger:hover { border-color:#9AB8EB; background:#F9FBFF; }
+.nn-dd-trigger[aria-expanded="true"] { border-color:#76A1EA; box-shadow:0 0 0 3px rgba(37,99,235,.1); }
+.nn-dd-menu:not([hidden]) { animation:nn-dropdown-in .2s ease-out both; background:#FFFFFF; opacity:1; }
+.nn-section-label::before { transition:height .2s ease; }
+.nn-section:hover .nn-section-label::before { height:17px; }
+@keyframes nn-control-dot { from { transform:scale(.2); } to { transform:scale(1); } }
+@keyframes nn-dropdown-in { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
+@media(max-width:620px) {
+  .nn-modal-footer { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"receipt reset" "submit submit"; gap:8px 10px; align-items:center; }
+  .nn-modal-footer .nn-refine-receipt { grid-area:receipt; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; font-size:10px; }
+  .nn-modal-footer .nn-refine-reset { grid-area:reset; min-height:44px; }
+  .nn-modal-footer .nn-footer-hint { display:none; }
+  .nn-modal-footer .nn-cta { grid-area:submit; min-height:44px; }
+}
+
+/* Refine microinteractions: one transition per state, no false progress. */
+@media(prefers-reduced-motion:no-preference) {
+  .nn-row { transition:border-color .18s ease, box-shadow .18s ease; }
+  .nn-row-current-value, .nn-refine-receipt { transition:color .18s ease; }
+  .nn-dd-menu li[role="option"] label { transition:background-color .15s ease, color .15s ease; }
+  .nn-dd-menu li[role="option"]:has(input:checked) .nn-dd-check,
+  .nn-dd-menu li[role="option"]:has(input:checked) .nn-dd-radio { animation:nn-refine-check .22s ease-out; }
+  .nn-preset.is-selected::after { animation:nn-refine-underline .22s ease-out both; transform-origin:left; }
+  .nn-advanced[open] .nn-advanced-body, .nn-recency-slider, [data-audience-custom].is-revealing { animation:nn-refine-disclose .22s ease-out both; }
+  .nn-slider-float.is-visible { transition:opacity .16s ease, transform .16s ease, left .12s linear; }
+}
+@keyframes nn-refine-check { from { transform:scale(.75); } to { transform:scale(1); } }
+@keyframes nn-refine-underline { from { transform:scaleX(.2); opacity:.3; } to { transform:scaleX(1); opacity:.85; } }
+@keyframes nn-refine-disclose { from { opacity:.55; transform:translateY(-4px); } to { opacity:1; transform:none; } }
+.nn-dd-menu li[role="option"]:has(input:focus-visible) label { outline:2px solid #2459b8; outline-offset:-2px; }
+@media(prefers-reduced-motion:reduce) { .nn-strategy-modal *, .nn-strategy-modal *::before, .nn-strategy-modal *::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; } }
+
+@media(prefers-reduced-motion:reduce) { .nn-strategy-modal *, .nn-strategy-modal *::before, .nn-strategy-modal *::after { animation:none!important; transition:none!important; } }
 `;
+  styleEl.textContent += `\n/* Refine is a research console: one continuous instrument panel, not cards. */
+body.is-search-mode.nn-refine-open::before{background:rgba(42,61,90,.27);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+body.is-search-mode .nn-refine[aria-expanded=true],body.is-search-mode .nn-refine.is-open{width:min(1080px,calc(100vw - 36px));max-height:calc(100dvh - 36px);background:#F8F9FC;border:1px solid #BDD1ED;border-radius:7px;box-shadow:0 30px 85px rgba(14,33,66,.35)}
+.nn-strategy-modal{--nn-accent:#2563EB;--nn-text:#1B2D4A;--nn-text-muted:#62748E;--nn-text-faint:#8091A9;--nn-divider:#D6E1F0;--nn-section-grey:#EAF1FB;--nn-input-bg:#FFFFFF;padding:0 32px;font-family:'DM Sans',sans-serif}
+.nn-modal-header{position:relative;display:grid;grid-template-columns:1fr auto;gap:8px 22px;align-items:end;background:#172641;color:#F5F8FF;margin:0 -32px 30px;padding:32px 38px 28px;border-bottom:4px solid #78A8F4}
+.nn-modal-header-icon{display:none}
+.nn-modal-header>div:nth-child(2){min-width:0}
+.nn-modal-title,.nn-strategy-modal .nn-modal-title{font:normal clamp(32px,3vw,45px)/.95 'Archivo Black',sans-serif!important;letter-spacing:-.06em;color:#F5F8FF}
+.nn-modal-title span{color:#9DC3FF}
+.nn-modal-subtitle{color:#B8CBE8;font-size:12px;margin-top:12px;font-weight:600}
+.nn-question-pill{background:#263D65;border:1px solid #54709E;border-radius:4px;max-width:320px;padding:11px 15px;align-self:center}
+.nn-question-pill-label{color:#BFD7FF;font-size:9px;letter-spacing:.15em;font-weight:800}
+.nn-question-pill-text{color:#F5F8FF;font-weight:700;font-size:12px}
+.nn-modal-body{padding:0 0 12px}
+.nn-section{display:grid;grid-template-columns:145px minmax(0,1fr);gap:20px;position:relative;z-index:1;border-top:1px solid #D2DEED;padding-top:22px}
+.nn-section:first-child{border-top:0;padding-top:0}
+.nn-section+.nn-section{margin-top:26px}
+.nn-section-label{border:0;display:block;margin:0;padding:5px 0 0;width:auto;font-size:10px;font-weight:800;color:#436BA7;letter-spacing:.18em}
+.nn-section-label::before{content:attr(data-step);display:block;width:auto;height:auto;background:none;color:#467DD0;font:normal 38px/.95 'Archivo Black',sans-serif;letter-spacing:-.05em;margin-bottom:10px}
+.nn-section[data-section=content] .nn-section-label::before{content:'01'}
+.nn-section[data-section=discovery] .nn-section-label::before{content:'02'}
+.nn-section[data-section=response] .nn-section-label::before{content:'03'}
+.nn-section-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;align-items:stretch;border:1px solid #C8D8EF;border-radius:5px;background:#FFFFFF;overflow:visible}
+.nn-section[data-section=response] .nn-section-rows{grid-template-columns:1fr}
+.nn-row{border:0;border-right:1px solid #D6E2F1;border-radius:0;background:transparent;box-shadow:none!important;padding:18px 19px 20px;gap:12px;animation:none!important;transform:none!important}
+.nn-row:nth-child(2n){border-right:0}
+.nn-row:hover,.nn-row:focus-within{background:#F1F6FD;border-color:#D6E2F1;box-shadow:none!important}
+.nn-row-label{font-size:15px;font-weight:800;color:#233854}
+.nn-row-current{font-size:11px;color:#687B94}
+.nn-row-current-label{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#7185A0;font-weight:800}
+.nn-row-current-value{color:#315FAF;font-weight:800}
+.nn-row-helper{font-size:11px;line-height:1.45;color:#687B94;max-width:39ch}
+.nn-row-body{margin-top:auto}
+.nn-segmented{gap:5px!important}
+.nn-segmented button,.nn-presets .nn-preset{border:1px solid #C8D9EE!important;background:#FFFFFF!important;color:#3D587B!important;box-shadow:none!important;border-radius:3px!important;min-height:36px;height:auto;padding:8px 9px;font:700 11px/1.25 'DM Sans',sans-serif;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.nn-segmented button:hover,.nn-presets .nn-preset:hover{transform:translateY(-1px);background:#E7F0FF!important;border-color:#93B8EE!important}
+.nn-segmented button.is-selected,.nn-presets .nn-preset.is-selected{background:#2563EB!important;border-color:#1755C7!important;color:#FFFFFF!important;box-shadow:inset 0 0 0 1px #1755C7!important}
+.nn-segmented button::before{display:none}
+.nn-preset.is-selected::after{display:none}
+.nn-advanced-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:5px}
+.nn-advanced-body .nn-dd-row{border:1px solid #C8D9EE;border-radius:3px;padding:8px;color:#38547B;background:#F8FAFF;font:700 10px/1.3 'DM Sans',sans-serif;min-height:35px}
+.nn-advanced-body .nn-dd-row:hover{transform:none;background:#EAF2FD}
+.nn-advanced-body .nn-dd-row:has(input:checked){background:#DBEAFF;color:#23466F;border-color:#9CBDEC;box-shadow:none}
+.nn-dd-trigger{border:1px solid #B1C7E4;border-radius:3px;background:#F8FAFF;color:#263F63;font-weight:700}
+.nn-dd-trigger:hover,.nn-dd-trigger[aria-expanded=true]{border-color:#6597E4;background:#EAF2FE;box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+.nn-dd-menu:not([hidden]){background:#FFFFFF;border-color:#BDD0EA}
+.nn-toggle-slider{background:#AABBD2}
+.nn-toggle input:checked+.nn-toggle-slider{background:#3776D8}
+.nn-range-readout,.nn-range-wrap:has(.nn-slider-float) .nn-range-readout{margin:4px 0 27px}
+.nn-range-readout strong{font-size:12px;color:#315C99}
+.nn-range-wrap:has(.nn-slider-float){padding-top:0}
+.nn-range-wrap:has(.nn-slider-float) .nn-slider-float{top:-30px}
+.nn-range-wrap.is-preview .readership-dual-range{pointer-events:none}
+.nn-range-wrap.is-preview .readership-dual-range::-webkit-slider-thumb{background:#EDF4FF;border:3px solid #477DCB;box-shadow:0 0 0 3px #FFFFFF;cursor:default}
+.nn-range-wrap.is-preview .readership-dual-range::-moz-range-thumb{background:#EDF4FF;border:3px solid #477DCB;cursor:default}
+.nn-range-wrap.is-preview .readership-dual-slider-fill{background:#5A90E0}
+.nn-range-wrap.is-preview .nn-no-upper-limit{display:none}
+.nn-range-wrap.is-preview .nn-slider-ends{margin-top:12px}
+.nn-no-upper-limit input{accent-color:#2563EB}
+.nn-modal-footer{position:sticky;bottom:0;z-index:5;background:#EAF1FB;border-top:1px solid #C8D8ED;margin:20px -32px 0;padding:14px 32px;box-shadow:0 -12px 22px rgba(32,61,99,.08);gap:12px}
+.nn-refine-receipt{color:#3D5B84;font-size:11px;font-weight:700}
+.nn-refine-reset{border:0;background:transparent;color:#2F63B3;text-decoration:underline;text-underline-offset:3px;font-weight:700}
+.nn-footer-hint{color:#71849D;font-size:10px}
+.nn-cta{background:#1E478B;color:#FFFFFF;border-radius:3px;min-height:44px;font:800 12px 'DM Sans',sans-serif;box-shadow:none}
+.nn-cta:hover:not(:disabled){background:#1B59BB;color:#FFFFFF}
+body.nn-refine-modal-open .nn-refine-close{background:#2563EB;color:#FFFFFF;border:0;border-radius:3px;box-shadow:none;width:36px;height:36px}
+body.nn-refine-modal-open .nn-refine-close:hover{background:#1D4ED8;color:#FFFFFF}
+@media(max-width:760px){body.is-search-mode .nn-refine[aria-expanded=true]{width:min(570px,calc(100vw - 18px));max-height:calc(100dvh - 20px)}.nn-strategy-modal{padding:0 17px}.nn-modal-header{margin:0 -17px 22px;padding:27px 24px 25px;display:block}.nn-modal-title{font-size:32px!important}.nn-question-pill{margin-top:18px;max-width:100%}.nn-section{display:block;padding-top:18px}.nn-section-label{display:flex;gap:10px;align-items:baseline;margin-bottom:10px}.nn-section-label::before{font-size:24px;margin:0}.nn-section-rows{display:block}.nn-row{border-right:0;border-bottom:1px solid #D6E2F1;padding:15px}.nn-row:last-child{border-bottom:0}.nn-modal-footer{margin:15px -17px 0;padding:12px 17px}.nn-modal-footer .nn-refine-receipt{font-size:9px;min-width:0}.nn-modal-footer .nn-refine-reset{background:none;border:0;color:#2F63B3}}
+@media(prefers-reduced-motion:reduce){.nn-strategy-modal *, .nn-strategy-modal *::before,.nn-strategy-modal *::after{animation:none!important;transition:none!important}}
+\n`;
+  styleEl.textContent += `\ner{animation:none!important;transition:none!important}}
+body.is-search-mode .nn-refine[aria-expanded=true],body.is-search-mode .nn-refine.is-open{max-width:none}
+.nn-strategy-modal{max-width:none}
+@media(max-width:760px){body.is-search-mode .nn-refine[aria-expanded=true],body.is-search-mode .nn-refine.is-open{max-width:none}}
+\n`;
   document.head.appendChild(styleEl);
 }
 
@@ -1804,14 +2038,14 @@ function recencyPresetsMarkup(strategy) {
   // Pick the default preset based on defaultMaxValue.
   let initialPreset = 'month';
   if (defaultMaxValue <= 0) initialPreset = 'today';
-  else if (defaultMaxValue <= 1) initialPreset = 'week';
-  else if (defaultMaxValue <= 7) initialPreset = 'month';
+  else if (defaultMaxValue <= 7) initialPreset = 'week';
+  else if (defaultMaxValue <= 30) initialPreset = 'month';
   else initialPreset = 'custom';
 
   const presets = [
     { id: 'today',  label: 'Today', days: 0 },
-    { id: 'week',   label: 'Week',  days: 1 },
-    { id: 'month',  label: 'Month', days: 7 },
+    { id: 'week',   label: 'Week',  days: 7 },
+    { id: 'month',  label: 'Month', days: 30 },
     { id: 'custom', label: 'Custom', days: defaultMaxValue },
   ];
 
@@ -1838,16 +2072,16 @@ function recencyPresetsMarkup(strategy) {
     <div class="nn-recency-slider" id="${strategy.id}-slider-shell"
          style="display:${showCustom ? 'block' : 'none'};">
       <div class="nn-range-readout">
+        <span class="nn-range-caption">Recency range</span>
         <strong id="${strategy.id}-value">${readout}</strong>
-        <span>days</span>
       </div>
       <div class="readership-dual-slider" id="${strategy.id}-slider-shell-inner">
         <div class="readership-dual-slider-track"></div>
         <div id="${strategy.id}-fill" class="readership-dual-slider-fill"></div>
         <input type="range" class="readership-dual-range" id="${strategy.id}-range-min"
-          min="0" max="${sliderScale}" step="1" value="${defaultMaxPosition}" style="z-index:5;display:none;" />
+          min="0" max="${sliderScale}" step="1" value="${readershipToSliderPosition(minVal, minVal, maxVal, ticks)}" style="z-index:5;" aria-label="Newest article age in days" />
         <input type="range" class="readership-dual-range" id="${strategy.id}-range-max"
-          min="0" max="${sliderScale}" step="1" value="${defaultMaxPosition}" style="z-index:6;" />
+          min="0" max="${sliderScale}" step="1" value="${defaultMaxPosition}" style="z-index:6;" aria-label="Oldest article age in days" />
       </div>
       <div class="nn-slider-ticks">${ticksHtml}</div>
     </div>`;
@@ -1922,9 +2156,9 @@ function strategyCardMarkup(strategy) {
   const helperText = {
     'search-pubmed':         'Search trusted journalism.',
     'source-language':       'Languages articles must be written in.',
-    'factuality':            'How strict the source quality should be.',
-    'readership-min-daily':  'How big the publisher should be.',
-    'news-recency-days':     'Limit results by publication date.',
+    'factuality':            'Choose publisher factuality. This does not grade individual articles.',
+    'readership-min-daily':  'Filter by estimated daily readers. This is a size proxy, not a quality score.',
+    'news-recency-days':     'Set how recently articles were published. Broaden this for older stories.',
     'presentation-language': 'Write the final answer in…',
   }[strategy.id] || '';
 
@@ -2055,8 +2289,8 @@ function generateSearchStrategyHTML(question) {
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </div>
         <div>
-          <div class="nn-modal-title">Refine Search</div>
-          <div class="nn-modal-subtitle">Tune sources, scope, and how the answer is written.</div>
+          <div class="nn-modal-title">Make the<br>search yours<span>.</span></div>
+          <div class="nn-modal-subtitle">Choose the boundaries. NewsNerd does the reading.</div>
         </div>
         ${questionPill}
       </header>
@@ -2064,6 +2298,8 @@ function generateSearchStrategyHTML(question) {
         ${sectionsHtml}
       </div>
       <div class="nn-modal-footer">
+        <div class="nn-refine-receipt" id="nn-refine-receipt" role="status" aria-live="polite">Recommended scope</div>
+        <button type="button" class="nn-refine-reset" id="nn-refine-reset" title="Restore the recommended source, freshness and audience filters">Reset filters</button>
         <div class="nn-footer-hint">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v0M12 11v6"/></svg>
           Settings saved automatically.
@@ -2166,22 +2402,47 @@ function setupSearchStrategyEventListeners(question) {
               nativeSelect.value = bucket || 'high_or_very_high';
             }
           } else if (strategy.id === 'readership-min-daily') {
-            // Audience Size: show the dual slider disclosure only when "custom" is picked.
-            // Also stash the categorical bucket as {min,max} so the backend contract is preserved.
+            // Every named preset previews its actual min/max on the same range rail.
             const audienceWrap = document.getElementById(`${strategy.id}-slider-shell`);
-            if (audienceWrap) {
-              const wasHidden = audienceWrap.style.display === 'none' || !audienceWrap.classList.contains('is-revealing') && audienceWrap.style.display === '';
-              if (segValue === 'custom') {
-                audienceWrap.style.display = 'block';
-                // Restart the reveal animation by toggling the class.
-                audienceWrap.classList.remove('is-revealing');
-                // Force reflow so the animation restarts cleanly.
-                void audienceWrap.offsetWidth;
-                audienceWrap.classList.add('is-revealing');
-              } else {
-                audienceWrap.style.display = 'none';
-                audienceWrap.classList.remove('is-revealing');
+            const minThumb = document.getElementById(`${strategy.id}-range-min`);
+            const maxThumb = document.getElementById(`${strategy.id}-range-max`);
+            const upper = document.getElementById(`${strategy.id}-no-upper-limit`);
+            const bucketToRange = {
+              local: [0, 50000], regional: [50000, 250000],
+              national: [250000, 1000000], global: [1000000, 20000000],
+            };
+            if (audienceWrap && minThumb && maxThumb) {
+              const ticks = Array.isArray(strategy.ticks) && strategy.ticks.length
+                ? strategy.ticks : [0, 50000, 100000, 250000, 500000, 1000000, 2000000, 5000000, 10000000, 20000000];
+              const min = Math.max(0, Number(strategy.min) || 0);
+              const max = Math.max(min + 1, Number(strategy.max) || 20000000);
+              if (segValue !== 'custom' && !audienceWrap.dataset.presetPreview) {
+                audienceWrap.dataset.customMin = minThumb.value;
+                audienceWrap.dataset.customMax = maxThumb.value;
+                audienceWrap.dataset.customUnlimited = upper?.checked ? 'true' : 'false';
               }
+              if (segValue === 'custom') {
+                minThumb.value = audienceWrap.dataset.customMin ?? minThumb.value;
+                maxThumb.value = audienceWrap.dataset.customMax ?? maxThumb.value;
+                if (upper) upper.checked = audienceWrap.dataset.customUnlimited === 'true';
+                audienceWrap.dataset.presetPreview = '';
+              } else {
+                const [low, high] = bucketToRange[segValue] || bucketToRange.global;
+                minThumb.value = String(readershipToSliderPosition(low, min, max, ticks));
+                maxThumb.value = String(readershipToSliderPosition(high, min, max, ticks));
+                if (upper) upper.checked = false;
+                audienceWrap.dataset.presetPreview = segValue;
+              }
+              const isCustom = segValue === 'custom';
+              for (const thumb of [minThumb, maxThumb]) {
+                thumb.disabled = !isCustom;
+                thumb.tabIndex = isCustom ? 0 : -1;
+              }
+              if (upper) upper.disabled = !isCustom;
+              audienceWrap.classList.toggle('is-preview', !isCustom);
+              audienceWrap.style.display = 'block';
+              audienceWrap.dispatchEvent(new Event('nn-audience-preset'));
+              scheduleReadershipMatchedSourceCountRefresh(0);
             }
             nativeSelect.value = segValue;
           } else {
@@ -2226,6 +2487,10 @@ function setupSearchStrategyEventListeners(question) {
   searchStrategies.forEach((strategy) => {
     if (strategy.visible && ['readership-min-daily', 'news-recency-days'].includes(strategy.id)) {
       setupReadershipSlider(strategy);
+      if (strategy.id === 'readership-min-daily') {
+        const selected = document.querySelector('#readership-min-daily-segmented button.is-selected');
+        selected?.click();
+      }
       // After slider initializes, push the formatted range text into the card summary
       updateSummaryFor(strategy);
     }
@@ -2236,6 +2501,49 @@ function setupSearchStrategyEventListeners(question) {
   if (recencyStrategy) {
     setupRecencyPresets(recencyStrategy);
   }
+
+  // Compact receipt: current filter names, not a claim of source coverage.
+  const receipt = document.getElementById('nn-refine-receipt');
+  const reset = document.getElementById('nn-refine-reset');
+  const updateReceipt = () => {
+    if (!receipt) return;
+    const name = id => document.getElementById(`${id}-status`)?.textContent?.trim();
+    const parts = [name('source-language'), name('factuality'), name('readership-min-daily'), name('news-recency-days')].filter(Boolean);
+    receipt.textContent = parts.length ? parts.join(' · ') : 'Recommended scope';
+  };
+  document.getElementById('nn-strategy-modal')?.addEventListener('change', updateReceipt);
+  document.getElementById('nn-strategy-modal')?.addEventListener('click', () => window.setTimeout(updateReceipt, 0));
+  updateReceipt();
+  reset?.addEventListener('click', () => {
+    // Use the same UI event paths as manual selection so category, range and
+    // hidden-control state stay in sync. Keep the current question untouched.
+    const chooseSegment = (id, value) => {
+      const button = [...document.querySelectorAll(`#${id}-segmented button[data-value]`)]
+        .find(item => item.dataset.value === value);
+      button?.click();
+    };
+    chooseSegment('readership-min-daily', 'global');
+    chooseSegment('factuality', 'recommended');
+    const recency = searchStrategies.find(item => item.id === 'news-recency-days');
+    if (recency) {
+      const defaultDays = Number(recency.defaultMaxValue) || 7;
+      const preset = [...document.querySelectorAll('#news-recency-days-presets .nn-preset')]
+        .find(item => Number(item.dataset.days) === defaultDays);
+      preset?.click();
+    }
+    const language = searchStrategies.find(item => item.id === 'source-language');
+    if (language) {
+      const defaults = new Set((language.defaultValue || ['english']).map(String));
+      document.querySelectorAll('#source-language-select-container input[name="source-language-choices"]').forEach(input => {
+        if (input.checked !== defaults.has(input.value)) {
+          input.checked = defaults.has(input.value);
+          input.dispatchEvent(new Event('change', {bubbles: true}));
+        }
+      });
+    }
+    searchStrategies.filter(item => item.visible).forEach(updateSummaryFor);
+    updateReceipt();
+  });
 
   // Submit button event listener
   document.getElementById('confirm-submit').addEventListener('click', async () => {
@@ -2292,12 +2600,29 @@ function setupDropdownFor(strategy, opts) {
   function close() {
     if (!menu) return;
     menu.hidden = true;
+    menu.style.top = ''; menu.style.bottom = ''; menu.style.maxHeight = '';
     if (trigger) trigger.setAttribute('aria-expanded', 'false');
   }
   function open() {
     if (!menu) return;
+    // One menu at a time: avoid stacked lists trapping controls underneath.
+    document.querySelectorAll('.nn-dd-menu:not([hidden])').forEach((other) => {
+      if (other !== menu) { other.hidden = true; other.style.top = ''; other.style.bottom = ''; other.style.maxHeight = ''; other.closest('.nn-dd')?.querySelector('.nn-dd-trigger')?.setAttribute('aria-expanded','false'); }
+    });
     menu.hidden = false;
     if (trigger) trigger.setAttribute('aria-expanded', 'true');
+    // Keep the menu within the visible scrollable Refine dialog.
+    const dialog = root.closest('#nn-refine');
+    if (dialog && trigger) {
+      trigger.scrollIntoView({block:'center', behavior:'instant'});
+      const spaceBelow = dialog.getBoundingClientRect().bottom - trigger.getBoundingClientRect().bottom;
+      const spaceAbove = trigger.getBoundingClientRect().top - dialog.getBoundingClientRect().top;
+      const menuHeight = Math.min(menu.scrollHeight, 280);
+      const above = spaceBelow < menuHeight + 16 && spaceAbove > spaceBelow;
+      menu.style.top = above ? 'auto' : '';
+      menu.style.bottom = above ? 'calc(100% + 6px)' : '';
+      menu.style.maxHeight = Math.max(120, Math.min(280, (above ? spaceAbove : spaceBelow) - 22)) + 'px';
+    }
   }
   function toggle() {
     if (!menu) return;
@@ -2388,8 +2713,13 @@ function setupRecencyPresets(strategy) {
     if (sliderShell) sliderShell.style.display = (presetId === 'custom') ? 'block' : 'none';
 
     if (presetId !== 'custom') {
+      // Presets always start at "now": Today = 0–0, Week = 0–7, Month = 0–30.
+      // Reset the min handle too, or a leftover custom min would leak in.
+      const minRangeEl = document.getElementById(`${strategy.id}-range-min`);
+      if (minRangeEl) {
+        minRangeEl.value = String(readershipToSliderPosition(minVal, minVal, maxVal, ticks));
+      }
       // Push the days value into the slider max range input (range-max carries the value).
-      const sliderScale = getReadershipSliderScale(ticks, minVal, maxVal);
       const position = readershipToSliderPosition(Math.round(days), minVal, maxVal, ticks);
       const maxRangeEl = document.getElementById(`${strategy.id}-range-max`);
       if (maxRangeEl) {
@@ -2751,3 +3081,5 @@ window.generateSearchStrategyHTML = generateSearchStrategyHTML;
 window.setupSearchStrategyEventListeners = setupSearchStrategyEventListeners;
 window.getSelectedSearchStrategies = getSelectedSearchStrategies; 
 window.referenceSection = referenceSection;
+
+

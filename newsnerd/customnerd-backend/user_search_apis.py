@@ -12,7 +12,7 @@ from difflib import SequenceMatcher
 import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
 from datetime import datetime, timezone
-from urllib.parse import parse_qs, quote_plus, unquote, urlparse
+from urllib.parse import parse_qs, quote_plus, unquote, urlencode, urlparse, urlunparse
 from pathlib import Path
 from collections import Counter
 
@@ -424,6 +424,14 @@ GENERATION_NT_RSS_URL = "https://news.google.com/rss/search?q=site:generation-nt
 
 FACTUALITY_DEFAULT = "high_or_very_high"
 GENERIC_QUERY_STOPWORDS = {
+    "and", "or", "not",
+    # Common English function words. Without these, a query like "memorials for
+    # the 25th anniversary" gets 'for'/'the' as match terms, every headline
+    # containing them "matches", and the query-based fallback never fires.
+    "the", "for", "are", "was", "were", "has", "have", "had", "its", "into",
+    "over", "under", "after", "before", "between", "their", "they", "them",
+    "who", "how", "why", "when", "where", "does", "did", "will", "would",
+    "can", "could", "should", "than", "then", "there", "here", "been",
     "latest", "recent", "today", "news", "update", "updates",
     "ultimas", "ultimos", "reciente", "recientes", "hoy", "noticias",
     "dernier", "derniers", "derniere", "dernieres", "aujourdhui", "nouvelles",
@@ -810,7 +818,16 @@ def _filter_articles_by_recency_window(articles, recency_days_min=None, recency_
         if age_days < normalized_min:
             too_new += 1
             continue
-        if age_days > normalized_max:
+        # age_days is floored, so "> max" alone would let a 2.9-day-old article
+        # through a 2-day window. Compare real elapsed time against the upper
+        # bound ("Today" = max 0 = last 24 hours).
+        published_dt = _parse_article_datetime((article or {}).get("publishedAt"))
+        if published_dt is not None:
+            elapsed_days = max(0.0, (now - published_dt).total_seconds() / 86400)
+            if elapsed_days > max(1, normalized_max):
+                too_old += 1
+                continue
+        elif age_days > normalized_max:
             too_old += 1
             continue
         kept.append(article)
@@ -1570,13 +1587,55 @@ def _collect_english_hybrid_articles(
     return output
 
 
+# Word characters plus Indic combining marks (vowel signs like ी, ो). Plain \w treats
+# those as non-letters and shreds Hindi words into single characters.
+_WORD_TOKEN_RE = r"(?:[^\W_]|[\u0900-\u097f])"
+
+
+def _term_is_cjk(term):
+    """True if the term contains Han, Kana or Hangul (scripts written without spaces)."""
+    return any(
+        "\u4e00" <= ch <= "\u9fff" or "\u3040" <= ch <= "\u30ff" or "\uac00" <= ch <= "\ud7af"
+        for ch in str(term or "")
+    )
+
+
+def _term_is_cyrillic(term):
+    term = str(term or "")
+    return bool(term) and all("\u0400" <= ch <= "\u04ff" for ch in term)
+
+
+def _term_matches(term, searchable_text, searchable_tokens):
+    """
+    Exact token match for most scripts, with two exceptions:
+    - CJK has no word spaces, so match by substring.
+    - Cyrillic is heavily inflected (экономика / экономики / экономический), so
+      match on a stem that drops up to the last 3 letters.
+    """
+    if _term_is_cjk(term):
+        return term in searchable_text
+    if _term_is_cyrillic(term) and len(term) >= 5:
+        stem = term[: max(4, len(term) - 3)]
+        return any(token.startswith(stem) for token in searchable_tokens)
+    return term in searchable_tokens
+
+
 def _build_query_terms(query_list):
     terms = set()
     for query in query_list:
-        normalized_query = _normalize_text(query)
+        # Query expansions may contain boolean syntax and negations, e.g.
+        # "(colombia OR colombian) AND (earthquake)" or "query -sports -movie".
+        # Negated terms must not become positive match terms, and the boolean
+        # operators themselves carry no relevance signal.
+        cleaned = re.sub(r"(?<!\S)-\S+", " ", str(query or ""))
+        cleaned = cleaned.replace("(", " ").replace(")", " ")
+        normalized_query = _normalize_text(cleaned)
         if not normalized_query:
             continue
-        for token in re.findall(r"[^\W_]{3,}", normalized_query, flags=re.UNICODE):
+        for token in re.findall(_WORD_TOKEN_RE + "+", normalized_query, flags=re.UNICODE):
+            # CJK words are often 2 characters; other scripts keep the 3-char floor.
+            if len(token) < 3 and not (len(token) >= 2 and _term_is_cjk(token)):
+                continue
             if token in GENERIC_QUERY_STOPWORDS:
                 continue
             terms.add(token)
@@ -1588,10 +1647,10 @@ def _build_query_terms(query_list):
 def _score_item_match(searchable_text, query_terms):
     if not query_terms:
         return 0, 0, 0
-    searchable_tokens = set(re.findall(r"[^\W_]{3,}", searchable_text, flags=re.UNICODE))
-    base_score = sum(1 for term in query_terms if term in searchable_tokens)
+    searchable_tokens = set(re.findall(_WORD_TOKEN_RE + "{3,}", searchable_text, flags=re.UNICODE))
+    base_score = sum(1 for term in query_terms if _term_matches(term, searchable_text, searchable_tokens))
     high_signal_terms = {t for t in query_terms if t not in HIGH_SIGNAL_GENERIC_TERMS}
-    high_signal_score = sum(1 for term in high_signal_terms if term in searchable_tokens)
+    high_signal_score = sum(1 for term in high_signal_terms if _term_matches(term, searchable_text, searchable_tokens))
     latam_score = sum(1 for term in LATAM_MATCH_TERMS if term in searchable_tokens)
     return base_score, high_signal_score, latam_score
 
@@ -2229,7 +2288,9 @@ def _append_recency_to_query(query, recency_days):
         return ""
     if re.search(r"\bwhen:\d+d\b", query_text, flags=re.IGNORECASE):
         return query_text
-    days = _normalize_recency_days(recency_days)
+    # Google News has no "when:0d"; a 0-day window ("Today") asks for the last
+    # day and the local recency filter then keeps only the last 24 hours.
+    days = max(1, _normalize_recency_days(recency_days))
     return f"{query_text} when:{days}d"
 
 
@@ -2284,11 +2345,16 @@ def _prepare_queries_for_source_language(query_list, target_language):
         if not query:
             continue
         raw_queries.append(query)
-        translated = translate_text_google(
-            query,
-            target_language=target_language,
-            source_language="auto",
-        )
+        if str(target_language or "").strip().lower() in {"en", "english"}:
+            # Queries are already English; a round trip through Google only burns
+            # rate limit (429s) and adds latency.
+            translated = query
+        else:
+            translated = translate_text_google(
+                query,
+                target_language=target_language,
+                source_language="auto",
+            )
         translated_queries.append((translated or query).strip())
 
         # Keep key named-entity terms (e.g., Starlink, NATO) as cross-language anchors.
@@ -2297,7 +2363,19 @@ def _prepare_queries_for_source_language(query_list, target_language):
                 continue
             anchor_terms.append(token)
 
-    query_terms = _build_query_terms(translated_queries + raw_queries + anchor_terms)
+    # Gate relevance on the user's original query (and its translation), not
+    # on LLM expansion variants: expansions add noisy positive terms (e.g.
+    # 'sports', 'celebrity') that let irrelevant headlines pass the filter.
+    gating_sources = []
+    if raw_queries:
+        gating_sources.append(raw_queries[0])
+    if translated_queries:
+        gating_sources.append(translated_queries[0])
+    first_anchor_terms = []
+    if raw_queries:
+        # Use cleaned original terms so anchors cannot reintroduce exclusions.
+        first_anchor_terms = list(_build_query_terms([raw_queries[0]]))
+    query_terms = _build_query_terms(gating_sources + first_anchor_terms)
     return raw_queries, translated_queries, query_terms
 
 
@@ -2326,6 +2404,20 @@ def _has_query_overlap(articles, query_terms):
         if score >= 1:
             return True
     return False
+
+
+def _count_query_overlap(articles, query_terms):
+    """Number of articles sharing at least one query term (all, if no terms)."""
+    if not articles:
+        return 0
+    if not query_terms:
+        return len(articles)
+    count = 0
+    for article in articles:
+        score, _hs, _ls = _score_item_match(_article_text_for_query_match(article), query_terms)
+        if score >= 1:
+            count += 1
+    return count
 
 
 def _convert_query_fallback_items_to_articles(
@@ -2548,7 +2640,11 @@ def _ensure_query_recall_articles(
     )
     diagnostics["curated_candidates"] = len(deduped_articles)
     diagnostics["recency_filter"] = recency_stats
-    if deduped_articles and _has_query_overlap(deduped_articles, query_terms):
+    # One stray headline sharing a single word must not count as good recall:
+    # require a few matches, otherwise fall through to the query-based fallback
+    # (which is merged with the curated candidates below).
+    min_curated_matches = max(1, _env_int("NEWSNERD_MIN_CURATED_MATCHES", 3))
+    if deduped_articles and _count_query_overlap(deduped_articles, query_terms) >= min_curated_matches:
         curated_match_count = len(deduped_articles)
         diagnostics["curated_match_count"] = curated_match_count
         diagnostics["curated_match_ratio"] = 1.0
@@ -2593,7 +2689,12 @@ def _ensure_query_recall_articles(
             if "news.google.com" in url:
                 url = _canonicalize_google_news_url(url)
                 article["url"] = url
-            if not _is_article_domain_allowed(url, allowed_domains):
+            domain_check_url = url
+            if "news.google.com" in url:
+                # Google's encoded redirect can't be decoded offline; judge the
+                # publisher by the domain the RSS item declared for it.
+                domain_check_url = str(article.get("resolved_source_url") or "").strip() or url
+            if not _is_article_domain_allowed(domain_check_url, allowed_domains):
                 continue
             constrained_fallback.append(article)
         fallback_articles = constrained_fallback
@@ -4805,6 +4906,33 @@ def _build_no_source_message(source_language, factuality):
     return "No sources are configured for the selected language and factuality filter."
 
 
+def _add_recency_to_google_site_feeds(source_profiles, recency_days_max):
+    """
+    Curated sources defined as Google News `site:` searches return the oldest
+    matches first unless the query carries a `when:Nd` term (e.g. site:cgtn.com
+    alone returned items 100-3000 days old). Append the recency window to those
+    feed URLs so the newest items are what we fetch.
+    """
+    days = max(1, _normalize_recency_days(recency_days_max))
+    rewritten = []
+    for profile in source_profiles or []:
+        profile = dict(profile or {})
+        new_urls = []
+        for url in profile.get("urls") or []:
+            url = str(url or "")
+            parsed = urlparse(url)
+            if parsed.netloc == "news.google.com" and parsed.path.startswith("/rss/search"):
+                params = parse_qs(parsed.query, keep_blank_values=True)
+                q = (params.get("q") or [""])[0]
+                if re.search(r"\bsite:", q, flags=re.IGNORECASE) and not re.search(r"\bwhen:\d+[dhm]\b", q, flags=re.IGNORECASE):
+                    params["q"] = [f"{q} when:{days}d"]
+                    url = urlunparse(parsed._replace(query=urlencode({k: v[0] for k, v in params.items()}, safe=":")))
+            new_urls.append(url)
+        profile["urls"] = new_urls
+        rewritten.append(profile)
+    return rewritten
+
+
 def get_source_profiles_for_filtering(
     source_language="english",
     factuality=FACTUALITY_DEFAULT,
@@ -5026,6 +5154,7 @@ def collect_articles(
         "english": _collect_english_hybrid_articles,
     }
     collector_fn = collector_map.get(normalized_source, _collect_english_articles)
+    source_profiles = _add_recency_to_google_site_feeds(source_profiles, normalized_recency_max_days)
 
     if collector_fn is _collect_english_articles:
         collector_result = collector_fn(

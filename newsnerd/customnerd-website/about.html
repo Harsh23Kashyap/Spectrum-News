@@ -8,7 +8,7 @@
     <meta http-equiv="Expires" content="0">
 
     <!-- Unified design tokens (same as home page). -->
-    <link rel="stylesheet" type="text/css" href="index.css?v=20260718_07">
+    <link rel="stylesheet" type="text/css" href="index.css?v=20260927_10">
     <!-- Page-specific layout for the About body. -->
     <link rel="stylesheet" type="text/css" href="about.css?v=20260718_07">
     <link href="https://fonts.googleapis.com/css?family=Open+Sans" rel="stylesheet">
@@ -21,7 +21,7 @@
 
         <!-- Navigation Bar (matches home page) -->
         <header class="nn-nav">
-            <a class="nn-brand" href="index.html"></a>
+            <a class="nn-brand" href="index.html" aria-label="NewsNerd home"><span class="nn-brand-mark" aria-hidden="true">N</span><span>NewsNerd</span></a>
             <nav class="nn-links">
                 <a href="index.html">Home</a>
                 <a href="about.html" class="active">About</a>
@@ -33,7 +33,7 @@
         <section class="nn-hero" id="nn-hero">
             <span class="nn-eyebrow">About</span>
             <h1>NewsNerd</h1>
-            <p class="nn-lede">Today's news, answered from trusted journalism.</p>
+            <p class="nn-lede">News questions, answered with cited reporting.</p>
         </section>
 
         <!-- Body content -->
@@ -41,23 +41,24 @@
             <div class="nn-prose">
                 <h2>About</h2>
                 <p>
-                    NewsNerd is an LLM-powered research assistant that turns a plain-language
-                    question into a sourced answer grounded in real journalism. We pull from
-                    verified news organizations, surface the underlying references, and let
-                    the reader trust the synthesis because they can see the citations.
+                    NewsNerd is an LLM-powered research assistant that searches selected publishers
+                    and drafts an answer from the articles it reads. Citations show which articles
+                    were used, but they do not by themselves prove every claim. Open Article Analysis
+                    and the original publisher page to check an important claim.
                 </p>
 
                 <h2>How it works</h2>
                 <p>
-                    You ask a question. We refine it into targeted search queries, fetch recent
-                    articles from trusted outlets, and a language model reads those articles to
-                    write a single, well-cited answer. Every claim points back to its source —
-                    no hand-waving, no hallucinated citations.
+                    You ask a question. The app builds search queries, collects recent articles from
+                    selected publishers, screens them for relevance, and drafts a cited answer
+                    from the material it could read. Publisher labels come from an internal catalog;
+                    readership estimates are a static CSV snapshot, not live audience data.
+                    <a href="source-catalog.html">See the source catalog and methods</a>.
                 </p>
 
                 <h2>What you can tune</h2>
                 <ul class="nn-list">
-                    <li>Source language and country scope.</li>
+                    <li>Source language.</li>
                     <li>Factuality floor (Recommended / Strict / Custom matrix).</li>
                     <li>Audience size and recency window.</li>
                     <li>Presentation language for the final answer.</li>
@@ -68,8 +69,8 @@
             <div class="nn-team-grid">
 
                 <article class="nn-team-card">
-                    <div class="nn-team-icon" aria-hidden="true">
-                        <i class="fas fa-user-graduate"></i>
+                    <div class="nn-team-icon nn-team-icon--photo">
+                        <img src="assets/dennis.jpg" alt="Professor Dennis Shasha" width="64" height="64" loading="lazy">
                     </div>
                     <h3>Professor Dennis Shasha</h3>
                     <p>
@@ -80,10 +81,10 @@
                 </article>
 
                 <article class="nn-team-card">
-                    <a class="nn-team-icon nn-team-icon--link"
+                    <a class="nn-team-icon nn-team-icon--link nn-team-icon--photo"
                        href="https://linkedin.com/in/harsh-kashyap" target="_blank" rel="noopener"
                        aria-label="Harsh Kashyap on LinkedIn">
-                        <i class="fas fa-code" aria-hidden="true"></i>
+                        <img src="assets/harsh.jpg" alt="" width="64" height="64" loading="lazy">
                     </a>
                     <h3>
                         <a class="nn-team-link"
@@ -99,13 +100,21 @@
                 </article>
 
                 <article class="nn-team-card">
-                    <div class="nn-team-icon" aria-hidden="true">
-                        <i class="fas fa-code"></i>
-                    </div>
-                    <h3>Vedant Pradhan</h3>
+                    <a class="nn-team-icon nn-team-icon--link"
+                       href="https://www.linkedin.com/in/vedant-pradhan-28bb9b270/" target="_blank" rel="noopener"
+                       aria-label="Vedant Pradhan on LinkedIn">
+                        <i class="fas fa-code" aria-hidden="true"></i>
+                    </a>
+                    <h3>
+                        <a class="nn-team-link"
+                           href="https://www.linkedin.com/in/vedant-pradhan-28bb9b270/" target="_blank" rel="noopener">
+                            Vedant Pradhan
+                        </a>
+                    </h3>
                     <p>
-                        Department of Computer Science<br>
-                        Computer Science<br>
+                        Department of Electrical and Computer Engineering<br>
+                        Computer Engineering<br>
+                        Tandon School of Engineering<br>
                         New York University
                     </p>
                 </article>

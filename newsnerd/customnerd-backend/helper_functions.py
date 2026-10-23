@@ -1080,7 +1080,7 @@ def _infer_content_access(cleaned_text: str) -> str:
 
 def _build_reference_article(article: Dict[str, Any]) -> Dict[str, Any]:
     article = article or {}
-    resolved_source_url = str(article.get('resolved_source_url') or article.get('url') or '').strip()
+    resolved_source_url = _resolve_canonical_article_url(str(article.get('resolved_source_url') or article.get('url') or '').strip())
     url = resolved_source_url or str(article.get('url') or '').strip()
     lead_text = str(
         article.get('description_original')
@@ -1093,6 +1093,20 @@ def _build_reference_article(article: Dict[str, Any]) -> Dict[str, Any]:
     content_access = "headline_lead_only"
     if url:
         fetched_text, content_access = url_to_summary(url)
+        if content_access != "full_text" and _is_google_news_url(url):
+            # Search only for the same publisher and headline. Do not treat a
+            # Google wrapper or a lookalike from another outlet as article text.
+            publisher_url = _resolve_article_page_from_search(
+                article.get('title_original') or article.get('title') or '',
+                source_url=url,
+                source_name=article.get('source') or article.get('journal') or '',
+            )
+            if publisher_url and not _is_google_news_url(publisher_url):
+                page_text, page_access = url_to_summary(publisher_url)
+                if page_access == "full_text":
+                    url = publisher_url
+                    resolved_source_url = publisher_url
+                    fetched_text, content_access = page_text, page_access
 
     text_for_summary = fetched_text if content_access == "full_text" else (lead_text or fetched_text)
     new_summary = _build_fast_reference_summary(text_for_summary)
@@ -1138,38 +1152,32 @@ def process_articles_by_url(articles):
         return list(executor.map(_build_reference_article, articles_list))
 
 def url_to_summary(url: str):
+    """Fetch publisher text directly; a Google News HTML shell is not evidence."""
     if not url:
         return "", "headline_lead_only"
-
-    cmd = [
-        "sh",
-        "-c",
-        (
-            'curl -sL --max-time 8 --connect-timeout 4 '
-            '--retry 1 --retry-delay 1 '
-            '--user-agent "Mozilla/5.0 (compatible; NewsNerd/1.0)" '
-            f'"{url}" | lynx -stdin -dump'
-        ),
-    ]
+    resolved = _resolve_canonical_article_url(url)
+    if _is_google_news_url(resolved):
+        return "", "headline_lead_only"
     try:
-        result = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            errors="replace",
-            timeout=12,
+        import trafilatura
+        response = requests.get(
+            resolved,
+            timeout=10,
+            headers={"User-Agent": "Mozilla/5.0 (compatible; NewsNerd/1.0)"},
         )
-    except Exception:
+        response.raise_for_status()
+        if "html" not in response.headers.get("Content-Type", "").lower():
+            return "", "headline_lead_only"
+        extracted = trafilatura.extract(
+            response.text, include_comments=False, include_tables=False
+        ) or ""
+        cleaned = clean_text(extracted)
+        if not cleaned or "access denied" in cleaned.lower()[:300] or "enable javascript and cookies" in cleaned.lower()[:300]:
+            return "", "headline_lead_only"
+        return cleaned[:10000], _infer_content_access(cleaned)
+    except Exception as exc:
+        logging.info("Article text unavailable for %s: %s", resolved[:150], exc)
         return "", "headline_lead_only"
-
-    if result.returncode != 0:
-        return "", "headline_lead_only"
-
-    text = result.stdout or ""
-    cleaned = clean_text(text)
-    if not cleaned:
-        return "", "headline_lead_only"
-    return cleaned, _infer_content_access(cleaned)
 
 
 def _extract_thumbnail_from_url(url: str) -> str:
@@ -1329,26 +1337,18 @@ def _extract_thumbnail_from_url(url: str) -> str:
 
 
 def _resolve_canonical_article_url(url: str) -> str:
+    """Decode Google News wrappers; never pretend a wrapper is a publisher URL."""
     url = str(url or "").strip()
-    if not url:
-        return ""
-    if "news.google.com" not in url:
+    if not url or "news.google.com" not in url:
         return url
-    for method in ("head", "get"):
-        try:
-            request_fn = requests.head if method == "head" else requests.get
-            response = request_fn(
-                url,
-                allow_redirects=True,
-                timeout=6,
-                headers={"User-Agent": "Mozilla/5.0 (compatible; NewsNerd/1.0)"},
-                **({"stream": True} if method == "get" else {})
-            )
-            candidate = str(response.url or "").strip()
-            if candidate and "news.google.com" not in candidate:
-                return candidate
-        except Exception:
-            continue
+    try:
+        from googlenewsdecoder import gnewsdecoder
+        result = gnewsdecoder(url, interval=0.1)
+        candidate = str(result.get("decoded_url") or "").strip()
+        if result.get("success") and candidate.startswith(("https://", "http://")) and not _is_google_news_url(candidate):
+            return candidate
+    except Exception as exc:
+        logging.warning("Google News article URL decode unavailable: %s", exc)
     return url
 
 
@@ -1861,12 +1861,22 @@ def relevance_classifier(article: Dict[str, Any], user_query: str) -> tuple[str,
 
     # 2. Safely get the abstract, with fallbacks to summary and title
     content_for_relevance = _coerce_to_str(article.get("abstract"))
-    if not content_for_relevance or len(content_for_relevance) < 20:
+    if _coerce_to_str(article.get("content_access")) == "full_text" and article.get("summary"):
+        content_for_relevance = _coerce_to_str(article.get("summary"))
+    elif not content_for_relevance or len(content_for_relevance) < 20:
         content_for_relevance = _coerce_to_str(article.get("summary"))
     if not content_for_relevance or len(content_for_relevance) < 20:
         content_for_relevance = _coerce_to_str(article.get("title"))
     if not content_for_relevance:
         content_for_relevance = "No content available."
+    # The title supplies the named event, place and actors. Many feeds put
+    # only a generic lead in abstract; dropping the title made a real UNGA
+    # story look like an unrelated funding item to the classifier.
+    content_for_relevance = (
+        f"Title: {_coerce_to_str(article.get('title_original') or article.get('title'))}\n"
+        f"Publisher: {_coerce_to_str(article.get('source') or article.get('journal'))}\n"
+        f"Article text: {content_for_relevance[:3000]}"
+    )
 
     # 3. Classify relevance using the retryable OpenAI wrapper
     relevance_prompt = (
@@ -1890,9 +1900,10 @@ def relevance_classifier(article: Dict[str, Any], user_query: str) -> tuple[str,
             temperature=0.1
         )
 
-    # 4. Parse the response
+    # Fail closed on an empty/ambiguous classifier response; only an
+    # explicit yes may put an article into the answer's evidence pool.
     first_word = relevance_raw.split()[0].strip(string.punctuation).lower() if relevance_raw else ""
-    article_is_relevant = first_word not in {"no", "n"}
+    article_is_relevant = first_word in {"yes", "y"}
 
     return article_id, article_is_relevant, article
 
@@ -2573,8 +2584,11 @@ def print_referenced_articles(final_output, json_data):
             or ''
         )
         normalized_date = str(raw_date).strip() if raw_date is not None else ''
-        resolved_source_url = str(article.get('resolved_source_url') or article.get('url') or '').strip()
-        citation_url = resolved_source_url or str(article.get('url') or '').strip()
+        raw_source_url = str(article.get('resolved_source_url') or article.get('url') or '').strip()
+        citation_url = _resolve_canonical_article_url(raw_source_url)
+        # A Google wrapper can still be used as a fallback for navigation,
+        # but it is not mislabeled as a verified publisher URL.
+        resolved_source_url = citation_url if citation_url and not _is_google_news_url(citation_url) else ""
         thumbnail_url = _existing_article_thumbnail(article or {})
         return {
             "title": article.get('title', ''),
@@ -2593,6 +2607,7 @@ def print_referenced_articles(final_output, json_data):
             "source_factuality": article.get('source_factuality', ''),
             "content_access": article.get('content_access', ''),
             "citation_scope_note": article.get('citation_scope_note', ''),
+            "url_resolution_status": "publisher" if resolved_source_url else "google_news_wrapper_unresolved",
             "thumbnail_url": thumbnail_url,
             "image_url": thumbnail_url,
             "resolved_thumbnail_url": thumbnail_url,
@@ -2744,29 +2759,17 @@ def print_referenced_articles(final_output, json_data):
         else:
             print(f"❌ NO RELIABLE MATCH for: {ref_line}")
 
-    # Always include all retrieved articles.
-    # Keep matched references first (if any), then append remaining unique articles.
+    # A collected article is not a citation. Only references the synthesis
+    # actually named belong in the citation payload; unmatched items remain
+    # discovery data and cannot inflate the evidence count.
     final_citations = []
     seen = set()
-
     for payload in matched_articles:
         key = citation_key(payload)
         if key in seen:
             continue
         seen.add(key)
         final_citations.append(payload)
-
-    for article in json_data or []:
-        payload = to_citation_payload(article or {})
-        if thumbnail_fallback_budget > 0:
-            thumbnail_fallback_budget -= 1
-            payload, enriched = maybe_enrich_thumbnail(payload)
-        key = citation_key(payload)
-        if key in seen:
-            continue
-        seen.add(key)
-        final_citations.append(payload)
-
     return final_citations
 
 # Function to recursively replace the invalid values with "Not Available"

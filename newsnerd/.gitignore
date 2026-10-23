@@ -23,6 +23,7 @@ customnerd-backend/nerd_engine_venv.zip
 customnerd-backend/variables.env
 customnerd-backend/variables.dev.env
 customnerd-backend/variables.prod.env
+customnerd-backend/qa_log.sqlite3
 customnerd-backend/saved_states/*/variables.env
 customnerd-backend/ATT*.env
 !customnerd-backend/variables.env.example

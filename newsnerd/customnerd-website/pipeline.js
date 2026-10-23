@@ -194,7 +194,7 @@
     // Drop the "finalized" state from a previous run so the live pulse +
     // shimmer rows show again.
     const sourcesAside = document.getElementById('nn-doc-sources');
-    if (sourcesAside) sourcesAside.classList.remove('is-finalized');
+    if (sourcesAside) { sourcesAside.classList.remove('is-finalized','has-rejected','show-rejected'); const old = sourcesAside.querySelector('.nn-rejected-toggle'); if (old) old.remove(); }
     const sourcesList = getSourcesList();
     if (sourcesList) sourcesList.hidden = true;
     try {
@@ -263,16 +263,42 @@
     hideLiveSources();
   }
 
+  const scoredSourceKeys = new Set();
+
   function resetLiveSources() {
     const list = getLiveSourcesList();
     const count = getLiveSourcesCount();
     const panel = getLiveSourcesPanel();
     if (list) list.innerHTML = '';
-    if (count) count.textContent = '0 collected';
+    scoredSourceKeys.clear();
+    if (count) count.textContent = '0 collected · 0 screened · 0 cited';
     if (panel) {
       panel.classList.add('is-empty');
-      panel.classList.remove('is-has-sources');
+      panel.classList.remove('is-has-sources','is-finalized','has-rejected','show-rejected');
+      panel.querySelector('.nn-rejected-toggle')?.remove();
     }
+  }
+
+  // Merge later events for the same publisher and exact headline even when
+  // the discovered Google News wrapper changes to a publisher URL.
+  function sourceIdentity(citation) {
+    if (!citation) return '';
+    const publisher = String(citation.source || citation.journal || '').trim().toLowerCase();
+    const headline = String(citation.title_original || citation.title || '').trim().toLowerCase()
+      .normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    return publisher && headline ? publisher + '|' + headline : '';
+  }
+
+  function findLiveSource(citation) {
+    const list = getLiveSourcesList();
+    if (!list || !citation) return null;
+    const url = String(citation.url || '');
+    const identity = sourceIdentity(citation);
+    return [...list.getElementsByClassName('nn-pipeline-live-source')].find((item) =>
+      (url && item.getAttribute('data-url') === url &&
+        (!citation.source || item.getAttribute('data-source') === citation.source)) ||
+      (identity && item.getAttribute('data-identity') === identity)
+    ) || null;
   }
 
   // Append a single discovered source to the live right-side panel.
@@ -282,6 +308,10 @@
     const count = getLiveSourcesCount();
     const panel = getLiveSourcesPanel();
     if (!list || !panel) return;
+    if (findLiveSource(citation)) {
+      updateLiveSource(citation);
+      return;
+    }
     const sourceName = (citation && (citation.source || citation.journal)) || 'Reference';
     const title = (citation && (citation.title_original || citation.title)) || sourceName;
     // Snippet falls back to summary, then to a derivative of the source
@@ -294,6 +324,7 @@
     const li = document.createElement('li');
     li.className = 'nn-pipeline-live-source';
     li.setAttribute('data-url', (citation && citation.url) || '');
+    li.setAttribute('data-identity', sourceIdentity(citation));
     li.setAttribute('data-source', String(sourceName));
     // Pull bias/factuality once so we can pick the avatar color.
     const gn = citation && citation._groundnews;
@@ -407,24 +438,34 @@
   // — typically source_organized (adds summary) or source_scored (sets
   // is_relevant). Falls back to pushLiveSource if the source was not
   // seen during the discover phase.
-  function updateLiveSource(citation) {
+  function updateLiveSource(citation, scored = false) {
+    if (scored) scoredSourceKeys.add(sourceIdentity(citation) || String(citation.url || '').trim().toLowerCase());
     const list = getLiveSourcesList();
     if (!list || !citation) return;
-    const url = citation.url || '';
-    let target = null;
-    if (url) {
-      const items = list.getElementsByClassName('nn-pipeline-live-source');
-      for (let i = 0; i < items.length; i++) {
-        if (items[i].getAttribute('data-url') === url) {
-          target = items[i];
-          break;
-        }
-      }
-    }
+    const target = findLiveSource(citation);
     if (!target) {
       // Not in the panel yet — append it.
       pushLiveSource(citation);
       return;
+    }
+    // Prefer a publisher destination over the original Google wrapper.
+    const newUrl = String(citation.url || '');
+    if (newUrl && /^https?:\/\//i.test(newUrl)) {
+      const previousUrl = target.getAttribute('data-url') || '';
+      const oldWrapper = /https?:\/\/news\.google\.com\//i.test(previousUrl);
+      const newWrapper = /https?:\/\/news\.google\.com\//i.test(newUrl);
+      if (!previousUrl || (oldWrapper && !newWrapper)) {
+        target.setAttribute('data-url', newUrl);
+        const link = target.querySelector('.nn-pipeline-live-source-preview-link');
+        if (link) {
+          link.href = newUrl;
+          const host = new URL(newUrl).hostname.replace(/^www\./, '');
+          const label = link.querySelector('.nn-pipeline-live-source-preview-link-text');
+          if (label) label.textContent = 'Read on ' + host.split('.').slice(-2).join('.');
+          const domain = target.querySelector('.nn-pipeline-live-source-preview-domain');
+          if (domain) domain.firstChild.textContent = host;
+        }
+      }
     }
     // Update the snippet if we have a better one.
     const snippet = citation.snippet || citation.summary || '';
@@ -446,6 +487,10 @@
       target.classList.remove('is-irrelevant');
       target.classList.add('is-relevant');
     }
+    // Once evaluated, keep rejected discovery visible only in an explicit
+    // disclosure. An unrelated sports headline must not dominate the query.
+    const livePanel = getLiveSourcesPanel();
+    if (livePanel && citation.is_relevant === false) { livePanel.classList.add('has-rejected'); markSourcesFinalized(); }
     // Refresh groundnews pills (in case _groundnews was enriched after discover).
     const body = target.querySelector('.nn-pipeline-live-source-body');
     let pillsHost = target.querySelector('.nn-pipeline-live-source-pills');
@@ -470,6 +515,20 @@
     const counter = getLiveSourcesCount();
     if (panel) {
       panel.classList.add('is-finalized');
+      const list = getLiveSourcesList();
+      const rejected = list ? list.querySelectorAll('.nn-pipeline-live-source.is-irrelevant').length : 0;
+      let disclosure = panel.querySelector('.nn-rejected-toggle');
+      if (rejected && !disclosure) {
+        disclosure = document.createElement('button');
+        disclosure.type = 'button'; disclosure.className = 'nn-rejected-toggle';
+        disclosure.setAttribute('aria-expanded', 'false');
+        disclosure.addEventListener('click', () => {
+          const open = panel.classList.toggle('show-rejected');
+          disclosure.setAttribute('aria-expanded', String(open));
+        });
+        list.parentNode.insertBefore(disclosure, list);
+      }
+      if (disclosure) { disclosure.textContent = rejected + ' not approved (off-topic or uncertain)' + (panel.classList.contains('show-rejected') ? ' · Hide' : ' · Show'); disclosure.hidden = rejected === 0; }
     }
     refreshUsedCount();
   }
@@ -481,28 +540,14 @@
     const counter = getLiveSourcesCount();
     const list = getLiveSourcesList();
     if (!counter || !list) return;
-    const items = list.getElementsByClassName('nn-pipeline-live-source');
-    let used = 0;
-    let total = items.length;
-    for (let i = 0; i < items.length; i++) {
-      if (items[i].classList.contains('is-relevant')) used++;
-    }
-    updateCountText(total, used);
+    const items = [...list.getElementsByClassName('nn-pipeline-live-source')];
+    updateCountText(items.length, scoredSourceKeys.size);
   }
 
-  function updateCountText(total, used) {
+  function updateCountText(total, screened) {
     const counter = getLiveSourcesCount();
     if (!counter) return;
-    if (used < 0) {
-      // Streaming: relevance not yet known
-      counter.textContent = total + (total === 1 ? ' source found' : ' sources found');
-    } else if (used === 0 && total === 0) {
-      counter.textContent = '0 sources found';
-    } else if (used === 0) {
-      counter.textContent = '0 of ' + total + ' sources used';
-    } else {
-      counter.textContent = used + ' of ' + total + ' sources used';
-    }
+    counter.textContent = total + ' collected · ' + (screened < 0 ? 'screening pending' : screened + ' screened') + ' · citing pending';
   }
 
   // Pick a stable background colour for the avatar. Bias slug wins so the
@@ -743,7 +788,7 @@
     if (!items.length) {
       sourcesProgress.hidden = true;
       sourcesList.hidden = false;
-      sourcesList.innerHTML = '<p class="nn-doc-empty">No sources available.</p>';
+      if (!sourcesList.querySelector('.nn-doc-source-group')) sourcesList.innerHTML = '<p class="nn-doc-empty">No sources available.</p>';
       return;
     }
     sourcesProgress.innerHTML = '';
@@ -841,6 +886,7 @@
     pushLiveSource,
     updateLiveSource,
     markSourcesFinalized,
+    screenedCount: () => scoredSourceKeys.size,
     resetLiveSources,
     hideLiveSources,
     scheduleCollapse,

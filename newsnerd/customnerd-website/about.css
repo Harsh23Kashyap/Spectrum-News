@@ -174,3 +174,14 @@
   color: var(--accent);
   transform: translateY(-1px);
 }
+
+/* Small page-specific entrance details, rather than permanent motion. */
+@keyframes nn-about-rule { from { transform: scaleX(0); opacity: .5; } to { transform: scaleX(1); opacity: 1; } }
+.nn-team-title::after { content: ''; display: block; width: 40px; height: 2px; margin: 12px auto 0; background: var(--accent); transform-origin: center; animation: nn-about-rule .55s cubic-bezier(.2,.75,.25,1) both; }
+.nn-team-icon--link { transition: transform .22s ease, box-shadow .22s ease; }
+.nn-team-icon--link:hover, .nn-team-icon--link:focus-visible { transform: translateY(-2px) scale(1.03); box-shadow: 0 9px 20px rgba(37,99,235,.2); }
+@media(prefers-reduced-motion:reduce) { .nn-team-title::after { animation: none; } .nn-team-icon--link { transition: none; } }
+
+/* DietChat portraits: keep the same source photos inside NewsNerd's avatar circles. */
+.nn-team-icon--photo { overflow: hidden; background: var(--surface); }
+.nn-team-icon--photo img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }

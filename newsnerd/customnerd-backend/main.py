@@ -16,8 +16,10 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import math
 import uuid
 import json
+import csv
 from urllib.parse import unquote
 import time
+import threading
 import re
 from collections import Counter
 import unicodedata
@@ -150,9 +152,7 @@ def check_missing_api_keys():
             del all_warnings['OPENAI_API_KEY']
     
     # Check for other optional but commonly used API keys
-    optional_keys = {
-        'ENTREZ_EMAIL': 'Entrez Email (required for PubMed)'
-    }
+    optional_keys = {}
     
     for key, description in optional_keys.items():
         key_value = os.getenv(key, '').strip('"').strip()
@@ -173,6 +173,64 @@ update_queues = defaultdict(asyncio.Queue)
 session_status = {}
 session_final_payloads = {}
 session_last_update_ts = {}
+JOB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "job_state")
+os.makedirs(JOB_DIR, exist_ok=True)
+_job_lock = threading.RLock()
+
+class JobCancelled(Exception):
+    pass
+
+def _job_path(session_id):
+    return os.path.join(JOB_DIR, f"{uuid.UUID(str(session_id))}.json")
+
+def _read_job(session_id):
+    try:
+        with open(_job_path(session_id), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError, TypeError):
+        return None
+
+def _write_job(session_id, status, stage, result=None):
+    with _job_lock:
+        path = _job_path(session_id)
+        state = _read_job(session_id) or {"session_id": str(session_id), "created_at": time.time()}
+        state.update(status=status, stage=stage, updated_at=time.time())
+        if result is not None:
+            state["result"] = result
+        tmp = f"{path}.{threading.get_ident()}.tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(state, f, ensure_ascii=False)
+        os.replace(tmp, path)
+        return state
+
+def _job_checkpoint(session_id, stage):
+    with _job_lock:
+        state = _read_job(session_id)
+        if state and state.get("status") == "canceled":
+            raise JobCancelled(f"Search stopped before {stage}")
+        if state and state.get("status") == "running":
+            _write_job(session_id, "running", stage)
+
+def _complete_job(session_id, result):
+    with _job_lock:
+        if (_read_job(session_id) or {}).get("status") == "canceled":
+            raise JobCancelled("Search stopped before completion")
+        _write_job(session_id, "completed", "complete", result)
+
+# Best-effort restart recovery: a killed worker cannot resume its Python stack.
+# Keep completed and canceled jobs; expose interrupted ones honestly.
+for _filename in os.listdir(JOB_DIR):
+    if not re.fullmatch(r"[0-9a-f-]{36}\.json", _filename):
+        continue
+    try:
+        _session = _filename[:-5]
+        _state = _read_job(_session)
+        if _state and _state.get("status") == "running":
+            _write_job(_session, "interrupted", _state.get("stage", "unknown"), {
+                "end_output": "Search interrupted by a server restart. Please search again.", "citations_obj": []})
+    except (ValueError, OSError):
+        pass
+
 app = FastAPI()
 
 BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -602,6 +660,33 @@ def build_multilingual_output(english_text, source_language, presentation_langua
     )
 
 
+def _is_explicit_opinion_article(article):
+    """Exclude clearly marked commentary from event synthesis, not inferred viewpoints."""
+    if not isinstance(article, dict):
+        return False
+    from urllib.parse import urlsplit
+    title = str(article.get("title_original") or article.get("title") or "")
+    label = str(article.get("article_type") or article.get("category") or "").strip().lower()
+    if label in {"opinion", "editorial", "commentary", "column"}:
+        return True
+    url = str(article.get("resolved_source_url") or article.get("url") or "")
+    try:
+        path = urlsplit(url).path.lower()
+    except ValueError:
+        path = ""
+    if re.search(r"/(opinion|editorial|commentary|columns?)(/|$)", path):
+        return True
+    return bool(re.match(r"^\s*(opinion|editorial|commentary)\s*[:|—-]", title, re.I))
+
+
+def _filter_explicit_opinion_for_event_query(articles, question):
+    """Keep editorials only when the reader asks for viewpoints, not news events."""
+    if re.search(r"\b(opinion|editorial|commentary|analysis|perspective|viewpoint|reaction|column)\b", str(question or ""), re.I):
+        return list(articles or []), 0
+    kept = [article for article in (articles or []) if not _is_explicit_opinion_article(article)]
+    return kept, len(articles or []) - len(kept)
+
+
 def format_evidence_coverage_block(source_language, factuality, collected_count, relevant_count, used_count, source_names):
     if isinstance(source_language, (list, tuple, set)):
         source_label = ", ".join(normalize_source_languages(source_language))
@@ -738,7 +823,9 @@ def _env_int(name, default):
 
 
 def _simple_query_tokens(text):
-    return re.findall(r"[a-z0-9]+", str(text or "").lower())
+    # Unicode-aware: an ASCII-only pattern yields no tokens for Cyrillic, CJK,
+    # Devanagari, etc., which made the prefilter drop every article.
+    return re.findall(r"(?:[^\W_]|[ऀ-ॿ])+", str(text or "").lower())
 
 
 def _dedupe_query_list(query_list, max_items=10):
@@ -799,7 +886,7 @@ def _build_adaptive_retrieval_plan(query_text, language_count):
         collect_per_language = 22
         prefilter_keep_per_language = 14
         organize_per_language = 12
-        min_prefilter_score = 1
+        min_prefilter_score = 2
     elif detailed:
         collect_per_language = 12
         prefilter_keep_per_language = 8
@@ -922,6 +1009,85 @@ def _score_article_fast(article, query_terms, exact_phrase):
     return score
 
 
+def _dedupe_article_variants(articles):
+    """Keep one publisher/title variant even when feed links differ.
+
+    Cross-publisher coverage remains separate evidence. This is only exact
+    normalized headline matching, not semantic deduplication.
+    """
+    output = []
+    seen_urls = set()
+    seen_headlines = set()
+    for article in articles or []:
+        if not isinstance(article, dict):
+            continue
+        url = str(article.get("resolved_source_url") or article.get("url") or "").strip().lower()
+        title = str(article.get("title_original") or article.get("title") or "").strip().lower()
+        title = re.sub(r"[^\w]+", " ", title, flags=re.UNICODE).strip()
+        source = article.get("source") or ""
+        if isinstance(source, dict):
+            source = source.get("name") or source.get("title") or ""
+        publisher = str(source).strip().lower()
+        if not publisher and url:
+            from urllib.parse import urlsplit
+            publisher = str(urlsplit(url).hostname or "").removeprefix("www.")
+        headline_key = (publisher, title) if publisher and title else None
+        if (url and url in seen_urls) or (headline_key and headline_key in seen_headlines):
+            continue
+        if not (url or title):
+            continue
+        output.append(article)
+        if url:
+            seen_urls.add(url)
+        if headline_key:
+            seen_headlines.add(headline_key)
+    return output
+
+
+def fix_mojibake(text):
+    """Repair UTF-8 text that was decoded as cp1252/latin-1 (e.g. 'Â ' and 'â€™')."""
+    value = str(text or "")
+    if not any(mark in value for mark in ("Â", "Ã", "â€")):
+        return value
+    try:
+        fixed = value.encode("cp1252").decode("utf-8")
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        fixed = value.replace("Â", "")
+    return re.sub(r"[   ]+", " ", fixed)
+
+
+def _query_anchor_terms(user_query):
+    """Named entities in the query (capitalised words or acronyms, not the first word).
+    Articles must mention them, so a verb like 'expand' cannot pull in unrelated stories."""
+    words = re.findall(r"[A-Za-z0-9][A-Za-z0-9'-]*", str(user_query or ""))
+    anchors = []
+    for index, word in enumerate(words):
+        clean = word.lower().strip("'-")
+        if len(clean) < 3 or clean in ADAPTIVE_QUERY_STOPWORDS:
+            continue
+        if (index > 0 and word[0].isupper()) or (len(word) >= 2 and word.isupper()):
+            anchors.append(clean)
+    return list(dict.fromkeys(anchors))
+
+
+def _anchor_filter(articles, anchors):
+    """Keep articles that mention every anchor, else any anchor, else nothing."""
+    if not anchors:
+        return list(articles)
+
+    def text_of(article):
+        return " ".join(
+            str((article or {}).get(key) or "")
+            for key in ("title_original", "title", "description_original", "description")
+        ).lower()
+
+    texts = [(article, text_of(article)) for article in articles]
+    every = [a for a, t in texts if all(x in t for x in anchors)]
+    if every:
+        return every
+    return [a for a, t in texts if any(x in t for x in anchors)]
+
+
 def _fast_prefilter_articles(articles, user_query, adaptive_plan):
     pool = list(articles or [])
     if not pool:
@@ -951,34 +1117,64 @@ def _fast_prefilter_articles(articles, user_query, adaptive_plan):
 
     query_terms = [
         token for token in _simple_query_tokens(user_query)
-        if len(token) >= 3 and token not in ADAPTIVE_QUERY_STOPWORDS
+        if (len(token) >= 3 or (len(token) >= 2 and not token.isascii()))
+        and token not in ADAPTIVE_QUERY_STOPWORDS
+    ]
+    # Cyrillic is heavily inflected; match on a stem (substring) rather than the full word.
+    query_terms = [
+        t[: max(4, len(t) - 3)] if len(t) >= 5 and all("Ѐ" <= ch <= "ӿ" for ch in t) else t
+        for t in query_terms
     ]
     exact_phrase = str(user_query or "").strip().lower()
+    if not query_terms and not exact_phrase:
+        return pool, {
+            "input_count": len(pool),
+            "kept_count": len(pool),
+            "dropped_count": 0,
+            "query_terms": [],
+            "gate_enabled": True,
+            "skipped": True,
+        }
     short_or_ambiguous = bool((adaptive_plan or {}).get("short_or_ambiguous"))
     min_score = int((adaptive_plan or {}).get("min_prefilter_score", 1))
     keep_per_language = int((adaptive_plan or {}).get("prefilter_keep_per_language", 10))
     language_count = max(1, int((adaptive_plan or {}).get("language_count", 1)))
     keep_cap = keep_per_language * language_count
 
+    anchors = _query_anchor_terms(user_query)
+    if anchors:
+        pool = _anchor_filter(pool, anchors)
+        if not pool:
+            return [], {"input_count": len(articles or []), "kept_count": 0,
+                        "dropped_count": len(articles or []), "anchors": anchors, "gate_enabled": True}
+
     scored = []
     for article in pool:
         score = _score_article_fast(article, query_terms, exact_phrase)
         scored.append((article, score))
 
-    if short_or_ambiguous:
-        kept = [pair for pair in scored if pair[1] >= 1]
-        if len(kept) < keep_cap:
-            kept = scored
-    else:
-        kept = [pair for pair in scored if pair[1] >= min_score]
-        if len(kept) < max(6, keep_cap // 2):
-            kept = scored
+    kept = [pair for pair in scored if pair[1] >= min_score]
+    if re.search(r"\bxi\s+jinping\b", str(user_query or ""), re.I):
+        kept = [(article, score) for article, score in kept
+                if re.search(r"\b(?:xi|jinping)\b", " ".join(str((article or {}).get(k) or "")
+                    for k in ("title_original", "title", "description_original", "description")), re.I)]
+    # No padding with non-matching items: zero-overlap headlines must never
+    # reach synthesis. If nothing matches, the pool contributes nothing and
+    # the query-matched collections carry the answer.
+    if not kept:
+        print("PREFILTER: no query-matching articles in pool; contributing 0")
 
     kept.sort(
         key=lambda pair: (pair[1], str((pair[0] or {}).get("publishedAt") or "")),
         reverse=True,
     )
-    output = [article for article, _score in kept[: max(1, keep_cap)]]
+    output = []
+    for article, _score in kept[: max(1, keep_cap)]:
+        article = dict(article or {})
+        for key in ("title", "title_original", "description", "description_original"):
+            if article.get(key):
+                article[key] = fix_mojibake(article[key])
+        output.append(article)
     stats = {
         "input_count": len(pool),
         "kept_count": len(output),
@@ -1138,7 +1334,7 @@ async def save_clean_query(content: str = Form(...)):
 
 
 
-@app.get("/check_valid/{question:str}")
+@app.get("/check_valid/{question:path}")
 async def check_valid(question:str):
    question_validity = determine_question_validity(question)
    if question_validity == 'False - Meal Plan/Recipe':
@@ -1163,6 +1359,13 @@ async def session_result(session_id: str = Query(default=None)):
     if not session_id:
         raise HTTPException(status_code=400, detail="session_id is required")
 
+    persisted_current = _read_job(session_id)
+    if persisted_current and persisted_current.get("status") in {"canceled", "interrupted"}:
+        return {"status": persisted_current["status"], "result": persisted_current.get("result"),
+                "stage": persisted_current.get("stage"), "last_update_ts": persisted_current.get("updated_at")}
+    if persisted_current and persisted_current.get("status") == "completed" and persisted_current.get("result"):
+        return {"status": "completed", "result": persisted_current["result"],
+                "stage": persisted_current.get("stage"), "last_update_ts": persisted_current.get("updated_at")}
     if session_id in session_final_payloads:
         return {
             "status": session_status.get(session_id, "completed"),
@@ -1171,13 +1374,18 @@ async def session_result(session_id: str = Query(default=None)):
         }
 
     status = session_status.get(session_id)
-    if status in {"running", "failed"}:
+    if status in {"running", "failed", "canceled"}:
         return {
             "status": status,
             "result": session_final_payloads.get(session_id),
             "last_update_ts": session_last_update_ts.get(session_id),
         }
 
+    persisted = _read_job(session_id)
+    if persisted:
+        return {"status": persisted.get("status", "interrupted"),
+                "result": persisted.get("result"), "stage": persisted.get("stage"),
+                "last_update_ts": persisted.get("updated_at")}
     return {
         "status": "expired",
         "result": {
@@ -1188,6 +1396,11 @@ async def session_result(session_id: str = Query(default=None)):
     }
 
 async def event_generator(session_id: str):
+    # Persisted terminal status wins over any queued async update.
+    terminal = _read_job(session_id)
+    if terminal and terminal.get("status") in {"canceled", "interrupted"} and terminal.get("result"):
+        yield {"event": "message", "data": json.dumps({"update": terminal["result"]})}
+        return
     # If result is already finalized, replay it immediately and close.
     cached_final = session_final_payloads.get(session_id)
     if cached_final is not None:
@@ -1196,6 +1409,10 @@ async def event_generator(session_id: str):
 
     # If no session is known, return a terminal payload instead of hanging.
     if session_id not in session_status and session_id not in update_queues:
+        persisted = _read_job(session_id)
+        if persisted and persisted.get("result"):
+            yield {"event": "message", "data": json.dumps({"update": persisted["result"]})}
+            return
         stale_payload = {
             "end_output": "Session expired or disconnected. Please submit your query again.",
             "citations_obj": [],
@@ -1235,6 +1452,9 @@ async def event_generator(session_id: str):
                 break
 
             session_last_update_ts[session_id] = time.time()
+            state = _read_job(session_id)
+            if state and state.get("status") == "canceled" and data != state.get("result"):
+                continue
             if is_final_payload(data):
                 yield {"event": "message", "data": json.dumps({"update": data})}
                 break
@@ -1338,6 +1558,7 @@ async def process_detailed_combined_query(
     session_status[unique_id] = "running"
     session_last_update_ts[unique_id] = time.time()
     session_final_payloads.pop(unique_id, None)
+    _write_job(unique_id, "running", "queued")
 
     # Parse the ID list string back into a list if provided
     parsed_ids = json.loads(id_list) if id_list else []
@@ -1375,6 +1596,72 @@ async def process_detailed_combined_query(
     )
 
     return JSONResponse({"session_id": unique_id})
+
+@app.post("/cancel_session")
+async def cancel_session(session_id: str = Form(...)):
+    try:
+        uuid.UUID(str(session_id))
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=400, detail="Invalid session ID")
+    with _job_lock:
+        state = _read_job(session_id)
+        if not state:
+            raise HTTPException(status_code=404, detail="Unknown session")
+        if state.get("status") == "running":
+            result = {"end_output": "Search stopped. Start a new search to continue.", "citations_obj": []}
+            _write_job(session_id, "canceled", state.get("stage", "queued"), result)
+            session_status[session_id] = "canceled"
+            session_final_payloads[session_id] = result
+            dispatch_update(session_id, result)
+        current = _read_job(session_id)
+        return {"status": current["status"], "stage": current.get("stage")}
+
+@app.get("/source_catalog")
+async def source_catalog(
+    source_language: Optional[str] = Query("english"),
+    factuality: Optional[str] = Query("high_or_very_high"),
+    readership_min_daily: Optional[int] = Query(0),
+    readership_max_daily: Optional[int] = Query(20000000),
+):
+    """Curated candidates and snapshot context, not live feed availability."""
+    profiles_fn = globals().get("get_source_profiles_for_filtering")
+    if not callable(profiles_fn):
+        raise HTTPException(status_code=503, detail="Source catalog unavailable")
+    language = normalize_source_languages(source_language)[0]
+    minimum = max(0, min(20000000, int(readership_min_daily or 0)))
+    maximum = max(minimum, min(20000000, int(readership_max_daily or 20000000)))
+    profiles = profiles_fn(source_language=language, factuality=factuality,
+                           readership_min_daily=minimum, readership_max_daily=maximum) or []
+    csv_path = os.path.join(BACKEND_DIR, "source_daily_visits_simple_all352_filled.csv")
+    metadata = {}
+    if os.path.exists(csv_path):
+        with open(csv_path, encoding="utf-8", newline="") as handle:
+            for row in csv.DictReader(handle):
+                key = re.sub(r"[^a-z0-9]+", "", str(row.get("source") or "").lower())
+                if key:
+                    metadata[key] = {field: row.get(field) for field in ("month", "provider", "coverage")}
+    results = []
+    for profile in profiles:
+        name = str(profile.get("name") or "").strip()
+        key = re.sub(r"[^a-z0-9]+", "", name.lower())
+        data = metadata.get(key, {})
+        try:
+            visits = float(profile.get("daily_visits") or 0)
+        except (TypeError, ValueError):
+            visits = 0
+        results.append({"name": name, "language": language,
+                        "catalog_label": profile.get("factuality", "unknown"),
+                        "daily_visits_snapshot": visits if data else None,
+                        "snapshot_month": data.get("month"),
+                        "snapshot_provider": data.get("provider"),
+                        "coverage": data.get("coverage")})
+    return {"publishers": results, "count": len(results),
+            "methodology": {
+                "selection": "Curated publisher feed candidates filtered by selected language, internal factuality label and readership snapshot. Eligibility does not prove the feed is reachable today or that a story will support an answer.",
+                "quality": "Factuality tiers are maintained in the application's curated source list. This catalog does not supply an independently auditable publisher-by-publisher rating source or review date. Treat labels as editorial filters, not verified scores.",
+                "audience": "Daily visits are static CSV estimates, not live readership. Snapshot dates and providers vary by publisher; old and modeled rows exist. Unknowns are not evidence of zero audience. The CSV is loaded at server startup.",
+                "supplemental": "Google News supplemental collection can draw beyond this curated catalog and is not constrained by these publisher factuality or audience filters. Each article still needs the downstream relevance and full-text gates."
+            }}
 
 @app.get("/source_match_count")
 async def source_match_count(
@@ -1472,9 +1759,10 @@ KNOWLEDGE_FALLBACK_PROMPT = '''You are a careful research assistant. The user ha
 
 Requirements:
 1. Be specific and factual. Cite the source or era of any data you mention (e.g. "as of 2024", "according to FEC filings", "the most recent Wikipedia entry on this topic").
-2. If the question is about a topic where CURRENT data matters (elections this year, latest stock prices, breaking news), say so explicitly. The user needs to know the answer is not real-time.
-3. Use a short headline (1 line) followed by 3-6 bullet points. Be concrete.
-4. End with a "## Suggested sources" section listing 3-5 specific authoritative URLs the user can check to verify or update the answer. Choose sources that match the question's domain (e.g. government data sites for policy questions, official orgs for science, primary sources for history).
+2. If the question is about a topic where CURRENT data matters (elections this year, latest stock prices, breaking news), say so explicitly. The user needs to know the answer is not real-time. Never invent recent events or precise figures from an unverified date.
+3. If the subject is fictional, unfamiliar, or not verifiable from general knowledge, say that plainly. Do not invent a government, leader, election, festival, policy, quote, or event. Do not assert that a fictional name does not appear in any literature: without a search, say you cannot verify events from available knowledge. If the user explicitly asks for fiction, label the creative content as fictional.
+4. Use a short headline (1 line) followed by up to 6 bullet points only when there are genuine known facts. Otherwise, a short uncertainty answer is enough.
+5. End with a "## Suggested sources" section only when you know specific relevant real authoritative sources. Do not invent URLs or supply unrelated generic verification links.
 
 Output ONLY the answer text. No preamble, no apology, no meta-commentary.'''
 
@@ -1623,7 +1911,25 @@ async def knowledge_answer(request: KnowledgeAnswerRequest):
         return JSONResponse({"error": "user_query is required"}, status_code=400)
     try:
         answer = generate_knowledge_answer(query)
+        # An explicitly fictional subject in a factual-news question has no
+        # verifiable report. Do not print invented events, a fabricated model
+        # training cutoff, or a blanket claim about all possible fiction.
+        factual_fiction_query = (
+            "fictional" in query.lower()
+            and any(term in query.lower() for term in ("what happened", "report", "news", "event"))
+            and not any(term in query.lower() for term in ("write a story", "imagine", "create a story"))
+        )
+        if factual_fiction_query:
+            answer = "I cannot verify events about this fictional subject from the current news search. If it belongs to a book, game, or story, provide that source so I can answer from it."
         sources = suggest_authoritative_sources(query)
+        # Do not decorate a non-verifiable fictional answer with generic
+        # verification links that cannot substantiate the subject.
+        if "fictional" in query.lower() or any(term in answer.lower() for term in (
+            "is fictional", "fictional and not based", "fictional nation",
+            "no factual events", "does not exist in any known",
+            "no verifiable information", "could not verify this subject",
+        )):
+            sources = []
         if not answer:
             return JSONResponse({
                 "answer": "",
@@ -1633,7 +1939,7 @@ async def knowledge_answer(request: KnowledgeAnswerRequest):
             })
         return JSONResponse({
             "answer": answer,
-            "caveat": "This answer is from the model's general knowledge, NOT from current news sources we found. Verify key facts before relying on it. Live news coverage is what NewsNerd is built for — if you need verified current data, check the sources below.",
+            "caveat": "This answer is not backed by current news sources found in this search. Verify important facts independently before relying on it.",
             "suggested_sources": sources,
             "is_knowledge_based": True,
         })
@@ -1647,6 +1953,7 @@ def safe_process_detailed_combined_logic(input_text, search_db, search_id, id_li
     Safety wrapper so client always receives a final SSE payload even on internal errors.
     """
     try:
+        _job_checkpoint(unique_id, "starting")
         return process_detailed_combined_logic(
             input_text,
             search_db,
@@ -1663,7 +1970,17 @@ def safe_process_detailed_combined_logic(input_text, search_db, search_id, id_li
             file_metadata_list,
             unique_id,
         )
+    except JobCancelled:
+        state = _read_job(unique_id) or {}
+        result = state.get("result") or {"end_output": "Search stopped.", "citations_obj": []}
+        session_status[unique_id] = "canceled"
+        session_final_payloads[unique_id] = result
+        dispatch_update(unique_id, result)
+        return result
     except Exception as e:
+        if (_read_job(unique_id) or {}).get("status") == "canceled":
+            state = _read_job(unique_id) or {}
+            return state.get("result")
         logging.exception(f"Unhandled error in process_detailed_combined_logic for session {unique_id}: {e}")
         dispatch_update(unique_id, f"ERROR: Internal pipeline failure: {str(e)}")
         fallback_result = {
@@ -1673,6 +1990,7 @@ def safe_process_detailed_combined_logic(input_text, search_db, search_id, id_li
             "google_news_end_output": "",
             "google_news_citations_obj": [],
         }
+        _write_job(unique_id, "failed", "error", fallback_result)
         session_status[unique_id] = "failed"
         session_final_payloads[unique_id] = fallback_result
         session_last_update_ts[unique_id] = time.time()
@@ -1951,32 +2269,9 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
                         canonicalized_aggregated_articles.append(article_copy)
                     aggregated_articles = canonicalized_aggregated_articles
 
-                deduped_articles = []
-                seen_article_keys = set()
-                for article in aggregated_articles:
-                    article_url = str(article.get("url", "") or "").strip().lower()
-                    article_title = str(article.get("title", "") or "").strip().lower()
-                    article_key = article_url or article_title
-                    if not article_key or article_key in seen_article_keys:
-                        continue
-                    seen_article_keys.add(article_key)
-                    deduped_articles.append(article)
+                deduped_articles = _dedupe_article_variants(aggregated_articles)
                 db_articles = deduped_articles
 
-                # Incremental UI: emit one source_discovered event per article
-                # so the live source panel can populate as soon as the search
-                # stage completes. Wrapped in try/except so a serialization
-                # bug here never blocks the rest of the pipeline.
-                for art in db_articles:
-                    try:
-                        dispatch_update(
-                            unique_id,
-                            sse_events.make_source_discovered(art),
-                        )
-                    except Exception as _emit_err:
-                        logging.warning(
-                            f"[sse_events] source_discovered emit failed: {_emit_err}"
-                        )
                 timing_metrics["pipeline_counts"]["retrieved_count"] = len(deduped_articles)
                 timing_metrics["pipeline_counts"]["dropped_duplicate_count"] = max(
                     0, len(aggregated_articles) - len(deduped_articles)
@@ -1989,6 +2284,13 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
                 )
                 _record_stage("prefilter_articles", prefilter_start)
                 timing_metrics["adaptive_retrieval"]["prefilter"] = prefilter_stats
+                # Only show articles that survived the query-fit gate. Earlier
+                # the UI listed unrelated raw feed items as "sources being read".
+                for art in db_articles:
+                    try:
+                        dispatch_update(unique_id, sse_events.make_source_discovered(art))
+                    except Exception as emit_error:
+                        logging.warning("source_discovered emit failed: %s", emit_error)
                 timing_metrics["pipeline_counts"]["kept_after_prefilter_count"] = int(
                     prefilter_stats.get("kept_count", len(db_articles))
                 )
@@ -2028,6 +2330,8 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
 
     end_api = time.perf_counter()
     timing_metrics["stages_seconds"]["database_retrieval_total"] = round(max(0.0, end_api - start_api), 3)
+
+    _job_checkpoint(unique_id, "publisher collection complete")
 
     # Step 2: Fetch Additional Articles via IDs
     if search_id and id_list:
@@ -2143,6 +2447,8 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
         _record_stage("process_pdf_articles", doc_processing_start)
         print("Document Articles Processed:", doc_articles)
 
+    _job_checkpoint(unique_id, "article organization complete")
+
     # Step 3.5: Process Reference Articles
     reference_snippets_start = time.perf_counter()
     dispatch_update(unique_id, "Comparing reporting across sources...")
@@ -2196,25 +2502,38 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
         "source_language": "auto",
         "target_language": "english",
     }
+    _job_checkpoint(unique_id, "reference fetch complete")
     try:
         relevant_items, irrelevant_items = concurrent_relevance_classification(db_articles, relevance_query)
     except Exception as e:
         logging.error(f"Error classifying relevance: {e}")
-        dispatch_update(unique_id, "Error during relevance classification. Using unfiltered articles...")
-        relevant_items = db_articles if isinstance(db_articles, list) else []
-        irrelevant_items = []
+        dispatch_update(unique_id, "Article relevance check unavailable; withholding unverified publisher articles.")
+        relevant_items = []
+        irrelevant_items = db_articles if isinstance(db_articles, list) else []
     end_relevance_time = time.perf_counter()
     timing_metrics["stages_seconds"]["relevance_classification"] = round(max(0.0, end_relevance_time - start_relevance_time), 3)
     print(f"Classified {len(relevant_items)} relevant, {len(irrelevant_items)} irrelevant articles.")
+    # Counts describe publisher articles only; supplemental pools have their own
+    # gate and cannot be silently folded into this relevance ledger.
+    timing_metrics["pipeline_counts"]["relevance_screened_count"] = len(db_articles or [])
+    timing_metrics["pipeline_counts"]["relevance_accepted_count"] = len(relevant_items or [])
+    timing_metrics["pipeline_counts"]["relevance_rejected_count"] = len(irrelevant_items or [])
 
     # Incremental UI: emit one source_scored event per classified article,
     # then one sources_finalized summary. The frontend dims irrelevant
     # sources in the live panel and prepares the sticky Sources sidebar.
+    relevant_ids = {id(art) for art in (relevant_items or [])}
+    irrelevant_ids = {id(art) for art in (irrelevant_items or [])}
     for art in (db_articles or []):
         try:
+            scored_art = dict(art)
+            if id(art) in relevant_ids:
+                scored_art["is_relevant"] = True
+            elif id(art) in irrelevant_ids:
+                scored_art["is_relevant"] = False
             dispatch_update(
                 unique_id,
-                sse_events.make_source_scored(art),
+                sse_events.make_source_scored(scored_art),
             )
         except Exception as _emit_err:
             logging.warning(
@@ -2230,6 +2549,21 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
             f"[sse_events] sources_finalized emit failed: {_emit_err}"
         )
 
+    _job_checkpoint(unique_id, "relevance classification complete")
+
+    # A relevance decision checks topical fit, not how much article text we
+    # actually obtained. Headline/lead-only articles may be shown as limited
+    # discovery, but cannot support synthesized factual claims or citations.
+    evidence_ready = [item for item in relevant_items if isinstance(item, dict) and item.get("content_access") == "full_text"]
+    limited_depth = [item for item in relevant_items if not isinstance(item, dict) or item.get("content_access") != "full_text"]
+    timing_metrics["pipeline_counts"]["limited_depth_count"] = len(limited_depth)
+    timing_metrics["pipeline_counts"]["evidence_ready_count"] = len(evidence_ready)
+    relevant_items, opinion_withheld = _filter_explicit_opinion_for_event_query(evidence_ready, input_text)
+    timing_metrics["pipeline_counts"]["explicit_opinion_withheld_count"] = opinion_withheld
+    if opinion_withheld:
+        dispatch_update(unique_id, f"{opinion_withheld} explicitly labeled opinion/editorial articles withheld from event synthesis; these articles are not independent event reporting.")
+    if limited_depth:
+        dispatch_update(unique_id, f"{len(limited_depth)} relevant headline/lead-only articles withheld from synthesis; full article text unavailable.")
     relevant_items.extend(id_articles)
 
     if len(relevant_items)>0:
@@ -2237,29 +2571,10 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
     else:
         dispatch_update(unique_id, "Synthesizing a balanced answer...")
 
+    # A rejection by the relevance gate must not silently turn into a cited
+    # answer via a TF-IDF ranking of those same rejected articles.
     if not relevant_items and db_articles:
-        fallback_count = len(db_articles)
-        dispatch_update(
-            unique_id,
-            "Synthesizing a balanced answer..."
-        )
-        ranked_candidates = []
-        try:
-            article_texts = [json.dumps(article, ensure_ascii=False) for article in db_articles]
-            vectorizer = TfidfVectorizer()
-            matrix = vectorizer.fit_transform(article_texts + [relevance_query])
-            similarity_scores = cosine_similarity(matrix[:-1], matrix[-1]).flatten()
-            ranked_indices = similarity_scores.argsort()[::-1]
-            ranked_candidates = [
-                db_articles[idx]
-                for idx in ranked_indices
-                if similarity_scores[idx] > 0
-            ]
-        except Exception as ranking_error:
-            print(f"Fallback ranking error for Spanish articles: {ranking_error}")
-        if not ranked_candidates:
-            ranked_candidates = db_articles
-        relevant_items = ranked_candidates[:fallback_count]
+        logging.info("All %d publisher articles failed relevance; using supplemental pool only if separately vetted.", len(db_articles))
 
 
     if search_doc and doc_articles:
@@ -2273,121 +2588,86 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
     if search_doc and isinstance(doc_articles, list):
         all_retrieved_items_for_references.extend(doc_articles)
 
+    _job_checkpoint(unique_id, "before primary synthesis")
+
     # Step 6: Generate Final Response
     all_relevant_items = relevant_items
     if not all_relevant_items:
+        # Keep the no-publisher-evidence answer provisional. Supplemental
+        # query-matched Google News is collected below before the final SSE.
         english_no_articles_message = (
             "No relevant articles were available for the selected source languages and factuality filter. "
             "Please try another factuality option or broaden your query."
         )
         if no_source_match_errors and len(no_source_match_errors) == len(normalized_source_languages):
             english_no_articles_message = "No configured sources matched your selected factuality for the chosen source languages."
-
-        timing_metrics["total_seconds"] = round(max(0.0, time.perf_counter() - start_time), 3)
-        no_articles_translation_start = time.perf_counter()
-        if set_translation_context_fn and callable(set_translation_context_fn):
-            set_translation_context_fn(
-                session_id=unique_id,
-                phase="no_articles_output_translation",
-                source_language=primary_source_language,
-                label=f"english_to_{resolved_presentation_language}",
-            )
+        final_result = build_multilingual_output(
+            english_no_articles_message, primary_source_language, presentation_language
+        )
+        citation_generation = []
+        headline_top_words = []
+    else:
+        # Write all relevant items to a file for debugging/inspection
+        print(f"Synthesizing final response for {len(all_relevant_items)} articles...")
+        dispatch_update(unique_id, "Preparing citations...")
+        trim_start = time.perf_counter()
+        all_relevant_items = trim_relevant_articles_by_token_limit(all_relevant_items, input_text)
+        _record_stage("trim_relevant_articles", trim_start)
+        headline_top_words = extract_top_headline_words(all_relevant_items, max_words=5)
+        citation_source_items = all_relevant_items
         try:
-            no_articles_end_output = build_multilingual_output(
-                english_no_articles_message,
-                primary_source_language,
-                presentation_language,
+            final_synthesis_start = time.perf_counter()
+            english_final_result = generate_final_response(all_relevant_items, input_text)
+            english_final_result = sanitize_news_disclaimer(english_final_result)
+            display_english_result = strip_inline_references_block(english_final_result)
+            final_translation_start = time.perf_counter()
+            if set_translation_context_fn and callable(set_translation_context_fn):
+                set_translation_context_fn(
+                    session_id=unique_id,
+                    phase="newsnerd_output_translation",
+                    source_language=primary_source_language,
+                    label=f"english_to_{resolved_presentation_language}",
+                )
+            try:
+                final_result = build_multilingual_output(display_english_result, primary_source_language, presentation_language)
+            finally:
+                if clear_translation_context_fn and callable(clear_translation_context_fn):
+                    clear_translation_context_fn()
+            final_translation_seconds = max(0.0, time.perf_counter() - final_translation_start)
+            timing_metrics["stages_seconds"]["translate_newsnerd_output"] = round(
+                final_translation_seconds, 3
             )
-        finally:
-            if clear_translation_context_fn and callable(clear_translation_context_fn):
-                clear_translation_context_fn()
-        result_object = {
-            "end_output": no_articles_end_output,
-            "citations_obj": [],
-            "featured_article_image": {},
-            "headline_top_words": [],
-            "pipeline_metrics": language_pipeline_metrics if 'language_pipeline_metrics' in locals() else [],
-            "google_news_end_output": "",
-            "google_news_citations_obj": [],
-            "google_news_featured_article_image": {},
-            "google_news_pipeline_metrics": [],
-            "timing_metrics": timing_metrics,
-        }
-        no_articles_translation_seconds = max(0.0, time.perf_counter() - no_articles_translation_start)
-        timing_metrics["stages_seconds"]["translate_no_articles_output"] = round(
-            no_articles_translation_seconds, 3
-        )
-        timing_metrics["translation"]["no_articles_output"]["seconds"] = round(
-            no_articles_translation_seconds, 3
-        )
-        if get_translation_snapshot_fn and callable(get_translation_snapshot_fn):
-            timing_metrics["translation"]["aggregate"] = get_translation_snapshot_fn(unique_id)
-        dispatch_update(unique_id, result_object)
-        session_status[unique_id] = "completed"
-        session_final_payloads[unique_id] = result_object
-        session_last_update_ts[unique_id] = time.time()
-        return result_object
-
-    # Write all relevant items to a file for debugging/inspection
-    print(f"Synthesizing final response for {len(all_relevant_items)} articles...")
-    dispatch_update(unique_id, "Preparing citations...")
-    trim_start = time.perf_counter()
-    all_relevant_items = trim_relevant_articles_by_token_limit(all_relevant_items, input_text)
-    _record_stage("trim_relevant_articles", trim_start)
-    headline_top_words = extract_top_headline_words(all_relevant_items, max_words=5)
-    citation_source_items = all_retrieved_items_for_references if all_retrieved_items_for_references else all_relevant_items
-    try:
-        final_synthesis_start = time.perf_counter()
-        english_final_result = generate_final_response(all_relevant_items, input_text)
-        english_final_result = sanitize_news_disclaimer(english_final_result)
-        display_english_result = strip_inline_references_block(english_final_result)
-        final_translation_start = time.perf_counter()
-        if set_translation_context_fn and callable(set_translation_context_fn):
-            set_translation_context_fn(
-                session_id=unique_id,
-                phase="newsnerd_output_translation",
-                source_language=primary_source_language,
-                label=f"english_to_{resolved_presentation_language}",
+            timing_metrics["translation"]["newsnerd_output"]["seconds"] = round(
+                final_translation_seconds, 3
             )
-        try:
-            final_result = build_multilingual_output(display_english_result, primary_source_language, presentation_language)
-        finally:
-            if clear_translation_context_fn and callable(clear_translation_context_fn):
-                clear_translation_context_fn()
-        final_translation_seconds = max(0.0, time.perf_counter() - final_translation_start)
-        timing_metrics["stages_seconds"]["translate_newsnerd_output"] = round(
-            final_translation_seconds, 3
-        )
-        timing_metrics["translation"]["newsnerd_output"]["seconds"] = round(
-            final_translation_seconds, 3
-        )
-        _record_stage("generate_final_response", final_synthesis_start)
+            _record_stage("generate_final_response", final_synthesis_start)
 
-        dispatch_update(unique_id, "Generated final response...")
-        print("Passing all relevant items to collect_referenced_articles...")
-        citation_generation_start = time.perf_counter()
-        citation_generation = print_referenced_articles(english_final_result, citation_source_items)
-        _record_stage("generate_citations", citation_generation_start)
-        print("Citation Generation:", citation_generation)
-        try:
-            image_debug_summary = [
-                {
-                    "title": str((item or {}).get("title") or "")[:120],
-                    "reason": str((item or {}).get("image_debug_reason") or ""),
-                    "resolved_source_url": str((item or {}).get("resolved_source_url") or "")[:180],
-                    "resolved_thumbnail_url": str((item or {}).get("resolved_thumbnail_url") or "")[:180],
-                }
-                for item in (citation_generation or [])[:5]
-                if isinstance(item, dict)
-            ]
-            print("Main Citation Image Debug:", image_debug_summary)
-        except Exception as image_debug_error:
-            print(f"Main Citation Image Debug logging failed: {image_debug_error}")
-    except Exception as e:
-        logging.error(f"Error generating final synthesis/citations: {e}")
-        final_result = "We ran into an issue while generating the full answer. Please retry your query."
-        citation_generation = ["Not Found"]
+            dispatch_update(unique_id, "Generated final response...")
+            print("Passing all relevant items to collect_referenced_articles...")
+            citation_generation_start = time.perf_counter()
+            citation_generation = print_referenced_articles(english_final_result, citation_source_items)
+            _record_stage("generate_citations", citation_generation_start)
+            print("Citation Generation:", citation_generation)
+            try:
+                image_debug_summary = [
+                    {
+                        "title": str((item or {}).get("title") or "")[:120],
+                        "reason": str((item or {}).get("image_debug_reason") or ""),
+                        "resolved_source_url": str((item or {}).get("resolved_source_url") or "")[:180],
+                        "resolved_thumbnail_url": str((item or {}).get("resolved_thumbnail_url") or "")[:180],
+                    }
+                    for item in (citation_generation or [])[:5]
+                    if isinstance(item, dict)
+                ]
+                print("Main Citation Image Debug:", image_debug_summary)
+            except Exception as image_debug_error:
+                print(f"Main Citation Image Debug logging failed: {image_debug_error}")
+        except Exception as e:
+            logging.error(f"Error generating final synthesis/citations: {e}")
+            final_result = "We ran into an issue while generating the full answer. Please retry your query."
+            citation_generation = ["Not Found"]
 
+    _job_checkpoint(unique_id, "primary synthesis complete")
     google_news_result = ""
     google_news_citation_generation = []
     google_news_pipeline_metrics = []
@@ -2495,6 +2775,45 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
                 deduped_google_articles.append(article)
 
             if deduped_google_articles:
+                # Supplemental discovery is not an evidence bypass. Its articles
+                # must pass the same relevance check before answer synthesis.
+                try:
+                    google_relevant, google_rejected = concurrent_relevance_classification(
+                        deduped_google_articles, relevance_query
+                    )
+                except Exception as google_relevance_error:
+                    logging.error("Supplemental relevance check failed: %s", google_relevance_error)
+                    google_relevant, google_rejected = [], deduped_google_articles
+                logging.info("Supplemental relevance: %d accepted, %d rejected", len(google_relevant), len(google_rejected))
+                # A publisher homepage is not an article citation. Google News
+                # redirect decoding sometimes lands at the publisher root;
+                # don't synthesize or cite that as though it were the story.
+                from urllib.parse import urlsplit
+                def _has_article_page_url(item):
+                    value = str((item or {}).get("resolved_source_url") or (item or {}).get("url") or "").strip()
+                    try:
+                        parsed = urlsplit(value)
+                        return parsed.scheme in {"http", "https"} and bool(parsed.netloc) and len(parsed.path.strip("/")) >= 8
+                    except Exception:
+                        return False
+                google_relevant = [item for item in google_relevant if _has_article_page_url(item)]
+                logging.info("Supplemental relevance with article-link check: %d accepted", len(google_relevant))
+                # Supplemental results have to pass the same depth gate.
+                # Fetch/resolve each candidate before it can enter synthesis.
+                google_evidence = process_articles_by_url(google_relevant)
+                google_limited = [item for item in google_evidence if item.get("content_access") != "full_text"]
+                deduped_google_articles = [item for item in google_evidence if item.get("content_access") == "full_text"]
+                timing_metrics["pipeline_counts"]["google_limited_depth_count"] = len(google_limited)
+                if google_limited:
+                    dispatch_update(unique_id, f"{len(google_limited)} supplemental headline/lead-only articles withheld from synthesis.")
+            _job_checkpoint(unique_id, "supplemental evidence complete")
+            deduped_google_articles, google_opinion_withheld = _filter_explicit_opinion_for_event_query(
+                deduped_google_articles, input_text
+            )
+            timing_metrics["pipeline_counts"]["google_explicit_opinion_withheld_count"] = google_opinion_withheld
+            if google_opinion_withheld:
+                dispatch_update(unique_id, f"{google_opinion_withheld} supplemental opinion/editorial articles withheld from event synthesis.")
+            if deduped_google_articles:
                 dispatch_update(unique_id, f"Synthesizing supplemental Google News coverage from {len(deduped_google_articles)} articles...")
                 google_synthesis_start = time.perf_counter()
                 google_articles_for_synthesis = trim_relevant_articles_by_token_limit(
@@ -2532,6 +2851,10 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
                     english_google_result,
                     deduped_google_articles,
                 )
+                if not all_relevant_items and google_news_result:
+                    final_result = google_news_result
+                    citation_generation = google_news_citation_generation
+                    headline_top_words = extract_top_headline_words(deduped_google_articles, max_words=5)
                 try:
                     google_image_debug_summary = [
                         {
@@ -2555,6 +2878,12 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
     except Exception as google_error:
         logging.error(f"Error generating supplemental Google News section: {google_error}")
         dispatch_update(unique_id, "Google News supplemental section unavailable for this run. Continuing with NewsNerd output.")
+    # If the publisher pool was empty, the supplemental answer is the primary
+    # answer, not a duplicated secondary panel. Retain citations and image.
+    if not all_relevant_items and google_news_result:
+        google_news_result = ""
+        google_news_citation_generation = []
+    _job_checkpoint(unique_id, "supplemental synthesis complete")
     # Step 9: Validate Citations Output
     final_payload_start = time.perf_counter()
     timing_metrics["total_seconds"] = round(max(0.0, time.perf_counter() - start_time), 3)
@@ -2648,50 +2977,22 @@ def process_detailed_combined_logic(input_text, search_db, search_id, id_list, s
             "timing_metrics": timing_metrics,
         }
     _record_stage("build_result_payload", final_payload_start)
+    try:
+        from qa_log import log_question_response
+        log_question_response(input_text, final_result)
+    except Exception as qa_log_error:
+        print(f"Warning: Could not write question/response log: {qa_log_error}")
     timing_metrics["total_seconds"] = round(max(0.0, time.perf_counter() - start_time), 3)
     result_object["timing_metrics"] = timing_metrics
 
+    _complete_job(unique_id, result_object)
     dispatch_update(unique_id, result_object)
     session_status[unique_id] = "completed"
     session_final_payloads[unique_id] = result_object
     session_last_update_ts[unique_id] = time.time()
 
-    # Append result to historical_answer.json if chat history is enabled in frontend config
-    history_write_start = time.perf_counter()
-    try:
-        chat_history_enabled = False
-        try:
-            frontend_config = read_frontend_env_config()
-            chat_history_enabled = frontend_config.get('USER_FLOW', {}).get('chat_history', {}).get('visible', False)
-        except Exception as e:
-            print(f"Error reading frontend config for chat_history: {e}")
-
-        if chat_history_enabled:
-            history_path = "historical_answer.json"
-            history_data = []
-            if os.path.exists(history_path) and os.path.getsize(history_path) > 0:
-                with open(history_path, 'r', encoding='utf-8') as f:
-                    try:
-                        history_data = json.load(f)
-                        if not isinstance(history_data, list):
-                            history_data = [history_data]
-                    except Exception:
-                        history_data = []
-
-            entry = {
-                "timestamp": time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
-                "session_id": unique_id,
-                "input_text": input_text,
-                "result": result_object
-            }
-            history_data.append(entry)
-            with open(history_path, 'w', encoding='utf-8') as f:
-                json.dump(history_data, f, ensure_ascii=False, indent=2)
-    except Exception as e:
-        print(f"Warning: Could not append to historical_answer.json: {e}")
-    _record_stage("persist_chat_history", history_write_start)
-    timing_metrics["total_seconds"] = round(max(0.0, time.perf_counter() - start_time), 3)
-    result_object["timing_metrics"] = timing_metrics
+    # No global history is written. Browser-local saved answers are opt-in
+    # to the specific browser profile and can be deleted in the UI.
     logging.info("NewsNerd timing metrics for session %s: %s", unique_id, json.dumps(timing_metrics))
 
     return result_object
@@ -2802,87 +3103,6 @@ async def update_frontend_config(
         logging.error(f"Error updating config: {str(e)}")
         print(f"Error updating config: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Could not update configuration: {str(e)}")
-
-@app.get("/fetch_env_config")
-async def fetch_env_config():
-    try:
-        env_file = get_active_env_file()
-        # Read the active env file
-        with open(env_file, 'r', encoding='utf-8') as file:
-            content = file.readlines()
-
-        # Parse the content into a dictionary
-        config = {}
-        optional_keys = []
-        
-        for line in content:
-            line = line.strip()
-            if line and not line.startswith('#'):
-                # Handle malformed lines by finding the first '=' sign
-                if '=' in line:
-                    parts = line.split('=', 1)
-                    if len(parts) == 2:
-                        key = parts[0].strip()
-                        value = parts[1].strip().strip('"')
-                        config[key] = value
-                        
-                        # Mark all API keys except OPENAI_API_KEY as optional
-                        if key != 'OPENAI_API_KEY':
-                            optional_keys.append(key)
-
-        # Add metadata about which keys are optional
-        config['_optional_keys'] = optional_keys
-        config['_required_keys'] = ['OPENAI_API_KEY']
-        config['_active_env_file'] = env_file
-
-        return config
-
-    except Exception as e:
-        logging.error(f"Error fetching env config: {str(e)}")
-        raise HTTPException(status_code=500, detail="Could not fetch env configuration")
-
-
-@app.post("/update_env_config")
-async def update_env_config(config: dict):
-    try:
-        # Remove metadata keys from the input config
-        config = {k: v for k, v in config.items() if not k.startswith('_')}
-        
-        # Trim all the keys of white space in the input config
-        trimmed_config = {key.strip(): value for key, value in config.items()}
-        
-        env_file = get_active_env_file()
-        # Write the updated content to the active env file
-        with open(env_file, 'w', encoding='utf-8') as file:
-            for key, value in trimmed_config.items():
-                file.write(f'{key}="{value}"\n')
-        
-        # Reload environment variables
-        try:
-            load_app_env(override=True)
-            
-            # Reinitialize both OpenAI and Gemini clients
-            from helper_functions import reinitialize_openai_client
-            reinitialize_openai_client()
-            
-            # Also reinitialize Gemini client if available
-            try:
-                from gemini_executions import reinitialize_gemini_client
-                reinitialize_gemini_client()
-            except ImportError:
-                print("Gemini client not available for reinitialization")
-            
-            # Re-check for missing API keys after update
-            check_missing_api_keys()
-        except Exception as reload_error:
-            print(f"Warning: Could not reload environment variables: {reload_error}")
-        
-        return {"status": "success", "message": "Environment configuration updated successfully"}
-
-    except Exception as e:
-        logging.error(f"Error updating environment config: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"Could not update environment configuration: {str(e)}")
-
 
 @app.post("/generate_code_endpoint")
 async def generate_code_endpoint(input: ArticleInput, type: str = Query(...)):
@@ -3163,28 +3383,8 @@ async def fetch_hard_backup_config():
         except Exception as e:
             logging.warning(f"Could not copy logo file: {str(e)}")
         
-        # Copy historical_answer.json from hard_backup to backend directory
-        try:
-            history_src = os.path.join(hard_backup_dir, "historical_answer.json")
-            history_dst = os.path.join(backend_dir, "historical_answer.json")
-            if os.path.exists(history_src):
-                shutil.copy2(history_src, history_dst)
-                logging.info("Copied historical_answer.json from hard backup")
-            else:
-                # If backup doesn't exist, create empty history
-                with open(history_dst, 'w', encoding='utf-8') as hf:
-                    json.dump([], hf, ensure_ascii=False, indent=2)
-                logging.info("Created empty historical_answer.json (backup not found)")
-        except Exception as e:
-            logging.warning(f"Could not copy historical_answer.json: {str(e)}")
-            # Best effort - create empty history if copy fails
-            try:
-                history_dst = os.path.join(backend_dir, "historical_answer.json")
-                with open(history_dst, 'w', encoding='utf-8') as hf:
-                    json.dump([], hf, ensure_ascii=False, indent=2)
-            except Exception:
-                pass
-            
+        # Do not restore global answer history from backups.
+
         return {
             "status": "success",
             "message": "Configuration restored from hard backup successfully"
@@ -3194,7 +3394,10 @@ async def fetch_hard_backup_config():
         raise HTTPException(status_code=500, detail=f"Could not restore from hard backup: {str(e)}")
             
 async def send_update(session_id, data):
-    if is_final_payload(data):
+    state = _read_job(session_id)
+    if state and state.get("status") == "canceled" and data != state.get("result"):
+        return
+    if is_final_payload(data) and state and state.get("status") == "completed":
         session_status[session_id] = "completed"
         session_final_payloads[session_id] = data
         session_last_update_ts[session_id] = time.time()
@@ -3271,39 +3474,7 @@ async def save_state(state_name: str = Form(...)):
                     logging.warning(f"Failed to copy {file}: {str(file_error)}")
                     continue
 
-        # Handle historical_answer.json based on chat_history setting
-        try:
-            user_env_path = os.path.join(base_dir, "customnerd-website", "user_env.js")
-            with open(user_env_path, 'r', encoding='utf-8') as f:
-                content = f.read()
-            start_idx = content.find('{')
-            end_idx = content.rfind('}') + 1
-            chat_enabled = False
-            if start_idx != -1 and end_idx != 0:
-                cfg = json5.loads(content[start_idx:end_idx])
-                chat_enabled = cfg.get('USER_FLOW', {}).get('chat_history', {}).get('visible', False)
-            # If chat history disabled, save empty history; else copy existing if present
-            history_dest = os.path.join(state_dir, "historical_answer.json")
-            if not chat_enabled:
-                with open(history_dest, 'w', encoding='utf-8') as hf:
-                    json.dump([], hf, ensure_ascii=False, indent=2)
-            else:
-                src_history = os.path.join(backend_dir, "historical_answer.json")
-                if os.path.exists(src_history) and os.path.getsize(src_history) > 0:
-                    shutil.copy2(src_history, history_dest)
-                else:
-                    with open(history_dest, 'w', encoding='utf-8') as hf:
-                        json.dump([], hf, ensure_ascii=False, indent=2)
-        except Exception as e:
-            # Best effort; do not fail saving state due to config issues
-            logging.warning(f"Failed to handle history: {str(e)}")
-            try:
-                history_dest = os.path.join(state_dir, "historical_answer.json")
-                with open(history_dest, 'w', encoding='utf-8') as hf:
-                    json.dump([], hf, ensure_ascii=False, indent=2)
-            except Exception:
-                pass
-        
+        # Saved states intentionally exclude visitors' answer history.
         return {"status": "success", "message": f"State '{state_name}' saved successfully"}
     except Exception as e:
         # Log the full error for debugging
@@ -3313,11 +3484,11 @@ async def save_state(state_name: str = Form(...)):
 @app.get("/list_saved_states")
 async def list_saved_states():
     try:
-        if not os.path.exists("saved_states"):
+        state_root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "saved_states")
+        if not os.path.isdir(state_root):
             return {"states": []}
-        
-        states = [d for d in os.listdir("saved_states") 
-                 if os.path.isdir(os.path.join("saved_states", d))]
+        states = [d for d in os.listdir(state_root)
+                 if os.path.isdir(os.path.join(state_root, d))]
         return {"states": states}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -3382,24 +3553,7 @@ async def load_state(state_name: str = Form(...)):
                 except Exception as fallback_error:
                     logging.warning(f"Failed to use fallback logo: {str(fallback_error)}")
 
-        # Ensure historical_answer.json exists; load from state if present, else create empty
-        history_src = os.path.join(state_dir, "historical_answer.json")
-        history_dst = os.path.join(backend_dir, "historical_answer.json")
-        try:
-            if os.path.exists(history_src):
-                shutil.copy2(history_src, history_dst)
-            else:
-                with open(history_dst, 'w', encoding='utf-8') as hf:
-                    json.dump([], hf, ensure_ascii=False, indent=2)
-        except Exception as history_error:
-            # Best effort - create empty history if copy fails
-            logging.warning(f"Failed to copy history: {str(history_error)}")
-            try:
-                with open(history_dst, 'w', encoding='utf-8') as hf:
-                    json.dump([], hf, ensure_ascii=False, indent=2)
-            except Exception:
-                pass
-        
+        # Never restore a global answer history from a saved state.
         return {"status": "success", "message": f"State '{state_name}' loaded successfully"}
     except HTTPException:
         # Re-raise HTTP exceptions (like 404)
@@ -3431,164 +3585,20 @@ async def delete_state(state_name: str = Form(...)):
         logging.error(f"Error deleting state '{state_name}': {str(e)}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Failed to delete state: {str(e)}")
 
+# This unauthenticated temporary deployment must never expose a global
+# collection of visitors' questions or generated answers. Browser-local saved
+# answers are implemented in the frontend; these old global routes are retired.
 @app.post("/clear_chat_history")
 async def clear_chat_history():
-    try:
-        history_path = "historical_answer.json"
-        # Overwrite file with empty list JSON
-        with open(history_path, 'w', encoding='utf-8') as f:
-            json.dump([], f, ensure_ascii=False, indent=2)
-        return {"status": "success", "message": "Chat history cleared"}
-    except Exception as e:
-        logging.error(f"Error clearing chat history: {str(e)}")
-        raise HTTPException(status_code=500, detail="Could not clear chat history")
+    raise HTTPException(status_code=410, detail="Global answer history disabled")
 
 @app.get("/history_recent")
 async def history_recent(limit: int = 3, first: bool = False):
-    try:
-        history_path = "historical_answer.json"
-        if not os.path.exists(history_path) or os.path.getsize(history_path) == 0:
-            return {"items": []}
-        with open(history_path, 'r', encoding='utf-8') as f:
-            data = json.load(f)
-            if not isinstance(data, list):
-                data = [data]
-        # Sort by timestamp. By default, latest first; if first=True, earliest first
-        try:
-            data.sort(key=lambda x: x.get("timestamp", ""), reverse=not first)
-        except Exception:
-            pass
-        # Return only necessary fields
-        items = []
-        for entry in data[:max(0, limit)]:
-            items.append({
-                "timestamp": entry.get("timestamp"),
-                "session_id": entry.get("session_id"),
-                "input_text": entry.get("input_text"),
-                "result": entry.get("result")
-            })
-        return {"items": items}
-    except Exception as e:
-        logging.error(f"Error fetching recent history: {str(e)}")
-        raise HTTPException(status_code=500, detail="Could not fetch recent history")
+    raise HTTPException(status_code=410, detail="Saved answers stay in this browser only")
 
 @app.get("/similar_questions")
 async def similar_questions(query: str, threshold: float = 0.2, limit: int = 3):
-    try:
-        history_path = "historical_answer.json"
-        if not os.path.exists(history_path) or os.path.getsize(history_path) == 0:
-            return {"items": []}
-
-        with open(history_path, 'r', encoding='utf-8') as f:
-            data = json.load(f)
-            if not isinstance(data, list):
-                data = [data]
-
-        # Extract questions
-        questions = [entry.get('input_text', '') for entry in data if entry.get('input_text')]
-        if not questions:
-            return {"items": []}
-
-        # Normalization + canonicalization helpers
-        import re
-        def normalize_text(t: str) -> str:
-            t = (t or "").lower()
-            t = re.sub(r"[^a-z0-9\s]", " ", t)
-            t = re.sub(r"\s+", " ", t).strip()
-            return t
-
-        # Canonicalize common synonyms/variants to improve recall
-        def canonicalize_text(t: str) -> str:
-            t = normalize_text(t)
-            # Phrase level
-            t = re.sub(r"\bvitamin\s*b12\b", "vitamin b12", t)
-            # Token level replacements
-            synonyms = {
-                "pros": "advantage",
-                "pro": "advantage",
-                "advantages": "advantage",
-                "benefit": "advantage",
-                "benefits": "advantage",
-                "cons": "disadvantage",
-                "con": "disadvantage",
-                "disadvantages": "disadvantage",
-                "drawbacks": "disadvantage",
-                "downsides": "disadvantage",
-                "deal": "manage",
-                "handling": "manage",
-                "handle": "manage",
-                "handled": "manage",
-                "managing": "manage",
-                "management": "manage",
-                "treat": "manage",
-                "treatment": "manage",
-                "treating": "manage",
-                "pregnancies": "pregnancy",
-                "pregnant": "pregnancy",
-                "b12": "vitamin b12"
-            }
-            tokens = t.split()
-            canonical_tokens = [synonyms.get(tok, tok) for tok in tokens]
-            return " ".join(canonical_tokens)
-
-        canonical_questions = [canonicalize_text(q) for q in questions]
-        canonical_query = canonicalize_text(query)
-
-        # Word n-gram TF-IDF (1,2)
-        word_vectorizer = TfidfVectorizer(stop_words='english', ngram_range=(1, 2), lowercase=True)
-        word_tfidf = word_vectorizer.fit_transform(canonical_questions + [canonical_query])
-        word_sims = cosine_similarity(word_tfidf[-1], word_tfidf[:-1]).flatten()
-
-        # Char n-gram TF-IDF (robust to word order/noise)
-        char_vectorizer = TfidfVectorizer(analyzer='char_wb', ngram_range=(3, 5), lowercase=True)
-        char_tfidf = char_vectorizer.fit_transform(canonical_questions + [canonical_query])
-        char_sims = cosine_similarity(char_tfidf[-1], char_tfidf[:-1]).flatten()
-
-        # Token Jaccard similarity
-        def jaccard(a: str, b: str) -> float:
-            sa, sb = set(a.split()), set(b.split())
-            if not sa or not sb:
-                return 0.0
-            inter = len(sa & sb)
-            union = len(sa | sb)
-            return inter / union if union else 0.0
-
-        # Fuzzy ratio using difflib
-        from difflib import SequenceMatcher
-        def fuzzy_ratio(a: str, b: str) -> float:
-            return SequenceMatcher(None, a, b).ratio()
-
-        # Combine scores using maximum across methods
-        min_heap = []
-        for idx in range(len(canonical_questions)):
-            combined = max(
-                float(word_sims[idx]),
-                float(char_sims[idx]),
-                jaccard(canonical_query, canonical_questions[idx]),
-                fuzzy_ratio(canonical_query, canonical_questions[idx])
-            )
-            if combined >= threshold:
-                heapq.heappush(min_heap, (combined, idx))
-                if len(min_heap) > max(1, limit):
-                    heapq.heappop(min_heap)
-
-        # Format top results, highest score first
-        top = sorted(min_heap, key=lambda x: x[0], reverse=True)
-        items = []
-        for score, idx in top:
-            entry = data[idx]
-            items.append({
-                "input_text": entry.get('input_text'),
-                "score": float(score),
-                "result": entry.get('result'),
-                "timestamp": entry.get('timestamp'),
-                "session_id": entry.get('session_id')
-            })
-
-        return {"items": items}
-    except Exception as e:
-        logging.error(f"Error computing similar questions: {str(e)}")
-        raise HTTPException(status_code=500, detail="Could not compute similar questions")
+    raise HTTPException(status_code=410, detail="Saved answers stay in this browser only")
 
 if __name__ == "__main__":
     import uvicorn

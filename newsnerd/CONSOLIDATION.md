@@ -1,0 +1,13 @@
+# NewsNerd consolidated tree (September 27, 2026)
+
+This working tree combines main and PRs #3, #4, #5 from Vedant0703/Spectrum-News. The PR #2 unit tests were fetched by the agent from that branch separately. The original exports did not include .git or saved_states. This is a working-tree consolidation, not a GitHub merge or a production deployment.
+
+Changes: PR #5 safe frontend rendering; PR #4 query expansion relevance terms, with PR #3's stricter short-query score threshold and no permissive raw-pool fallback. Publisher zero-match now reaches the supplemental Google News path rather than returning early. The missing `sse_events.py` was added with four typed events, and relevance events now mark relevant vs irrelevant articles. Unauthenticated env read/write backend routes and the public config editor were removed. The spurious ENTREZ_EMAIL warning check is removed in code only. Production frontend uses same-origin `/api`; an HTTPS reverse proxy must forward that prefix to the backend. Mobile hero/Search clipping is fixed. S3 About/Contact are retained, with unsupported absolute citation guarantees softened. Saved-state listing resolves relative to backend path.
+
+Checks performed locally: Python compile; 13 adaptive prefilter cases; 33 frontend unit cases; frontend safe-render regression; browser screenshots at desktop and 390px. These do not prove full backend import, live retrieval, integration flows, or current publisher correctness. The run required only a minimal Python test venv and stubbed heavy imports; the full requirements.txt and runtime secrets were not installed or supplied here. Run full backend startup and representative sourced searches on the new box before exposing DNS. No runtime secrets are in this bundle.
+
+Security: do not restore the old config editor or `/fetch_env_config` and `/update_env_config` routes. Confirm firewall/reverse proxy expose only intended ports. Keep credentials out of the static website.
+
+## Microanimation and visual pass
+
+In addition to the inherited search/pipeline motion, this revision adds a short active-nav underline draw, hover/focus response on the hero card, About team-title rule draw and icon lift, and a source-finalized line draw. Reduced-motion CSS disables the new keyframes/transitions. The rotating hero copy was constrained so its entering/leaving words cannot widen the page at 390px. The recent-question marquee's faded first/last row is intentional; an animation-paused capture was inspected for legibility. Local motion mid-state and settled screenshots were inspected at 390px and desktop; this is not a deployed browser acceptance test.

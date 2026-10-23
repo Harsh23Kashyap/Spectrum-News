@@ -138,19 +138,30 @@ function getQueryParameter(name) {
  * @return {string} The formatted text after replacing specific patterns.
  */
 const formatText = (input) => {
-    // Replace \n with <br>
-    let formattedText = input.replace(/\n/g, '<br>');
-
-    // Replace **text** with <strong>text</strong>
+    let formattedText = escapeHtml(String(input || ''));
+    formattedText = formattedText.replace(/\n/g, '<br>');
     formattedText = formattedText.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-    //Replace ### text with bold
     formattedText = formattedText.replace(/### (.*?)(<br>|$)/g, '<strong>$1</strong>$2');
-
-
-    // Replace "-" with <li> and wrap in <ul>
     formattedText = formattedText.replace(/- (.*?)(<br>|$)/g, '<li>$1</li>');
-
     return formattedText;
+}
+
+function escapeHtml(value) {
+    return String(value || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function safeHttpUrl(value) {
+    try {
+        const parsed = new URL(String(value || '').trim());
+        return ['http:', 'https:'].includes(parsed.protocol) ? parsed.href : '';
+    } catch (_) {
+        return '';
+    }
 }
 
 /**
@@ -177,6 +188,7 @@ function parseCitation(citation) {
  * @return {void} This function does not return anything.
  */
 function loadReferenceContent() {
+    localStorage.removeItem('url'); // never reuse a previous publisher link for an invalid reference
     const refIndex = getQueryParameter('ref');
     const referenceGroup = String(getQueryParameter('group') || 'main').trim().toLowerCase();
     const referenceStorageKey = referenceGroup === 'google' ? 'googleReferenceObject' : 'referenceObject';
@@ -217,7 +229,7 @@ function loadReferenceContent() {
     const articleDate = citation.date || citation.publishedAt;
     const abstract = citation.abstract;
     const summary = citation.summary;
-    const url = citation.url;
+    const url = safeHttpUrl(citation.url);
     
     console.log('Citation data:', citation);
     console.log('URL:', url);
@@ -229,45 +241,45 @@ function loadReferenceContent() {
     // Title section
     if (isValidField(title)) {
         if (isValidField(url)) {
-            contentParts.push(`<strong><a href="${url}" target="_blank">${title}</a></strong>`);
+            contentParts.push(`<strong><a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(title)}</a></strong>`);
         } else {
-            contentParts.push(`<strong>${title}</strong>`);
+            contentParts.push(`<strong>${escapeHtml(title)}</strong>`);
         }
     }
     
     // Author section
     if (isValidAuthorField(authors)) {
-        contentParts.push(`<strong>Authors:</strong> ${authors}`);
+        contentParts.push(`<strong>Authors:</strong> ${escapeHtml(authors)}`);
     }
     
     // DOI section
     if (isValidField(doi)) {
-        contentParts.push(`<strong>DOI:</strong> ${doi}`);
+        contentParts.push(`<strong>DOI:</strong> ${escapeHtml(doi)}`);
     }
     
     // Journal section
     if (isValidField(journal)) {
-        contentParts.push(`<strong>Journal:</strong> ${journal}`);
+        contentParts.push(`<strong>Journal:</strong> ${escapeHtml(journal)}`);
     }
 
     // Article Date section
     if (isValidField(articleDate)) {
-        contentParts.push(`<strong>Article Date:</strong> ${articleDate}`);
+        contentParts.push(`<strong>Article Date:</strong> ${escapeHtml(articleDate)}`);
     }
     
     // Abstract section
     if (isValidField(abstract)) {
-        contentParts.push(`<strong>Abstract:</strong><br>${abstract}`);
+        contentParts.push(`<strong>Abstract:</strong><br>${escapeHtml(abstract)}`);
     }
     
     // Summary section
     if (isValidField(summary)) {
-        contentParts.push(`<strong>Summary:</strong><br>${summary}`);
+        contentParts.push(`<strong>Summary:</strong><br>${escapeHtml(summary)}`);
     }
     
     // Join all parts with double line breaks
     const fullContent = contentParts.join('<br><br>');
-    document.getElementById('reference-content').innerHTML = formatText(fullContent);
+    document.getElementById('reference-content').innerHTML = fullContent;
 }
 
 
@@ -373,6 +385,21 @@ window.onload = () => {
     applySiteBranding(); // Apply branding on load
     loadReferenceContent();
     setupRedirectButton();
+    const backToAnswer = document.getElementById('back-answer');
+    if (backToAnswer) backToAnswer.addEventListener('click', (event) => {
+        if (window.opener && !window.opener.closed) {
+            event.preventDefault();
+            window.opener.focus();
+            window.close();
+            return;
+        }
+        try {
+            if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) {
+                event.preventDefault();
+                history.back();
+            }
+        } catch (_) { /* use the index.html fallback */ }
+    });
     initializePageTransitions();
     addButtonAnimations();
 };
