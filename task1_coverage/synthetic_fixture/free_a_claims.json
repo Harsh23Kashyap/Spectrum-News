@@ -1,0 +1,5 @@
+[
+  {"claim": "The city council voted on Tuesday to close the Harbor Street ferry route.", "claim_type": "fact", "evidence_type": "official statement", "attribution": "Council spokesperson", "source_wing": "left"},
+  {"claim": "The closure takes effect next month.", "claim_type": "fact", "evidence_type": "reporting", "attribution": "", "source_wing": "left"},
+  {"claim": "The mayor said the route was too expensive to maintain.", "claim_type": "fact", "evidence_type": "official statement", "attribution": "Mayor", "source_wing": "left"}
+]

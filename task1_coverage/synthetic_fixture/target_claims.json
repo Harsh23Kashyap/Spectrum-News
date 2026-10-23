@@ -1,0 +1,7 @@
+[
+  {"claim": "The city council voted 6-3 on Tuesday to close the Harbor Street ferry route.", "claim_type": "fact", "evidence_type": "official statement", "attribution": "Council spokesperson", "source_wing": "target"},
+  {"claim": "Ferry captain Rosa Delgado said the route carried 400 commuters a day.", "claim_type": "fact", "evidence_type": "on-record quote", "attribution": "Rosa Delgado", "source_wing": "target"},
+  {"claim": "Local residents said they learned about the closure from a notice posted at the pier.", "claim_type": "fact", "evidence_type": "reporting", "attribution": "", "source_wing": "target"},
+  {"claim": "The closure takes effect on the first of next month.", "claim_type": "fact", "evidence_type": "reporting", "attribution": "", "source_wing": "target"},
+  {"claim": "A parent-teacher group said the ferry was the only direct route for students living on the north bank.", "claim_type": "fact", "evidence_type": "on-record quote", "attribution": "Parent-teacher group", "source_wing": "target"}
+]
