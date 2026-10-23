@@ -216,4 +216,3 @@ if (require.main === module) {
 }
 
 module.exports = { toFilenameStem, tests };
-

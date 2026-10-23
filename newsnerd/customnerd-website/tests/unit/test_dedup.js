@@ -242,4 +242,3 @@ if (require.main === module) {
 }
 
 module.exports = { dedupSummarySentences, tests };
-
