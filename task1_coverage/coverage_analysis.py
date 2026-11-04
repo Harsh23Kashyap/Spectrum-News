@@ -41,6 +41,42 @@ def cos(a, b):
     na = math.sqrt(sum(x * x for x in a)); nb = math.sqrt(sum(x * x for x in b))
     return dot / (na * nb) if na and nb else 0.0
 
+def validate_batch(payload, batch, candidate_ids):
+    """Validate a complete judge batch before accepting any count or citation.
+
+    Model JSON is untrusted output. Every target must occur once and every
+    supportive match must name a candidate actually shown for that target.
+    Invalid output aborts the run rather than inventing a negative label.
+    """
+    if not isinstance(payload, dict) or not isinstance(payload.get('results'), list):
+        raise ValueError('Judge response must contain a results list')
+    expected = {f'T{i}': i for i in batch}
+    validated = {}
+    for row in payload['results']:
+        if not isinstance(row, dict):
+            raise ValueError('Judge results must be objects')
+        target = row.get('target')
+        if not isinstance(target, str) or target not in expected:
+            raise ValueError('Judge returned a target outside the current batch')
+        i = expected[target]
+        if i in validated:
+            raise ValueError('Judge returned a duplicate target')
+        verdict, match, reason = row.get('verdict'), row.get('match'), row.get('reason')
+        if verdict not in ('covered', 'partial', 'unique'):
+            raise ValueError('Judge returned an unsupported verdict')
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError('Judge must explain every verdict')
+        if verdict == 'unique':
+            if match is not None:
+                raise ValueError('A unique verdict cannot cite a match')
+        elif not isinstance(match, str) or match not in candidate_ids[i]:
+            raise ValueError('Judge match was not shown for this target')
+        validated[i] = {'target': target, 'verdict': verdict, 'match': match, 'reason': reason}
+    if set(validated) != set(batch):
+        raise ValueError('Judge omitted one or more batch targets')
+    return validated
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--claims-dir', required=True)
@@ -87,8 +123,9 @@ def main():
         out = api(key, 'chat/completions', {'model': 'gpt-4o-mini', 'temperature': 0,
                   'response_format': {'type': 'json_object'},
                   'messages': [{'role': 'user', 'content': prompt}]})
-        for r in json.loads(out['choices'][0]['message']['content'])['results']:
-            verdicts[int(r['target'][1:])] = r
+        parsed = json.loads(out['choices'][0]['message']['content'])
+        candidate_ids = {i: {pool[j]['id'] for j in cands[i]} for i in batch}
+        verdicts.update(validate_batch(parsed, batch, candidate_ids))
         print(f"judged {min(bstart + args.batch, nt)}/{nt}", flush=True)
 
     agg = Counter(v['verdict'] for v in verdicts.values())

@@ -67,3 +67,21 @@ and a generic goal statement); treat them as borderline.
 - The unique row is bounded by this pool: 74 claims from 3 outlets.
 - Claim extraction itself (Stage 0) is upstream of this analysis; any
   extraction errors carry through.
+
+## Judge-output validation
+
+Each batch is accepted only when every requested target appears exactly once,
+with a supported verdict and a nonempty reason. Covered/partial verdicts must
+cite an actual candidate shown for that specific target; unique must not cite
+a match. Out-of-batch targets, duplicate or missing results, invented candidate
+IDs and unknown verdicts abort the run with ValueError before a result file is
+written. A malformed response is not silently converted to unique. Existing
+output files remain unchanged when validation fails.
+
+This checks response completeness and reference binding, not factual quality.
+A structurally valid model verdict can still be wrong and still needs manual
+review. No extra model call or retry is introduced. Offline checks:
+
+```
+python3 -m unittest discover -s task1_coverage -v
+```
